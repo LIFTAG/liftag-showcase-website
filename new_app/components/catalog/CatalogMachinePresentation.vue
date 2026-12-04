@@ -184,7 +184,7 @@ watch(
         </div>
       </div>
 
-      <section class="container ma-exercises" :aria-label="chrome.exercisesHeading">
+      <section id="exercises" class="container ma-exercises" :aria-label="chrome.exercisesHeading">
         <h2 class="protocol ma-section-title">
           {{ chrome.exercisesHeading }}
           <span v-if="exercises.length" class="ma-section-count">{{ exercises.length }}</span>

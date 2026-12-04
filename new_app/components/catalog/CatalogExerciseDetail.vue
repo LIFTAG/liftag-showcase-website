@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { gymCatalogContext, gymExerciseHref, gymMachineDetailHref } from '~/utils/gymCatalog'
 import type { CatalogLocale } from '~/utils/catalogLocale'
+import type { CatalogMachineRef } from '~/types/catalog'
+import { siteLocalePath } from '~/utils/siteLocale'
 
 const props = withDefaults(
   defineProps<{
@@ -119,6 +121,13 @@ const machines = computed(() =>
       ]
     : (exercise.value?.machines ?? []),
 )
+
+function machineExercisesHref(machine: CatalogMachineRef) {
+  const path = gymMachine.value
+    ? gymMachineDetailHref(gymMachine.value, locale)
+    : siteLocalePath(machinePath(machine), locale)
+  return `${path}#exercises`
+}
 
 const steps = computed(() => {
   const instructions = resolved.value?.gymExercise?.instructions
@@ -451,24 +460,17 @@ useStickyMomentum(mediaRef)
             <h2 class="protocol ex-section-title">{{ chrome.machinesHeading }}</h2>
             <ul class="ex-machine-list">
               <li v-for="machine in machines" :key="machine.id">
-                <NuxtLink
-                  :to="
-                    gymMachine
-                      ? gymMachineDetailHref(gymMachine, locale)
-                      : machinePath(machine)
-                  "
-                  class="ex-machine-link"
-                >
+                <a :href="machineExercisesHref(machine)" class="ex-machine-link">
                   <img
                     v-if="machine.photoUrl"
                     :src="machine.photoUrl"
-                    :alt="chrome.machineAlt(machine.name, name)"
+                    alt=""
                     loading="lazy"
                     decoding="async"
                     class="ex-machine-link__img"
                   />
                   <span>{{ machine.name }}</span>
-                </NuxtLink>
+                </a>
               </li>
             </ul>
           </section>
