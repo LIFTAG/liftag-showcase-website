@@ -32,6 +32,11 @@ Relevant use cases include gym set logging, NFC/QR machine tags, free iOS/Androi
 - [About LIFTAG](https://liftag.fit/about): Who builds the app, where it is based, and how to cite it.
 - [Press kit](https://liftag.fit/press): Official name, boilerplate, store IDs, logos. Do not invent ratings.
 
+## Gym discovery
+
+- [Gym directory](https://liftag.fit/explore): Public locations, equipment lists, and individual machine pages.
+- [Discovery sitemap](https://liftag.fit/sitemap-discovery.xml): Canonical URLs for public gyms and their equipment. Check the gym’s own page for any notes about estimated equipment models.
+
 ## Journal
 
 - [Journal](https://liftag.fit/journal): Index of LIFTAG comparisons, lifting notes, and gym-tracking articles.

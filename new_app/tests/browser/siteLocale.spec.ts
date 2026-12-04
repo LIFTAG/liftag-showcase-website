@@ -82,7 +82,7 @@ test('gym equipment keeps a manual English switch on a Slovak gym', async ({ pag
   await page.goto(`/sk/gyms/${ids.gym}/equipment?lang=sk`)
   await expect(page.locator('html')).toHaveAttribute('lang', 'sk')
   await switchLanguage(page, 'English')
-  await expect.poll(() => new URL(page.url()).pathname).toBe(`/gyms/${ids.gym}/equipment`)
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/gyms/fixture-gym/equipment')
   await expect.poll(() => new URL(page.url()).searchParams.get('lang')).toBe('en')
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByRole('button', { name: 'Language: English', exact: true })).toBeVisible()

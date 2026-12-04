@@ -75,10 +75,13 @@ for (const [path, status] of [
 ]) {
   assert.equal((await read(`/api/explore${path}`)).response.status, status, path)
 }
+const gymPath = '/gyms/fixture-gym'
+const equipmentPath = `${gymPath}/equipment`
+const machinePath = `${equipmentPath}/vlastny-stroj`
 for (const [path, heading, lang] of [
-  [`/gyms/${ids.gym}`, 'Testovacie fitko', 'sk'],
-  [`/gyms/${ids.gym}?lang=en`, 'Fixture Gym', 'en'],
-  [`/gyms/${ids.gym}/machines/${ids.machine}`, 'Vlastný stroj', 'sk'],
+  [`/sk${gymPath}`, 'Testovacie fitko', 'sk'],
+  [gymPath, 'Fixture Gym', 'en'],
+  [`/sk${machinePath}`, 'Vlastný stroj', 'sk'],
   [`/explore/trainers/${ids.trainer}?lang=en`, 'Fixture Trainer', 'en'],
   [`/explore/routines/${ids.routine}?lang=en`, 'Superset preview', 'en'],
 ]) {
@@ -89,7 +92,7 @@ for (const [path, heading, lang] of [
   assert.match(body, /rel="canonical"/)
   assert.match(body, /application\/ld\+json/)
 }
-const manual = await read(`/gyms/${ids.gym}`, { headers: { Cookie: 'liftag-language=en' } })
+const manual = await read(gymPath, { headers: { Cookie: 'liftag-language=en' } })
 assert.match(manual.body, /<html[^>]*lang="en"/)
 const explicit = await read(`/gyms/${ids.gym}?lang=sk`, { headers: { Cookie: 'liftag-language=en' } })
 assert.match(explicit.body, /<html[^>]*lang="sk"/)
@@ -102,7 +105,6 @@ console.log(
 const machinePage = `/machines/${ids.machine}?gym=${ids.gym}&lang=en`
 const exercisePage = `/exercises/${ids.exercise}?gym=${ids.gym}&machine=${ids.machine}&exercise=${ids.exercise}&lang=en`
 for (const [path, heading] of [
-  [machinePage, 'Custom gym machine'],
   [exercisePage, 'Custom exercise'],
   [`/sk${exercisePage.replace('lang=en', 'lang=sk')}`, 'Vlastný cvik'],
 ]) {
@@ -125,9 +127,52 @@ assert.equal(
 assert.equal((await read(machinePage.replace(`gym=${ids.gym}`, `gym=${ids.otherGym}`))).response.status, 404)
 assert.equal((await read(`/machines/${ids.machine}?gym=wrong`)).response.status, 400)
 assert.equal((await read(`/exercises/${ids.exercise}?gym=${ids.gym}`)).response.status, 400)
-const redirect = await read(`/gyms/${ids.gym}/machines/${ids.machine}?lang=en`, { redirect: 'manual' })
-assert.equal(redirect.response.status, 301)
-assert.equal(new URL(redirect.response.headers.get('location'), origin).pathname, `/machines/${ids.machine}`)
-console.log(
-  'Shared catalog routes: custom content, contextual canonicals, legacy redirects, and ownership validation passed.',
-)
+async function assertRedirect(from, to, headers) {
+  const { response } = await read(from, { redirect: 'manual', headers })
+  assert.equal(response.status, 301, from)
+  const target = new URL(response.headers.get('location'), origin)
+  assert.equal(`${target.pathname}${target.search}`, to, from)
+  assert.equal((await read(to, { redirect: 'manual', headers })).response.status, 200, to)
+}
+await assertRedirect(`/gyms/${ids.gym}`, gymPath)
+await assertRedirect(`/gyms/${ids.gym}`, `/sk${gymPath}`, { cookie: 'liftag-language=sk' })
+assert.equal((await read(gymPath, { redirect: 'manual', headers: { cookie: 'liftag-language=sk' } })).response.status, 200)
+await assertRedirect(`/gyms/${ids.gym}?lang=sk`, `/sk${gymPath}`)
+await assertRedirect(`/gyms/${ids.gym}/?lang=sk`, `/sk${gymPath}`)
+await assertRedirect(`/sk/gyms/${ids.gym}/equipment?q=stroj&focus=1`, `/sk${equipmentPath}?q=stroj&focus=1`)
+await assertRedirect(`/sk/gyms/${ids.gym}/equipment?lang=en&q=custom`, `${equipmentPath}?q=custom`)
+await assertRedirect(`/gyms/${ids.gym}/machines/${ids.machine}?lang=en`, machinePath)
+await assertRedirect(`${machinePage}&source=archive`, `${machinePath}?source=archive`)
+await assertRedirect(`/machines/${ids.machine}?gym=${ids.gym}&lang=sk`, `/sk${machinePath}`)
+await assertRedirect(`/sk${equipmentPath}/${ids.machine}`, `/sk${machinePath}`)
+const unlistedGym = `/gyms/gym--${ids.unlistedGym}`
+const unlistedMachine = `${unlistedGym}/equipment/machine--${ids.unlistedMachine}`
+await assertRedirect(`/gyms/${ids.unlistedGym}`, unlistedGym)
+await assertRedirect(`/machines/${ids.unlistedMachine}?gym=${ids.unlistedGym}&lang=sk`, `/sk${unlistedMachine}`)
+assert.match((await read(unlistedGym)).body, /name="robots" content="noindex,follow"/)
+assert.match((await read(unlistedMachine)).body, /name="robots" content="noindex,follow"/)
+
+for (const path of [gymPath, equipmentPath, machinePath]) {
+  for (const prefix of ['', '/sk']) {
+    const { response, body } = await read(`${prefix}${path}`, { redirect: 'manual' })
+    assert.equal(response.status, 200, `${prefix}${path}`)
+    assert.match(response.headers.get('cache-control'), /no-store/)
+    assert.ok(body.includes(`rel="canonical" href="https://liftag.fit${prefix}${path}"`))
+    assert.ok(body.includes(`hreflang="en" href="https://liftag.fit${path}"`))
+    assert.ok(body.includes(`hreflang="sk" href="https://liftag.fit/sk${path}"`))
+  }
+}
+const equipmentPage = await read(`/sk${equipmentPath}`)
+assert.ok(equipmentPage.body.includes(`href="/sk${machinePath}"`), 'SSR equipment link uses the canonical machine URL')
+const filteredPage = await read(`/sk${equipmentPath}?q=stroj`)
+assert.match(filteredPage.body, /name="robots" content="noindex,follow"/)
+assert.ok(filteredPage.body.includes(`rel="canonical" href="https://liftag.fit/sk${equipmentPath}"`))
+assert.ok((await read(machinePath)).body.includes('Custom gym machine'))
+assert.ok((await read(machinePath)).body.includes('ma-detail'))
+assert.equal((await read(`/gyms/second-gym/equipment/${ids.machine}`)).response.status, 404)
+const { response: sitemapResponse, body: sitemap } = await read('/sitemap-discovery.xml')
+assert.equal(sitemapResponse.status, 200)
+assert.ok(sitemap.includes(`<loc>https://liftag.fit/sk${machinePath}</loc>`))
+assert.ok(sitemap.includes(`<loc>https://liftag.fit${equipmentPath}/vlastny-stroj-30</loc>`), 'sitemap includes machines beyond the first display page')
+assert.ok(!sitemap.includes(ids.gym) && !sitemap.includes('?gym=') && !sitemap.includes(ids.unlistedGym))
+console.log('Public discovery migration passed: one-hop 301s, SSR links, canonical and language links, sitemap, filters, and machine ownership.')

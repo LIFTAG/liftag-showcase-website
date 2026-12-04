@@ -1,6 +1,6 @@
 export interface DiscoverySitemapGym {
-  id: string
-  equipmentIds: string[]
+  slug: string
+  equipmentSlugs: string[]
   trainerIds: string[]
   routineIds: string[]
 }
@@ -37,10 +37,10 @@ export function discoverySitemapPaths(manifest: DiscoverySitemapManifest): strin
   }
 
   for (const gym of manifest.gyms) {
-    add(`/gyms/${gym.id}`)
-    add(`/gyms/${gym.id}/equipment`)
-    for (const machineId of gym.equipmentIds)
-      add(`/machines/${machineId}?gym=${gym.id}`)
+    add(`/gyms/${gym.slug}`)
+    add(`/gyms/${gym.slug}/equipment`)
+    for (const slug of gym.equipmentSlugs)
+      add(`/gyms/${gym.slug}/equipment/${slug}`)
     for (const trainerId of gym.trainerIds)
       add(`/explore/trainers/${trainerId}`)
     for (const routineId of gym.routineIds)

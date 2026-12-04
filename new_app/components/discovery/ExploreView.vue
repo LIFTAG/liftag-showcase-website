@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { publicGymHref } from '~/utils/gymAddresses'
 import type { ExploreGym } from '~/types/discovery'
-import { activeDiscoveryFilters, discoveryHref } from '~/utils/discovery'
+import { activeDiscoveryFilters } from '~/utils/discovery'
 const timezone = shallowRef<string | null | undefined>(undefined)
 const { locale, preference, copy } = useDiscoveryLocale(timezone)
 const {
@@ -103,8 +104,9 @@ function activateGym(gym: ExploreGym) {
   if (selectedId.value === gym.id) void navigateTo(gymHref(gym.id))
   else select(gym)
 }
+const gymAddresses = await useGymAddressDirectory()
 function gymHref(id: string) {
-  return discoveryHref(`/gyms/${id}`, preference.value ?? locale.value)
+  return publicGymHref(gymAddresses.value.get(id) ?? id, preference.value ?? locale.value)
 }
 useDiscoverySeo({
   name: () => copy.value.explore,

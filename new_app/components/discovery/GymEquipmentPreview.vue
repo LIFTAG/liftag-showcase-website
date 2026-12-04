@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import EquipmentCard from '~/components/discovery/EquipmentCard.vue'
 import type { DiscoveryLocale, GymDetail } from '~/types/discovery'
-import { discoveryHref } from '~/utils/discovery'
+import { gymEquipmentModelNote } from '~/utils/gymEquipmentModelNote'
+import { publicGymHref } from '~/utils/gymAddresses'
 import { discoveryCopy, discoveryCount } from '~/utils/discoveryCopy'
-const props = defineProps<{ detail: GymDetail; locale: DiscoveryLocale }>()
+const props = defineProps<{ detail: GymDetail; slug: string; locale: DiscoveryLocale }>()
 defineEmits<{ retry: [] }>()
+const modelNote = computed(() => gymEquipmentModelNote(props.detail.gym.id, props.locale))
 const copy = computed(() => discoveryCopy(props.locale))
 </script>
 <template>
@@ -15,20 +17,21 @@ const copy = computed(() => discoveryCopy(props.locale))
         {{ discoveryCount(detail.gym.equipmentCount, 'units', locale) }}
       </strong>
     </div>
+    <p v-if="modelNote" class="d-small d-muted">{{ modelNote }}</p>
     <DiscoveryState v-if="!detail.equipment" :locale="locale" error @retry="$emit('retry')" />
     <template v-else>
       <div v-if="detail.equipment.manufacturers.length" class="d-chips">
         <PillChip
           v-for="brand in detail.equipment.manufacturers"
           :key="brand.id"
-          :to="discoveryHref(`/gyms/${detail.gym.id}/equipment`, locale, { manufacturers: brand.id })"
+          :to="publicGymHref(slug, locale, 'equipment', undefined, { manufacturers: brand.id })"
         >
           {{ brand.name }}
         </PillChip>
       </div>
       <template v-if="detail.equipment.totalEntries">
         <NuxtLink
-          :to="discoveryHref(`/gyms/${detail.gym.id}/equipment`, locale, { focus: '1' })"
+          :to="publicGymHref(slug, locale, 'equipment', undefined, { focus: '1' })"
           class="d-equipment-search"
         >
           <DiscoveryIcon name="search" />
@@ -39,11 +42,11 @@ const copy = computed(() => discoveryCopy(props.locale))
             v-for="item in detail.equipment.preview"
             :key="item.gymMachineId"
             :item="item"
-            :gym-id="detail.gym.id"
+            :gym-slug="slug"
             :locale="locale"
           />
         </div>
-        <NuxtLink :to="discoveryHref(`/gyms/${detail.gym.id}/equipment`, locale)" class="d-button">
+        <NuxtLink :to="publicGymHref(slug, locale, 'equipment')" class="d-button">
           {{ copy.viewAllEquipment }}
           <DiscoveryIcon name="arrow" :size="16" />
         </NuxtLink>

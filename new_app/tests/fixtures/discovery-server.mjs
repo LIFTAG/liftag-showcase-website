@@ -68,6 +68,7 @@ const server = createServer(async (request, response) => {
     reviewCount: 2,
     media: [],
   }
+  const unlisted = { ...gym, id: ids.unlistedGym, name: 'Unlisted Gym', storefrontStatus: 'hidden' }
   const gyms = [gym, other]
   if (['/v1/gyms/map', '/v1/gyms/nearby', '/v1/gyms'].includes(path)) {
     let found = gyms
@@ -85,10 +86,10 @@ const server = createServer(async (request, response) => {
     }
     return send(fixturePage(found, page, limit))
   }
-  if (path === `/v1/gyms/${ids.gym}` || path === `/v1/gyms/${ids.otherGym}`)
+  if (path === `/v1/gyms/${ids.gym}` || path === `/v1/gyms/${ids.otherGym}` || path === `/v1/gyms/${ids.unlistedGym}`)
     return send({
       data: {
-        gym: path.endsWith(ids.gym) ? gym : other,
+        gym: path.endsWith(ids.gym) ? gym : path.endsWith(ids.unlistedGym) ? unlisted : other,
         equipment: {
           totalEntries: 30,
           manufacturers: [fixtureEquipment().manufacturer],
@@ -97,7 +98,11 @@ const server = createServer(async (request, response) => {
         trainers: [fixtureTrainer()],
       },
     })
-  if (/\/gyms\/[^/]+\/machines$/.test(path)) {
+  if (path === `/v1/gyms/${ids.otherGym}/machines`) return send(fixturePage([], page, limit))
+  if (path === `/v1/gyms/${ids.unlistedGym}/machines`) {
+    return send(fixturePage([{ ...fixtureEquipment(lang), gymMachineId: ids.unlistedMachine }], page, limit))
+  }
+  if (path === `/v1/gyms/${ids.gym}/machines`) {
     let equipment = [
       fixtureEquipment(lang),
       ...Array.from({ length: 29 }, (_, i) => ({
@@ -113,6 +118,7 @@ const server = createServer(async (request, response) => {
   if (/\/gyms\/machines\/[^/]+\/resolve$/.test(path)) {
     const machine = fixtureMachine(lang)
     machine.machine.gymMachineId = path.split('/').at(-2)
+    if (machine.machine.gymMachineId === ids.unlistedMachine) machine.gym = unlisted
     machine.machine.photoUrls = [`${mediaOrigin}/logo-apple-touch.png`]
     // Distinct URLs exercise switching an active player between adjacent video thumbnails.
     machine.machine.videoUrls = ['a', 'b'].map((clip) => `${mediaOrigin}/assets/videos/scan-flow.mp4?clip=${clip}`)

@@ -12,13 +12,14 @@ interface DiscoverySeoOptions {
   kind?: 'gym' | 'profile' | 'page'
   /** Extra schema.org fields merged into the page's primary entity. */
   details?: MaybeRefOrGetter<Record<string, unknown>>
+  parents?: MaybeRefOrGetter<{ name: string; path: string }[]>
   canonicalPath?: MaybeRefOrGetter<string>
   /** Opt individual query variants out of indexing while keeping links crawlable. */
   noindex?: MaybeRefOrGetter<boolean | undefined>
 }
 
 export function useDiscoverySeo(options: DiscoverySeoOptions) {
-  const { name, description, locale, photo, details, canonicalPath, noindex, kind = 'page' } = options
+  const { name, description, locale, photo, details, parents, canonicalPath, noindex, kind = 'page' } = options
   const route = useRoute()
   const canonical = computed(() => {
     const target = new URL(toValue(canonicalPath) ?? route.path, SITE_URL)
@@ -74,6 +75,7 @@ export function useDiscoverySeo(options: DiscoverySeoOptions) {
           ...(siteBasePath(route.path) === '/explore'
             ? []
             : [{ name: copy.explore, path: siteLocalePath('/explore', toValue(locale)) }]),
+          ...(toValue(parents) ?? []),
           { name: toValue(name), path: url.value },
         ]),
       ],

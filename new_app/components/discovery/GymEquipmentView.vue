@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import EquipmentCard from '~/components/discovery/EquipmentCard.vue'
 import type { EquipmentItem, GymDetail } from '~/types/discovery'
+import { gymEquipmentModelNote } from '~/utils/gymEquipmentModelNote'
+import { publicGymHref } from '~/utils/gymAddresses'
 import { normalizedIds, toggleDiscoveryId, writeEquipmentListQuery } from '~/utils/discovery'
 import { discoveryCount } from '~/utils/discoveryCopy'
+import { SITE_URL } from '~/utils/seoSchema'
 import { muscleDisplayName } from '~/utils/catalogLocale'
 /** Server caps: the equipment endpoint accepts 100 brands and 32 muscle groups. */
 const MANUFACTURER_CAP = 100,
   CATEGORY_CAP = 32
-const props = defineProps<{ id: string }>()
+const props = defineProps<{ id: string; slug: string; indexable: boolean }>()
 const route = useRoute()
 const searchField = useTemplateRef<{ focus: () => void }>('searchField')
 onMounted(() => {
@@ -20,7 +23,7 @@ const {
   error: detailError,
   refresh,
 } = await useDiscoveryResource<GymDetail>(() => `/api/explore/gyms/${props.id}`, preference)
-const { locale, copy, href } = useDiscoveryLocale(() => detail.value?.gym.timezone)
+const { locale, copy } = useDiscoveryLocale(() => detail.value?.gym.timezone)
 const search = shallowRef(typeof route.query.q === 'string' ? route.query.q : ''),
   settled = shallowRef(search.value)
 const manufacturers = ref(normalizedIds(route.query.manufacturers, MANUFACTURER_CAP)),
@@ -48,9 +51,11 @@ const { data: muscleGroups } = useFetch<{ id: string; name: string; slug: string
 const filtered = computed(
   () => manufacturers.value.length > 0 || categories.value.length > 0 || Boolean(search.value),
 )
-const equipmentDescription = computed(() =>
+const modelNote = computed(() => gymEquipmentModelNote(props.id, locale.value))
+const equipmentDescription = computed(() => [
   copy.value.equipmentDescription.replace('{gym}', detail.value?.gym.name ?? copy.value.gym),
-)
+  modelNote.value,
+].filter(Boolean).join(' '))
 function clearFilters() {
   search.value = ''
   manufacturers.value = []
@@ -95,13 +100,29 @@ useDiscoverySeo({
   name: () => `${detail.value?.gym.name ?? ''} · ${copy.value.equipment}`,
   description: equipmentDescription,
   locale,
-  noindex: filtered,
+  canonicalPath: () => publicGymHref(props.slug, locale.value, 'equipment'),
+  noindex: () => !props.indexable || filtered.value || Boolean(detailError.value),
+  parents: () => [{ name: detail.value?.gym.name ?? copy.value.gym, path: publicGymHref(props.slug, locale.value) }],
+  details: () => ({
+    '@type': 'CollectionPage',
+    ...(equipment.items.value.length ? {
+      mainEntity: {
+        '@type': 'ItemList',
+        itemListElement: equipment.items.value.filter(item => item.websiteSlug).map((item, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: item.name,
+          url: SITE_URL + publicGymHref(props.slug, locale.value, 'equipment', item.websiteSlug),
+        })),
+      },
+    } : {}),
+  }),
 })
 </script>
 <template>
   <main id="discovery-content" class="d-wrap">
     <nav class="d-breadcrumb" :aria-label="copy.back">
-      <NuxtLink :to="href(`/gyms/${id}`)">
+      <NuxtLink :to="publicGymHref(slug, locale)">
         <DiscoveryIcon name="back" />
         {{ detail?.gym.name ?? copy.gym }}
       </NuxtLink>
@@ -128,6 +149,7 @@ useDiscoverySeo({
           {{ copy.clearFilters }}
         </button>
       </header>
+      <p v-if="modelNote" class="d-small d-muted d-equipment-model-note">{{ modelNote }}</p>
       <div class="d-equipment-layout">
         <aside class="d-equipment-filters">
           <DiscoverySearch
@@ -177,7 +199,7 @@ useDiscoverySeo({
                   v-for="item in items"
                   :key="item.gymMachineId"
                   :item="item"
-                  :gym-id="id"
+                  :gym-slug="slug"
                   :locale="locale"
                 />
               </div>
@@ -198,6 +220,9 @@ useDiscoverySeo({
 }
 .d-equipment-header p {
   margin: 8px 0 0;
+}
+.d-equipment-model-note {
+  margin: 0 0 24px;
 }
 .d-equipment-layout {
   display: grid;

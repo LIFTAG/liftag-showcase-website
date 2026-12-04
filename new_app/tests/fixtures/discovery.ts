@@ -9,6 +9,8 @@ export const discoveryIds = {
   otherBrand: '77777777-7777-4777-8777-777777777777',
   exercise: '88888888-8888-4888-8888-888888888888',
   private: '99999999-9999-4999-8999-999999999999',
+  unlistedGym: 'aaaa1111-1111-4111-8111-111111111111',
+  unlistedMachine: 'aaaa3333-3333-4333-8333-333333333333',
 }
 export function fixtureGym(lang = 'en') {
   return {
