@@ -32,36 +32,14 @@ export function gymAddressName(name: string, address: unknown): string {
   return citySlug && !nameSlug.includes(`-${municipality}-`) ? `${name} ${city.trim()}` : name
 }
 
-export function publicAddresses(
-  rows: { id: string; name: string }[],
-  fallback: string,
-  reservations: Readonly<Record<string, string>> = {},
-): PublicAddress[] {
-  const candidates = rows.map(({ id, name }) => ({ id, slug: addressSlug(name) }))
-  const reservedPaths = new Set(Object.values(reservations))
-  const counts = new Map<string, number>()
-  for (const { id, slug } of candidates) {
-    if (!reservations[id]) counts.set(slug, (counts.get(slug) ?? 0) + 1)
-  }
-  return candidates.map(({ id, slug }) => ({
-    id,
-    // Double hyphens are reserved for ID-backed paths. Names cannot generate them.
-    slug: reservations[id] ?? (
-      !slug || DISCOVERY_UUID.test(slug) || reservedPaths.has(slug) || (counts.get(slug) ?? 0) > 1
-        ? `${slug || fallback}--${id}`
-        : slug
-    ),
-  }))
+export function publicAddress(id: string, name: string, fallback: string, reservedSlug?: string): PublicAddress {
+  // New addresses retain the ID so previous names stay resolvable after a rename.
+  return { id, slug: reservedSlug ?? `${addressSlug(name) || fallback}--${id}` }
 }
 
 export function gymAddressId(key: string) {
   const ref = key.toLowerCase().split('--').at(-1)
   return ref && DISCOVERY_UUID.test(ref) ? ref : undefined
-}
-
-export function findPublicAddress<T extends PublicAddress>(addresses: T[], key: string): T | undefined {
-  const id = gymAddressId(key)
-  return id ? addresses.find(address => address.id === id) : addresses.find(({ slug }) => slug === key.toLowerCase())
 }
 
 export function publicGymHref(

@@ -75,9 +75,9 @@ for (const [path, status] of [
 ]) {
   assert.equal((await read(`/api/explore${path}`)).response.status, status, path)
 }
-const gymPath = '/gyms/fixture-gym'
+const gymPath = `/gyms/fixture-gym--${ids.gym}`
 const equipmentPath = `${gymPath}/equipment`
-const machinePath = `${equipmentPath}/vlastny-stroj`
+const machinePath = `${equipmentPath}/vlastny-stroj--${ids.machine}`
 for (const [path, heading, lang] of [
   [`/sk${gymPath}`, 'Testovacie fitko', 'sk'],
   [gymPath, 'Fixture Gym', 'en'],
@@ -145,8 +145,9 @@ await assertRedirect(`/gyms/${ids.gym}/machines/${ids.machine}?lang=en`, machine
 await assertRedirect(`${machinePage}&source=archive`, `${machinePath}?source=archive`)
 await assertRedirect(`/machines/${ids.machine}?gym=${ids.gym}&lang=sk`, `/sk${machinePath}`)
 await assertRedirect(`/sk${equipmentPath}/${ids.machine}`, `/sk${machinePath}`)
-const unlistedGym = `/gyms/gym--${ids.unlistedGym}`
-const unlistedMachine = `${unlistedGym}/equipment/machine--${ids.unlistedMachine}`
+await assertRedirect(`/sk/gyms/old-gym-name--${ids.gym}/equipment/old-machine-name--${ids.machine}`, `/sk${machinePath}`)
+const unlistedGym = `/gyms/unlisted-gym--${ids.unlistedGym}`
+const unlistedMachine = `${unlistedGym}/equipment/vlastny-stroj--${ids.unlistedMachine}`
 await assertRedirect(`/gyms/${ids.unlistedGym}`, unlistedGym)
 await assertRedirect(`/machines/${ids.unlistedMachine}?gym=${ids.unlistedGym}&lang=sk`, `/sk${unlistedMachine}`)
 assert.match((await read(unlistedGym)).body, /name="robots" content="noindex,follow"/)
@@ -169,10 +170,13 @@ assert.match(filteredPage.body, /name="robots" content="noindex,follow"/)
 assert.ok(filteredPage.body.includes(`rel="canonical" href="https://liftag.fit/sk${equipmentPath}"`))
 assert.ok((await read(machinePath)).body.includes('Custom gym machine'))
 assert.ok((await read(machinePath)).body.includes('ma-detail'))
-assert.equal((await read(`/gyms/second-gym/equipment/${ids.machine}`)).response.status, 404)
+assert.equal((await read(`/gyms/second-gym--${ids.otherGym}/equipment/${ids.machine}`)).response.status, 404)
 const { response: sitemapResponse, body: sitemap } = await read('/sitemap-discovery.xml')
 assert.equal(sitemapResponse.status, 200)
 assert.ok(sitemap.includes(`<loc>https://liftag.fit/sk${machinePath}</loc>`))
-assert.ok(sitemap.includes(`<loc>https://liftag.fit${equipmentPath}/vlastny-stroj-30</loc>`), 'sitemap includes machines beyond the first display page')
-assert.ok(!sitemap.includes(ids.gym) && !sitemap.includes('?gym=') && !sitemap.includes(ids.unlistedGym))
+const lastMachineId = `${ids.machine.slice(0, -4)}001d`
+const lastMachine = `${equipmentPath}/vlastny-stroj-30--${lastMachineId}`
+assert.ok(sitemap.includes(`<loc>https://liftag.fit${lastMachine}</loc>`), 'sitemap includes machines beyond the first display page')
+assert.equal((await read(lastMachine, { redirect: 'manual' })).response.status, 200)
+assert.ok(!sitemap.includes(`/gyms/${ids.gym}`) && !sitemap.includes('?gym=') && !sitemap.includes(ids.unlistedGym))
 console.log('Public discovery migration passed: one-hop 301s, SSR links, canonical and language links, sitemap, filters, and machine ownership.')

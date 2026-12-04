@@ -12,6 +12,11 @@ export const discoveryIds = {
   unlistedGym: 'aaaa1111-1111-4111-8111-111111111111',
   unlistedMachine: 'aaaa3333-3333-4333-8333-333333333333',
 }
+// IDs of the launch reservations tested with synthetic renamed and hidden content.
+export const reservedGymFixture = {
+  gym: '79f55d38-5d91-40b1-afb5-7783c689642b',
+  machine: 'b51dbb78-2340-4fb2-8bf3-5cbcedc6ff46',
+}
 export function fixtureGym(lang = 'en') {
   return {
     id: discoveryIds.gym,

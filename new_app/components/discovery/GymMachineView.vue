@@ -10,6 +10,10 @@ const { data, error, status, refresh } = await useDiscoveryResource<GymMachineDe
   () => `/api/explore/gyms/${props.gym.id}/machines/${props.machine.id}`,
   preference,
 )
+const presentation = computed(() => data.value && {
+  ...data.value,
+  gym: { ...data.value.gym, websiteSlug: props.gym.slug },
+})
 const { locale, copy } = useDiscoveryLocale(() => data.value?.gym.timezone)
 const machineName = computed(() => data.value?.name ?? copy.value.gymMachine)
 const gymName = computed(() => data.value?.gym.name ?? copy.value.gym)
@@ -35,7 +39,7 @@ useDiscoverySeo({
 })
 </script>
 <template>
-  <div v-if="!data || error" class="discovery-root discovery-shell">
+  <div v-if="!presentation || error" class="discovery-root discovery-shell">
     <DiscoveryState
       :locale="locale"
       :loading="status === 'pending'"
@@ -44,14 +48,14 @@ useDiscoverySeo({
       @retry="refresh()"
     />
   </div>
-  <CatalogMachinePresentation v-else :gym-machine="data" :locale="locale">
+  <CatalogMachinePresentation v-else :gym-machine="presentation" :locale="locale">
     <template #info>
       <div class="ma-gym-context">
-        <span v-if="data.manufacturer" class="protocol">{{ data.manufacturer.name }}</span>
+        <span v-if="presentation.manufacturer" class="protocol">{{ presentation.manufacturer.name }}</span>
         <p v-if="modelNote" class="d-small d-muted ma-model-note">{{ modelNote }}</p>
         <NuxtLink :to="publicGymHref(gym.slug, locale)">
           <DiscoveryIcon name="pin" :size="16" />
-          {{ data.gym.name }}
+          {{ presentation.gym.name }}
         </NuxtLink>
       </div>
     </template>

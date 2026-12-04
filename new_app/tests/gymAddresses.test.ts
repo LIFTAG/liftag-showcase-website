@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addressSlug, findPublicAddress, gymAddressName, legacyGymRoute, publicAddresses } from '../utils/gymAddresses.ts'
+import { addressSlug, gymAddressId, gymAddressName, legacyGymRoute, publicAddress } from '../utils/gymAddresses.ts'
 import { gymEquipmentModelNote } from '../utils/gymEquipmentModelNote.ts'
 import { discoveryIds as ids } from './fixtures/discovery.ts'
 
@@ -14,28 +14,33 @@ test('creates readable addresses from the gym name and a reliably identified loc
 })
 
 test('duplicate and unusable labels resolve without crossing IDs', () => {
-  const inventory = publicAddresses([
-    { id: ids.gym, name: 'Rôžok' },
-    { id: ids.otherGym, name: 'Rozok' },
-    { id: ids.machine, name: '🏋️' },
-  ], 'gym')
+  const inventory = [
+    publicAddress(ids.gym, 'Rôžok', 'gym'),
+    publicAddress(ids.otherGym, 'Rozok', 'gym'),
+    publicAddress(ids.machine, '🏋️', 'gym'),
+  ]
   assert.deepEqual(inventory.map(({ slug }) => slug), [`rozok--${ids.gym}`, `rozok--${ids.otherGym}`, `gym--${ids.machine}`])
-  assert.equal(findPublicAddress(inventory, ids.otherGym)?.id, ids.otherGym)
-  assert.equal(findPublicAddress(inventory, `old-name--${ids.otherGym}`)?.id, ids.otherGym)
-  assert.equal(findPublicAddress(inventory, 'rozok'), undefined)
+  assert.equal(gymAddressId(ids.otherGym), ids.otherGym)
+  assert.equal(gymAddressId(`old-name--${ids.otherGym}`), ids.otherGym)
+  assert.equal(gymAddressId('rozok'), undefined)
 })
 
 test('published paths survive name corrections and are never reassigned to a new ID', () => {
-  const reserved = { [ids.gym]: 'older-name', [ids.otherGym]: 'retired-name' }
-  const inventory = publicAddresses([
-    { id: ids.gym, name: 'Updated model' },
-    { id: ids.machine, name: 'Retired name' },
-    { id: ids.trainer, name: 'Older name' },
-  ], 'gym', reserved)
+  const inventory = [
+    publicAddress(ids.gym, 'Updated model', 'gym', 'older-name'),
+    publicAddress(ids.machine, 'Retired name', 'gym'),
+    publicAddress(ids.trainer, 'Older name', 'gym'),
+  ]
   assert.deepEqual(inventory.map(({ slug }) => slug), [
     'older-name', `retired-name--${ids.machine}`, `older-name--${ids.trainer}`,
   ])
-  assert.equal(findPublicAddress(inventory, 'retired-name'), undefined)
+})
+
+test('new gyms and equipment retain a resolvable ID after a rename', () => {
+  const gym = publicAddress(ids.gym, 'Renamed Gym', 'gym')
+  const machine = publicAddress(ids.machine, 'Renamed Machine', 'machine')
+  assert.equal(gymAddressId(publicAddress(gym.id, 'Previous Gym', 'gym').slug), gym.id)
+  assert.equal(gymAddressId(publicAddress(machine.id, 'Previous Machine', 'machine').slug), machine.id)
 })
 
 test('legacy machine links are distinct from global catalog, exercise and QR links', () => {

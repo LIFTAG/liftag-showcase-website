@@ -1,13 +1,9 @@
-import addressReservations from '../data/gymAddressReservations.json'
-import type { DiscoveryLocale } from '../../types/discovery'
+import type { DiscoveryLocale, EquipmentItem } from '../../types/discovery'
 import { DISCOVERY_UUID, defaultDiscoveryLocale } from '../../utils/discovery'
 import { discoveryRecord } from '../../utils/discoveryData'
 import { assertStablePagination, requireUniqueIds } from '../../utils/discoverySitemap'
-import { findPublicAddress, gymAddressName, publicAddresses } from '../../utils/gymAddresses'
+import { gymPublicAddress, machinePublicAddress, reservedMachineSlug } from './discoveryAddresses'
 
-// Reserve the initial public URLs across name corrections and duplicate future
-// labels. The upstream public inventories still decide which IDs are live.
-const machineReservations: Record<string, Record<string, string>> = addressReservations.machines
 const PAGE_LIMIT = 100
 const MAX_RESOURCE_PAGES = 30
 export const CONCURRENCY = 4
@@ -99,22 +95,16 @@ export async function fetchAllPublicRows(
 const readGymAddresses = defineCachedFunction(async (baseURL: string) => {
   const rows = (await fetchAllPublicRows(baseURL, '/v1/gyms')).map(discoveryRecord)
   const ids = requirePublicIds(rows, 'id', 'gym address')
-  return publicAddresses(rows.map((row, i) => ({
-    id: ids[i]!,
-    name: gymAddressName(String(row.name ?? ''), row.address),
-  })), 'gym', addressReservations.gyms).map((address, i) => ({
-    ...address,
-    locale: defaultDiscoveryLocale(String(rows[i]!.timezone ?? '')),
+  return rows.map((row, i) => ({
+    ...gymPublicAddress(ids[i]!, row),
+    locale: defaultDiscoveryLocale(String(row.timezone ?? '')),
   }))
 }, { name: 'public-gym-addresses', maxAge: 300, swr: false })
 
 const readMachineAddresses = defineCachedFunction(async (baseURL: string, gymId: string, locale: DiscoveryLocale) => {
   const rows = (await fetchAllPublicRows(baseURL, `/v1/gyms/${gymId}/machines`, locale)).map(discoveryRecord)
   const ids = requirePublicIds(rows, 'gymMachineId', `equipment address for gym ${gymId}`)
-  return publicAddresses(rows.map((row, i) => ({
-    id: ids[i]!,
-    name: String(row.name ?? ''),
-  })), 'machine', machineReservations[gymId])
+  return rows.map((row, i) => machinePublicAddress(gymId, ids[i]!, row.name))
 }, { name: 'public-machine-addresses', maxAge: 300, swr: false })
 
 export function getGymAddresses() {
@@ -125,11 +115,19 @@ export function getMachineAddresses(gym: { id: string; locale: DiscoveryLocale }
   return readMachineAddresses(String(useRuntimeConfig().public.apiBaseUrl), gym.id, gym.locale)
 }
 
-/** Optional link enrichment keeps the existing data APIs usable during a directory outage. */
-export async function gymLinks(id: string) {
-  try {
-    const gym = findPublicAddress(await getGymAddresses(), id)
-    if (gym) return { gym, machines: await getMachineAddresses(gym).catch(() => []) }
-  } catch { /* The UUID remains available as a link fallback. */ }
-  return { gym: undefined, machines: [] }
+/** Attach direct links in both languages without consulting the gym directory. */
+export async function addEquipmentLinks(
+  id: string,
+  items: EquipmentItem[],
+  displayLocale: DiscoveryLocale,
+  addressLocale: DiscoveryLocale,
+) {
+  const needsLocalizedNames = displayLocale !== addressLocale
+    && items.some(item => !reservedMachineSlug(id, item.gymMachineId))
+  const addresses = needsLocalizedNames ? await getMachineAddresses({ id, locale: addressLocale }).catch(() => []) : []
+  for (const item of items) {
+    item.websiteSlug = reservedMachineSlug(id, item.gymMachineId) ?? (displayLocale === addressLocale
+      ? machinePublicAddress(id, item.gymMachineId, item.name).slug
+      : addresses.find(address => address.id === item.gymMachineId)?.slug)
+  }
 }

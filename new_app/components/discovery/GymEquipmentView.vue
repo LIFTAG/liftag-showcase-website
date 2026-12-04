@@ -3,7 +3,7 @@ import EquipmentCard from '~/components/discovery/EquipmentCard.vue'
 import type { EquipmentItem, GymDetail } from '~/types/discovery'
 import { gymEquipmentModelNote } from '~/utils/gymEquipmentModelNote'
 import { publicGymHref } from '~/utils/gymAddresses'
-import { normalizedIds, toggleDiscoveryId, writeEquipmentListQuery } from '~/utils/discovery'
+import { defaultDiscoveryLocale, normalizedIds, toggleDiscoveryId, writeEquipmentListQuery } from '~/utils/discovery'
 import { discoveryCount } from '~/utils/discoveryCopy'
 import { SITE_URL } from '~/utils/seoSchema'
 import { muscleDisplayName } from '~/utils/catalogLocale'
@@ -36,6 +36,7 @@ watch(search, (value, _, cleanup) => {
 })
 const query = computed(() => ({
   lang: locale.value,
+  addressLocale: defaultDiscoveryLocale(detail.value?.gym.timezone ?? null),
   search: settled.value,
   manufacturers: manufacturers.value.join(','),
   categories: categories.value.join(','),
