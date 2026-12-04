@@ -1,3 +1,4 @@
+import { publicGymHref } from './gymAddresses.ts'
 import type { CatalogExercise } from '../types/catalog'
 import type { DiscoveryExercise, DiscoveryLocale, GymMachineDetail } from '../types/discovery'
 import { DISCOVERY_UUID, discoveryHref } from './discovery.ts'
@@ -20,9 +21,8 @@ export function isCatalogMachinePhoto(url: string | null | undefined): boolean {
   }
 }
 
-export function gymMachineHref(gymId: string, machineId: string, locale: DiscoveryLocale): string {
-  // The gym query explicitly identifies this as a gym-machine ID, never a QR/catalog ID.
-  return discoveryHref(`/machines/${machineId}`, locale, { gym: gymId })
+export function gymMachineDetailHref(machine: GymMachineDetail, locale: DiscoveryLocale): string {
+  return publicGymHref(machine.gym.websiteSlug ?? machine.gym.id, locale, 'equipment', machine.websiteSlug ?? machine.id)
 }
 
 export function gymExerciseHref(

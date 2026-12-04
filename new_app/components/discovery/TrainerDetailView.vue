@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { publicGymHref } from '~/utils/gymAddresses'
 import TrainerPublicContent from '~/components/discovery/TrainerPublicContent.vue'
 import type { PublicTrainer } from '~/types/discovery'
 import { discoveryCount, discoveryLabel } from '~/utils/discoveryCopy'
@@ -10,6 +11,7 @@ const {
   status,
   refresh,
 } = await useDiscoveryResource<PublicTrainer>(() => `/api/explore/trainers/${props.id}`, locale)
+const gymAddresses = await useGymAddressDirectory()
 const contactLabel = (label: string) =>
   ({ Phone: copy.value.phone, Email: copy.value.email, Website: copy.value.website })[
     label as 'Phone' | 'Email' | 'Website'
@@ -96,7 +98,7 @@ useDiscoverySeo({
           <NuxtLink
             v-for="gym in trainer.gyms"
             :key="gym.id"
-            :to="href(`/gyms/${gym.id}`)"
+            :to="publicGymHref(gymAddresses.get(gym.id) ?? gym.id, locale)"
             class="d-affiliation"
           >
             <DiscoveryIcon name="gym" />

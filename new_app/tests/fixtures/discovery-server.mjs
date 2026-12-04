@@ -1,6 +1,7 @@
 import { createServer } from 'node:http'
 import {
   discoveryIds as ids,
+  reservedGymFixture,
   catalogFixtureIds,
   fixtureCatalogCategory,
   fixtureCatalogExercise,
@@ -68,7 +69,11 @@ const server = createServer(async (request, response) => {
     reviewCount: 2,
     media: [],
   }
+  const unlisted = { ...gym, id: ids.unlistedGym, name: 'Unlisted Gym', storefrontStatus: 'hidden' }
+  const reserved = { ...unlisted, id: reservedGymFixture.gym, name: 'Renamed venue' }
   const gyms = [gym, other]
+  if (path === '/v1/gyms' && process.env.DISCOVERY_FIXTURE_DIRECTORY_DOWN === '1')
+    return send({ error: 'Gym directory unavailable' }, 503)
   if (['/v1/gyms/map', '/v1/gyms/nearby', '/v1/gyms'].includes(path)) {
     let found = gyms
     const search = url.searchParams.get('search')?.toLowerCase()
@@ -85,19 +90,30 @@ const server = createServer(async (request, response) => {
     }
     return send(fixturePage(found, page, limit))
   }
-  if (path === `/v1/gyms/${ids.gym}` || path === `/v1/gyms/${ids.otherGym}`)
+  const directGym = [gym, other, unlisted, reserved].find(location => path === `/v1/gyms/${location.id}`)
+  if (directGym) {
+    const preview = fixtureEquipment(lang)
+    if (directGym.id === reserved.id) preview.gymMachineId = reservedGymFixture.machine
     return send({
       data: {
-        gym: path.endsWith(ids.gym) ? gym : other,
+        gym: directGym,
         equipment: {
           totalEntries: 30,
-          manufacturers: [fixtureEquipment().manufacturer],
-          preview: [fixtureEquipment(lang)],
+          manufacturers: [preview.manufacturer],
+          preview: [preview],
         },
         trainers: [fixtureTrainer()],
       },
     })
-  if (/\/gyms\/[^/]+\/machines$/.test(path)) {
+  }
+  if (path === `/v1/gyms/${reserved.id}/machines`) {
+    return send(fixturePage([{ ...fixtureEquipment(lang), gymMachineId: reservedGymFixture.machine }], page, limit))
+  }
+  if (path === `/v1/gyms/${ids.otherGym}/machines`) return send(fixturePage([], page, limit))
+  if (path === `/v1/gyms/${ids.unlistedGym}/machines`) {
+    return send(fixturePage([{ ...fixtureEquipment(lang), gymMachineId: ids.unlistedMachine }], page, limit))
+  }
+  if (path === `/v1/gyms/${ids.gym}/machines`) {
     let equipment = [
       fixtureEquipment(lang),
       ...Array.from({ length: 29 }, (_, i) => ({
@@ -112,7 +128,16 @@ const server = createServer(async (request, response) => {
   }
   if (/\/gyms\/machines\/[^/]+\/resolve$/.test(path)) {
     const machine = fixtureMachine(lang)
-    machine.machine.gymMachineId = path.split('/').at(-2)
+    const id = path.split('/').at(-2)
+    const index = Array.from({ length: 29 }, (_, i) => entityId(ids.machine, i + 1)).indexOf(id)
+    if (![ids.machine, ids.unlistedMachine, reservedGymFixture.machine].includes(id) && index < 0) return send({ error: 'Machine not found' }, 404)
+    machine.machine.gymMachineId = id
+    if (id === ids.unlistedMachine) machine.gym = unlisted
+    if (id === reservedGymFixture.machine) {
+      machine.gym = reserved
+      machine.machine.name = 'Renamed machine'
+    }
+    if (index >= 0) machine.machine.name = `${machine.machine.name} ${index + 2}`
     machine.machine.photoUrls = [`${mediaOrigin}/logo-apple-touch.png`]
     // Distinct URLs exercise switching an active player between adjacent video thumbnails.
     machine.machine.videoUrls = ['a', 'b'].map((clip) => `${mediaOrigin}/assets/videos/scan-flow.mp4?clip=${clip}`)

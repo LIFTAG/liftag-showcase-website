@@ -1,10 +1,6 @@
 <script setup lang="ts">
+// The public locale middleware permanently redirects this legacy route.
 definePageMeta({ layout: false })
-const route = useRoute()
-const { href } = useSiteLocale()
-await navigateTo(
-  { path: href(`/machines/${route.params.machineId}`), query: { ...route.query, gym: String(route.params.id) } },
-  { redirectCode: 301, replace: true },
-)
 </script>
+
 <template><div /></template>

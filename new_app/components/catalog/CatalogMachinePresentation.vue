@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { GymMachineDetail, DiscoveryLocale } from '~/types/discovery'
-import { discoveryHref } from '~/utils/discovery'
+import { publicGymHref } from '~/utils/gymAddresses'
 import { gymExerciseHref, isCatalogMachinePhoto } from '~/utils/gymCatalog'
 import { discoveryCopy } from '~/utils/discoveryCopy'
 import { discoveryMuscleName } from '~/utils/discoveryMuscles'
@@ -82,7 +82,7 @@ watch(
       <nav class="container ma-breadcrumb" :aria-label="chrome.breadcrumbAria">
         <NuxtLink
           v-if="gymMachine"
-          :to="discoveryHref(`/gyms/${gymMachine.gym.id}/equipment`, locale)"
+          :to="publicGymHref(gymMachine.gym.websiteSlug ?? gymMachine.gym.id, locale, 'equipment')"
           class="ma-crumb"
         >
           {{ gymMachine.gym.name }}

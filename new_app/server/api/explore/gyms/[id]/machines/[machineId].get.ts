@@ -1,10 +1,15 @@
 import { discoveryParam, readLocalizedGym } from '../../../../../utils/discoveryApi'
+import { reservedGymSlug, reservedMachineSlug } from '../../../../../utils/discoveryAddresses'
 import { discoveryRecord, normalizeGymMachine } from '../../../../../../utils/discoveryData'
 export default defineEventHandler(async (event) => {
   const id = discoveryParam(event),
     machineId = discoveryParam(event, 'machineId')
   const { data, locale } = await readLocalizedGym(event, `/v1/gyms/machines/${machineId}/resolve`)
-  if (discoveryRecord(discoveryRecord(data).gym).id !== id)
+  const resolved = discoveryRecord(data)
+  if (discoveryRecord(resolved.gym).id !== id || discoveryRecord(resolved.machine).gymMachineId !== machineId)
     throw createError({ statusCode: 404, statusMessage: 'Machine not found' })
-  return normalizeGymMachine(data, locale)
+  const detail = normalizeGymMachine(data, locale)
+  detail.gym.websiteSlug = reservedGymSlug(id)
+  detail.websiteSlug = reservedMachineSlug(id, machineId)
+  return detail
 })

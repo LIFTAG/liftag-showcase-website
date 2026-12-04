@@ -40,15 +40,15 @@ test('builds a sitemap index', () => {
 test('builds canonical gym-rooted discovery paths without inventing entities', () => {
   assert.deepEqual(discoverySitemapPaths({
     gyms: [{
-      id: 'gym-1',
-      equipmentIds: ['machine-1'],
+      slug: 'gym-1',
+      equipmentSlugs: ['machine-1'],
       trainerIds: ['trainer-1'],
       routineIds: ['routine-1'],
     }],
   }), [
     '/gyms/gym-1',
     '/gyms/gym-1/equipment',
-    '/machines/machine-1?gym=gym-1',
+    '/gyms/gym-1/equipment/machine-1',
     '/explore/trainers/trainer-1',
     '/explore/routines/routine-1',
   ])

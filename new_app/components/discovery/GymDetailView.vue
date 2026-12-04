@@ -4,9 +4,10 @@ import GymOpeningHours from '~/components/discovery/GymOpeningHours.vue'
 import GymReviews from '~/components/discovery/GymReviews.vue'
 import GymWorkouts from '~/components/discovery/GymWorkouts.vue'
 import type { GymDetail } from '~/types/discovery'
+import { publicGymHref } from '~/utils/gymAddresses'
 import { distanceKm, googleDirections } from '~/utils/discovery'
 import { discoveryCount, discoveryDistance, discoveryRating } from '~/utils/discoveryCopy'
-const props = defineProps<{ id: string }>()
+const props = defineProps<{ id: string; slug: string; indexable: boolean }>()
 /** The gym's timezone only arrives with the response, so the locale resolves after it. */
 const { preference } = useSiteLocale()
 const { data, status, error, refresh } = await useDiscoveryResource<GymDetail>(
@@ -27,11 +28,21 @@ useDiscoverySeo({
   locale,
   photo: () => gym.value?.photo,
   kind: 'gym',
+  canonicalPath: () => publicGymHref(props.slug, locale.value),
+  noindex: () => !props.indexable || Boolean(error.value),
   details: () =>
     gym.value
       ? {
           ...(gym.value.address ? { address: gym.value.address } : {}),
           geo: { '@type': 'GeoCoordinates', latitude: gym.value.lat, longitude: gym.value.lng },
+          ...(gym.value.hours.length && !gym.value.temporarilyClosed ? {
+            openingHoursSpecification: gym.value.hours.map(({ day, open, close }) => ({
+              '@type': 'OpeningHoursSpecification',
+              dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][day],
+              opens: open,
+              closes: close,
+            })),
+          } : {}),
         }
       : {},
 })
@@ -133,7 +144,7 @@ useDiscoverySeo({
       </aside>
       <div class="d-gym-content">
         <p v-if="gym.description" class="d-copy d-muted">{{ gym.description }}</p>
-        <GymEquipmentPreview :detail="data" :locale="locale" @retry="refresh()" />
+        <GymEquipmentPreview :detail="data" :slug="slug" :locale="locale" @retry="refresh()" />
         <section v-if="data.trainers.length" class="d-section">
           <h2 class="d-subtitle">{{ copy.trainers }}</h2>
           <DiscoveryTrainerCard

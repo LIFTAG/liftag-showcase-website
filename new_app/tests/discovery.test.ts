@@ -269,17 +269,15 @@ test('missing routine prescriptions and round counts remain unspecified', () => 
 })
 
 test('gym equipment shares catalog routes without confusing custom, template, and QR identities', async () => {
-  const { gymMachineHref, gymExerciseHref, gymCatalogContext, gymExercisePresentation } =
+  const { gymMachineDetailHref, gymExerciseHref, gymCatalogContext, gymExercisePresentation } =
     await import('../utils/gymCatalog.ts')
   const machine = normalizeGymMachine(fixtureMachine(), 'en')
   const exercise = machine.exercises[0]!
-  const machineUrl = new URL(gymMachineHref(ids.gym, ids.machine, 'sk'), 'https://liftag.fit')
-  assert.equal(machineUrl.pathname, `/sk/machines/${ids.machine}`)
-  assert.deepEqual(gymCatalogContext(Object.fromEntries(machineUrl.searchParams), ids.machine), {
-    gymId: ids.gym,
-    machineId: ids.machine,
-    exerciseId: undefined,
-  })
+  assert.equal(gymMachineDetailHref({
+    ...machine,
+    websiteSlug: 'vlastny-stroj',
+    gym: { ...machine.gym, websiteSlug: 'fixture-gym' },
+  }, 'sk'), '/sk/gyms/fixture-gym/equipment/vlastny-stroj')
   const customUrl = new URL(gymExerciseHref(machine, exercise, 'sk'), 'https://liftag.fit')
   assert.equal(customUrl.pathname, `/sk/exercises/${exercise.id}`)
   assert.equal(customUrl.searchParams.get('exercise'), exercise.id)

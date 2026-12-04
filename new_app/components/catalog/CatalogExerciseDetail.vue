@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { gymCatalogContext, gymExerciseHref, gymMachineHref } from '~/utils/gymCatalog'
+import { gymCatalogContext, gymExerciseHref, gymMachineDetailHref } from '~/utils/gymCatalog'
 import type { CatalogLocale } from '~/utils/catalogLocale'
 
 const props = withDefaults(
@@ -336,7 +336,7 @@ useStickyMomentum(mediaRef)
       <nav class="container ex-breadcrumb" :aria-label="chrome.breadcrumbAria">
         <NuxtLink
           v-if="gymMachine"
-          :to="gymMachineHref(gymMachine.gym.id, gymMachine.id, locale)"
+          :to="gymMachineDetailHref(gymMachine, locale)"
           class="ex-crumb"
           >{{ gymMachine.name }}</NuxtLink
         >
@@ -454,7 +454,7 @@ useStickyMomentum(mediaRef)
                 <NuxtLink
                   :to="
                     gymMachine
-                      ? gymMachineHref(gymMachine.gym.id, gymMachine.id, locale)
+                      ? gymMachineDetailHref(gymMachine, locale)
                       : machinePath(machine)
                   "
                   class="ex-machine-link"

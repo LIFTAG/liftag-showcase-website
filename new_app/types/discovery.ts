@@ -54,6 +54,7 @@ export interface ExploreGym extends Coordinate {
   reopensAt: string | null
 }
 export interface EquipmentItem {
+  websiteSlug?: string
   gymMachineId: string
   qrCodeId: string | null
   name: string
@@ -107,10 +108,11 @@ export interface DiscoveryExercise {
   muscles: string[]
 }
 export interface GymMachineDetail {
+  websiteSlug?: string
   id: string
   templateId: string | null
   qrCodeId: string | null
-  gym: { id: string; name: string; timezone: string | null }
+  gym: { id: string; name: string; timezone: string | null; websiteSlug?: string }
   name: string
   description: string | null
   manufacturer: Manufacturer | null

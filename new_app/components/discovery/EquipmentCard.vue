@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import type { DiscoveryLocale, EquipmentItem } from '~/types/discovery'
-import { gymMachineHref } from '~/utils/gymCatalog'
+import { publicGymHref } from '~/utils/gymAddresses'
 import { discoveryCount } from '~/utils/discoveryCopy'
-const props = defineProps<{ item: EquipmentItem; gymId: string; locale: DiscoveryLocale }>()
+const props = defineProps<{ item: EquipmentItem; gymSlug: string; locale: DiscoveryLocale }>()
 const failed = shallowRef(false)
 const multipleUnits = computed(() =>
   props.item.quantity !== null && props.item.quantity > 1 ? props.item.quantity : null,
 )
 </script>
 <template>
-  <NuxtLink :to="gymMachineHref(gymId, item.gymMachineId, locale)" class="d-equipment-card">
+  <NuxtLink :to="publicGymHref(gymSlug, locale, 'equipment', item.websiteSlug ?? item.gymMachineId)" class="d-equipment-card">
     <span class="d-equipment-art">
       <img
         v-if="item.photoUrl && !failed"
