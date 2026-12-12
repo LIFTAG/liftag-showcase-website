@@ -552,6 +552,12 @@ onBeforeUnmount(() => {
   initial-value: 0deg;
 }
 
+@property --scan-pitch {
+  syntax: '<angle>';
+  inherits: true;
+  initial-value: 2.25deg;
+}
+
 /* Lerped pointer, normalized to -1..1 and unitless. useLerpVars overwrites these
    on the section each frame; the defaults keep SSR and first paint correct
    before the first pointer event. */
@@ -721,7 +727,6 @@ onBeforeUnmount(() => {
   pointer-events: none;
   color: #ceff41;
   background: radial-gradient(closest-side, #ccff001c, transparent);
-  --pitch: 2.25deg;
 }
 
 .scan-field svg {
@@ -737,33 +742,22 @@ onBeforeUnmount(() => {
 }
 
 .scan-field ellipse {
-  transform: rotate(calc(var(--wire) * var(--pitch) - 70deg));
+  transform: rotate(calc(var(--wire) * var(--scan-pitch, 2.25deg) - 70deg));
   stroke-opacity: .38;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .scan-field g {
-    transition: transform 420ms cubic-bezier(.16, 1, .3, 1);
+  /* Animate one shared angle so the wires stay in sync at constant brightness. */
+  .scan-field {
+    transition: --scan-pitch 1.3s cubic-bezier(.4, 0, .2, 1);
   }
 
   .scan-field.is-locked {
-    --pitch: 4.5deg;
+    --scan-pitch: 4.5deg;
   }
 
-  .scan-field ellipse {
-    transition: transform 1.3s cubic-bezier(.16, 1, .3, 1);
-  }
-
-  /* The lock-on travels from the inner coil out as the exercise opens. */
-  .is-live .scan-field.is-locked ellipse {
-    animation: scan-lock 650ms calc(var(--wire) * 21ms) ease-out;
-  }
-
-  @keyframes scan-lock {
-    26% {
-      stroke: #f3ffb3;
-      stroke-opacity: 1;
-    }
+  .scan-field g {
+    transition: transform 420ms cubic-bezier(.16, 1, .3, 1);
   }
 }
 
