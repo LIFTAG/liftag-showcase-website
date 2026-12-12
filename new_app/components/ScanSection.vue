@@ -20,6 +20,7 @@ const documentVisible = ref(true)
 const reduceMotion = ref(false)
 const phoneLayout = ref(false)
 const sectionRef = ref<HTMLElement | null>(null)
+const fieldRef = ref<SVGGElement | null>(null)
 let cycleTimer: ReturnType<typeof setTimeout> | null = null
 let exitTimer: ReturnType<typeof setTimeout> | null = null
 let scanObserver: IntersectionObserver | null = null
@@ -32,6 +33,13 @@ let segmentStartedAt = 0
 // hidden tab - stops the footage mid-slice instead, and those resume by
 // replaying the slice so picture and timer start together again.
 let parkedByHover = false
+
+function tiltField(yaw: number, pitch: number) {
+  if (!fieldRef.value) return
+  fieldRef.value.style.transform = yaw || pitch
+    ? `perspective(1200px) rotateY(${yaw}rad) rotateX(${pitch}rad) rotateZ(${yaw * 1.5}rad)`
+    : ''
+}
 
 function syncCycleInterval() {
   const borderDrivesCycle = phoneLayout.value && !reduceMotion.value
@@ -268,11 +276,27 @@ onBeforeUnmount(() => {
         </p>
       </div>
 
+      <div class="scan-field" :class="{ 'is-locked': step === 1 }" aria-hidden="true">
+        <svg viewBox="0 0 640 640" preserveAspectRatio="none" fill="none" stroke="currentColor">
+          <g ref="fieldRef">
+            <ellipse
+              v-for="i in 42"
+              :key="i"
+              cx="320"
+              cy="320"
+              rx="305"
+              :ry="115 + i * 3.8"
+              :style="{ '--wire': i }"
+            />
+          </g>
+        </svg>
+      </div>
+
       <figure
         class="scan-token-stage"
         :aria-label="t('marketing.scan.tokenAlt')"
       >
-        <TapTokenCore />
+        <TapTokenCore @tilt="tiltField" />
         <figcaption class="scan-token-caption">
           <span class="scan-token-caption-name protocol">{{ t('marketing.scan.token') }}</span>
           <span class="scan-token-caption-note protocol">{{ t('marketing.scan.optional') }}</span>
@@ -665,6 +689,7 @@ onBeforeUnmount(() => {
   --scan-token-lift: 24px;
   display: grid;
   grid-template-columns: 1fr 1.1fr;
+  column-gap: 80px;
 }
 
 .scan-intro {
@@ -678,6 +703,98 @@ onBeforeUnmount(() => {
 
 .scan-phone-area {
   overflow: visible;
+  /* The coils extend above the phone. Keep them clear of the nav at #demo. */
+  scroll-margin-top: clamp(44px, 50svh - 380px, 120px);
+}
+
+/* Align the field with the phone's grid track. On narrow screens the tag
+   has the full row to itself, so the very same field surrounds the tag. */
+.scan-field {
+  grid-column: 1;
+  grid-row: 2;
+  place-self: center;
+  width: min(680px, 100% + max(40px, 100vw - 1200px));
+  height: var(--scan-phone-h);
+  margin-top: var(--scan-grid-top);
+  position: relative;
+  top: -36px;
+  pointer-events: none;
+  color: #ceff41;
+  background: radial-gradient(closest-side, #ccff001c, transparent);
+  --pitch: 2.25deg;
+}
+
+.scan-field svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  stroke-width: .85;
+}
+
+.scan-field g,
+.scan-field ellipse {
+  transform-origin: center;
+}
+
+.scan-field ellipse {
+  transform: rotate(calc(var(--wire) * var(--pitch) - 70deg));
+  stroke-opacity: .38;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scan-field g {
+    transition: transform 420ms cubic-bezier(.16, 1, .3, 1);
+  }
+
+  .scan-field.is-locked {
+    --pitch: 4.5deg;
+  }
+
+  .scan-field ellipse {
+    transition: transform 1.3s cubic-bezier(.16, 1, .3, 1);
+  }
+
+  /* The lock-on travels from the inner coil out as the exercise opens. */
+  .is-live .scan-field.is-locked ellipse {
+    animation: scan-lock 650ms calc(var(--wire) * 21ms) ease-out;
+  }
+
+  @keyframes scan-lock {
+    26% {
+      stroke: #f3ffb3;
+      stroke-opacity: 1;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scan-field g {
+    transform: none !important;
+  }
+}
+
+@media (min-width: 769px) and (prefers-reduced-motion: no-preference) {
+  .scan-field {
+    transform: perspective(1200px) rotateX(calc(var(--scan-my) * -12deg)) rotateY(calc(var(--scan-mx) * 16deg));
+  }
+}
+
+@supports (view-timeline-name: --scan-travel) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scan-field {
+      view-timeline-name: --scan-travel;
+    }
+
+    .scan-field g {
+      animation: scan-unwind linear both;
+      animation-timeline: --scan-travel;
+    }
+
+    @keyframes scan-unwind {
+      from { rotate: -70deg; }
+      to { rotate: 60deg; }
+    }
+  }
 }
 
 .scan-token-stage {
@@ -892,6 +1009,7 @@ onBeforeUnmount(() => {
   }
 
   .scan-wrap {
+    --scan-diameter: min(94vw, 408px);
     grid-template-columns: minmax(126px, 37vw) minmax(0, 1fr);
     column-gap: clamp(14px, 4vw, 22px);
   }
@@ -901,19 +1019,33 @@ onBeforeUnmount(() => {
     grid-row: 1;
   }
 
+  .scan-field,
   .scan-token-stage {
     grid-column: 1 / -1;
     grid-row: 3;
-    justify-self: center;
-    align-self: center;
+    place-self: center;
+    margin: 18px 0 0;
+  }
+
+  .scan-field {
+    width: var(--scan-diameter);
+    height: var(--scan-diameter);
+    top: 0;
+  }
+
+  .scan-field svg {
+    stroke-width: 1.2;
+  }
+
+  .scan-token-stage {
     width: min(56vw, 220px);
     min-height: min(56vw, 220px);
-    margin: 48px auto 36px;
     filter: drop-shadow(0 22px 32px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 28px rgba(204, 255, 0, 0.14));
   }
 
   .scan-token-caption {
-    bottom: -46px;
+    top: calc(50% + var(--scan-diameter) / 2 + 4px);
+    bottom: auto;
   }
 
   .scan-grid-2col {
@@ -932,6 +1064,7 @@ onBeforeUnmount(() => {
     display: block !important;
     height: 332px !important;
     min-height: 332px !important;
+    scroll-margin-top: 12px;
   }
 
   .scan-phone-wrap {
@@ -1142,7 +1275,6 @@ onBeforeUnmount(() => {
   .scan-token-stage {
     width: min(62vw, 200px);
     min-height: min(62vw, 200px);
-    margin-top: 36px;
   }
 
   .scan-phone-area {
@@ -1175,8 +1307,6 @@ onBeforeUnmount(() => {
   :deep(html[data-liftag-short-viewport="true"] .scan-token-stage) {
     width: min(50vw, 180px);
     min-height: min(50vw, 180px);
-    margin-top: 36px;
-    margin-bottom: 28px;
   }
 
   :deep(html[data-liftag-short-viewport="true"] .scan-phone-area) {

@@ -30,6 +30,8 @@ const props = withDefaults(defineProps<{
   dprCap: TOKEN_DESKTOP_DPR_CAP,
 })
 
+const emit = defineEmits<{ tilt: [yaw: number, pitch: number] }>()
+
 const mount = ref<HTMLElement | null>(null)
 const reduceMotion = ref(false)
 const hintGone = ref(false)
@@ -780,10 +782,19 @@ function localNorm(event: PointerEvent) {
   }
 }
 
+// Share only user input. The surrounding coils can ease toward the same
+// target without subscribing to the token's idle render loop.
+function publishTilt() {
+  const yaw = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, lookTarget.yaw))
+  const pitch = Math.max(-0.08, Math.min(LOOK_MAX, lookTarget.pitch))
+  emit('tilt', yaw, pitch)
+}
+
 function aimFromPointer(event: PointerEvent) {
   const n = localNorm(event)
   lookTarget.yaw = n.x * LOOK_MAX
   lookTarget.pitch = -n.y * LOOK_MAX
+  publishTilt()
 }
 
 function onPointerEnter(event: PointerEvent) {
@@ -804,6 +815,7 @@ function onPointerMove(event: PointerEvent) {
     lookTarget.pitch -= dy * 0.01 * POINTER_GAIN
     lookTarget.pitch = Math.max(-LOOK_MAX, Math.min(LOOK_MAX, lookTarget.pitch))
     spinVel = dx * 0.045
+    publishTilt()
     hintGone.value = true
     return
   }
@@ -822,6 +834,7 @@ function onPointerDown(event: PointerEvent) {
 
 function onPointerUp(event: PointerEvent) {
   dragging = false
+  if (!hovering || coarsePointer.value) emit('tilt', 0, 0)
   hostRect = null
   if (mount.value?.hasPointerCapture(event.pointerId)) {
     mount.value.releasePointerCapture(event.pointerId)
@@ -831,6 +844,7 @@ function onPointerUp(event: PointerEvent) {
 function onPointerLeave() {
   hovering = false
   if (dragging) return
+  emit('tilt', 0, 0)
   hostRect = null
   lookTarget.pitch = IDLE_PITCH
 }
