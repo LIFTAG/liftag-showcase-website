@@ -11,6 +11,9 @@ export const discoveryIds = {
   private: '99999999-9999-4999-8999-999999999999',
   unlistedGym: 'aaaa1111-1111-4111-8111-111111111111',
   unlistedMachine: 'aaaa3333-3333-4333-8333-333333333333',
+  plan: 'bbbb1111-1111-4111-8111-111111111111',
+  /** A public workout the gym features only as a day of its plan. */
+  planRoutine: 'bbbb2222-2222-4222-8222-222222222222',
 }
 // IDs of the launch reservations tested with synthetic renamed and hidden content.
 export const reservedGymFixture = {
@@ -147,6 +150,83 @@ export function fixtureRoutine() {
         setTargets: [{ durationSeconds: 60, calories: 12, restSeconds: 45 }],
       },
     ],
+  }
+}
+export function fixturePlan() {
+  const day = (id: string, name: string, visibility: string, weekday: number, revokedAt?: string) => ({
+    routineId: id,
+    routine: { id, name, exerciseCount: 3, targetMuscles: ['back'], visibility },
+    schedule: { type: 'weekly', day: weekday },
+    ...(revokedAt ? { revokedAt } : {}),
+  })
+  return {
+    id: discoveryIds.plan,
+    visibility: 'public',
+    name: 'Three-day base',
+    description: 'Public plan fixture.',
+    createdByUserName: 'Fixture Trainer',
+    isTrainer: true,
+    difficulty: 'beginner',
+    goal: null,
+    muscleBreakdown: [{ slug: 'back', exerciseCount: 3, setCount: 9, imageUrl: null }],
+    // Out of weekday order on purpose, with one day the author keeps private and one withdrawn.
+    items: [
+      day(discoveryIds.private, 'Members only legs', 'private', 3),
+      day(discoveryIds.planRoutine, 'Plan day pull', 'public', 1),
+      day(discoveryIds.routine, 'Withdrawn day', 'public', 5, '2026-09-01T00:00:00.000Z'),
+    ],
+  }
+}
+/**
+ * A gym's selection in staff order: a workout, a plan, then enough workouts
+ * for the body-part filter, and one row the page cannot read.
+ */
+export function fixtureFeaturedWorkouts() {
+  const workout = (index: number, name: string, legs: boolean) => ({
+    id: `cccc${String(index).padStart(4, '0')}-1111-4111-8111-111111111111`,
+    visibility: 'public',
+    name,
+    createdByUserName: 'Fixture Member',
+    // The public API returns the author's account with the row. None of it belongs on the page.
+    creator: { id: 7, fullName: 'Fixture Member', email: 'member@example.com', supabaseId: 'auth-user-7' },
+    isTrainer: false,
+    difficulty: legs ? 'advanced' : null,
+    estimatedDurationMin: null,
+    targetMuscles: [legs ? 'quadriceps' : 'chest'],
+    groups: [],
+    items: [
+      {
+        id: `exercise-${index}`,
+        position: 1,
+        exerciseName: legs ? 'Leg press' : 'Bench press',
+        exerciseImageUrl: null,
+        exerciseVideos: [],
+        // List rows name the muscle only by category ID; the legs carry slugs to cover both shapes.
+        exerciseTemplate: legs
+          ? { categories: [{ slug: 'quadriceps' }] }
+          : { primaryCategoryId: catalogFixtureIds.category },
+        setTargets: [
+          { reps: '8', weightKg: 80, restSeconds: 120 },
+          { reps: '12', weightKg: 60, restSeconds: 120 },
+        ],
+      },
+    ],
+  })
+  const workouts = [
+    workout(1, 'Leg day', true),
+    workout(2, 'Chest day', false),
+    workout(3, 'Quad focus', true),
+    workout(4, 'Press day', false),
+    workout(5, 'Heavy legs', true),
+  ]
+  return {
+    data: [
+      { kind: 'routine', id: discoveryIds.routine, routine: fixtureRoutine() },
+      { kind: 'plan', id: discoveryIds.plan, plan: fixturePlan() },
+      ...workouts.map((routine) => ({ kind: 'routine', id: routine.id, routine })),
+      { kind: 'routine', id: 'unreadable', routine: { name: 'Row without an ID' } },
+    ],
+    hasMore: false,
   }
 }
 export function fixturePage<T>(items: T[], page = 1, limit = 24) {

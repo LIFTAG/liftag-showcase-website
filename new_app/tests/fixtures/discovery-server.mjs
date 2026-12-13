@@ -7,6 +7,7 @@ import {
   fixtureCatalogExercise,
   fixtureCatalogMachine,
   fixtureEquipment,
+  fixtureFeaturedWorkouts,
   fixtureGym,
   fixtureMachine,
   fixturePage,
@@ -106,6 +107,9 @@ const server = createServer(async (request, response) => {
       },
     })
   }
+  if (path === `/v1/gyms/${ids.gym}/featured-workouts`) return send(fixtureFeaturedWorkouts())
+  // A partner gym that has not picked anything yet.
+  if (path === `/v1/gyms/${ids.otherGym}/featured-workouts`) return send({ data: [], hasMore: false })
   if (path === `/v1/gyms/${reserved.id}/machines`) {
     return send(fixturePage([{ ...fixtureEquipment(lang), gymMachineId: reservedGymFixture.machine }], page, limit))
   }
@@ -168,6 +172,8 @@ const server = createServer(async (request, response) => {
     ]
     return send(fixturePage(routines, page, limit))
   }
+  if (path === `/v1/routines/${ids.planRoutine}`)
+    return send({ data: { ...fixtureRoutine(), id: ids.planRoutine, name: 'Plan day pull' } })
   if (/\/v1\/routines\/[^/]+$/.test(path)) return send({ data: fixtureRoutine() })
   if (/\/v1\/plans\/[^/]+$/.test(path)) return send({ data: { name: 'Public plan' } })
   if (path === '/v1/users/123/plans')

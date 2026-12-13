@@ -1,4 +1,4 @@
-import type { ExploreGym } from '../types/discovery'
+import type { ExploreGym, GymHours } from '../types/discovery'
 import { weekdayIndex } from './discoveryData.ts'
 
 export type GymTodayStatus = { kind: 'openUntil'; time: string } | { kind: 'opensAt'; time: string }
@@ -71,4 +71,18 @@ export function gymTodayStatus(
     return { kind: 'openUntil', time: yesterday.entry.close }
   }
   return null
+}
+
+/**
+ * Today's opening hours in the gym's own timezone: the day's entry, `closed`
+ * on a day the gym lists none, or null when its hours or timezone are unknown.
+ */
+export function gymHoursToday(
+  gym: Pick<ExploreGym, 'hours' | 'timezone'>,
+  now: Date,
+): GymHours | 'closed' | null {
+  if (!gym.hours.length) return null
+  const clock = localClock(now, gym.timezone)
+  if (!clock) return null
+  return gym.hours.find((entry) => entry.day === clock.day) ?? 'closed'
 }

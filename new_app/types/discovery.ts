@@ -154,6 +154,8 @@ export interface PublicRoutine {
   image: string | null
   author: string | null
   authorAvatar: string | null
+  /** The author holds a LIFTAG trainer profile. */
+  authorTrainer: boolean
   duration: number | null
   difficulty: string | null
   muscles: string[]

@@ -15,7 +15,9 @@ import type {
   PublicTrainer,
   SetPrescription,
 } from '../types/discovery.ts'
+import type { PlanDay, PlanDetail, RoutineCard, WorkoutsGym } from '../types/gymWorkouts.ts'
 import { safeDiscoveryUrl } from './discovery.ts'
+import { distinctCovers, gymBranding, routineCard } from './gymWorkouts.ts'
 
 export function discoveryRecord(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
@@ -284,7 +286,20 @@ function prescription(value: unknown): SetPrescription {
   }
   return result
 }
-export function normalizeRoutine(value: unknown): PublicRoutine {
+/**
+ * List payloads carry only each exercise's primary category ID, not its muscle
+ * slugs. `primaryMuscle` resolves that ID so list rows still know their muscle.
+ * A factory rather than a second parameter: `normalizeRoutine` is passed to
+ * `Array.map`, which would hand it the row index.
+ */
+export function routineNormalizer(primaryMuscle?: (categoryId: string) => string | undefined) {
+  return (value: unknown): PublicRoutine => normalizeRoutineWith(value, primaryMuscle)
+}
+export const normalizeRoutine = routineNormalizer()
+function normalizeRoutineWith(
+  value: unknown,
+  primaryMuscle: ((categoryId: string) => string | undefined) | undefined,
+): PublicRoutine {
   const r = discoveryRecord(value)
   const groups = array(r.groups)
     .map(discoveryRecord)
@@ -301,6 +316,7 @@ export function normalizeRoutine(value: unknown): PublicRoutine {
     image: safeDiscoveryUrl(r.thumbnailUrl),
     author: text(r.createdByUserName),
     authorAvatar: safeDiscoveryUrl(r.createdByUserAvatarUrl),
+    authorTrainer: r.isTrainer === true,
     duration: number(r.estimatedDurationMin),
     difficulty: text(r.difficulty),
     muscles: strings(r.targetMuscles),
@@ -314,6 +330,9 @@ export function normalizeRoutine(value: unknown): PublicRoutine {
       .map((e) => {
         const template = discoveryRecord(e.exerciseTemplate)
         const videos = e.exerciseVideos !== undefined ? e.exerciseVideos : template.videos
+        const categories = muscles(template.categories)
+        const primary = text(template.primaryCategoryId)
+        const fallbackMuscle = primary ? primaryMuscle?.(primary) : undefined
         const exercise: DiscoveryExercise = {
           id: required(e.id),
           templateId: text(e.exerciseTemplateId),
@@ -328,7 +347,7 @@ export function normalizeRoutine(value: unknown): PublicRoutine {
               : (template.imageUrl ?? template.defaultImageUrl),
           ),
           videos: normalizeExerciseVideos(videos),
-          muscles: muscles(template.categories),
+          muscles: categories.length || !fallbackMuscle ? categories : [fallbackMuscle],
         }
         const fallbackCount =
           number(e.targetSets) ?? groups.find((g) => g.id === e.supersetGroupId)?.rounds ?? 0
@@ -354,4 +373,114 @@ export function normalizePlan(value: unknown): PublicPlan {
     description: text(r.description),
     image: safeDiscoveryUrl(r.thumbnailUrl),
   }
+}
+
+export function normalizeWorkoutsGym(value: unknown): WorkoutsGym {
+  const r = discoveryRecord(value),
+    gym = normalizeExploreGym(r)
+  return {
+    id: gym.id,
+    name: gym.name,
+    shortName: text(r.brandName) ?? gym.name,
+    address: gym.address,
+    timezone: gym.timezone,
+    hours: gym.hours,
+    temporarilyClosed: gym.temporarilyClosed,
+    supported: gym.supported,
+    ...gymBranding(gym.media),
+  }
+}
+const DAY_MS = 86_400_000
+/** Lay a plan's entries out on the pattern they repeat in: a week, or a rotation of N days. */
+function planDays(items: Record<string, unknown>[]): Pick<PlanDetail, 'rhythm' | 'days'> {
+  const entries = items.map((item) => {
+    const routine = discoveryRecord(item.routine)
+    return {
+      schedule: discoveryRecord(item.schedule),
+      day: {
+        routineId: required(item.routineId ?? routine.id),
+        name: required(routine.name),
+        exerciseCount: number(routine.exerciseCount),
+        muscles: strings(routine.targetMuscles),
+        viewable: routine.visibility === 'public',
+      },
+    }
+  })
+  const inOrder = (days: PlanDay[]) => days.sort((a, b) => a.slot - b.slot)
+  const weekdays = entries.map(({ schedule }) => (schedule.type === 'weekly' ? number(schedule.day) : null))
+  if (entries.length && weekdays.every((day) => day !== null && day >= 0 && day <= 7))
+    return {
+      rhythm: { kind: 'weekly' },
+      // The API numbers Monday 1 to Sunday 7; 0 is read as Sunday too.
+      days: inOrder(entries.map(({ day }, i) => ({ ...day, slot: (weekdays[i]! + 6) % 7 }))),
+    }
+  const length = number(entries[0]?.schedule.interval)
+  const starts = entries.map(({ schedule }) =>
+    schedule.type === 'every_n_days' && schedule.interval === length
+      ? Date.parse(String(schedule.first_occurrence))
+      : Number.NaN,
+  )
+  if (length !== null && Number.isInteger(length) && length > 0 && starts.every(Number.isFinite)) {
+    const first = Math.min(...starts)
+    return {
+      rhythm: { kind: 'cycle', length },
+      days: inOrder(
+        entries.map(({ day }, i) => ({ ...day, slot: Math.round((starts[i]! - first) / DAY_MS) % length })),
+      ),
+    }
+  }
+  return { rhythm: null, days: entries.map(({ day }, slot) => ({ ...day, slot })) }
+}
+export function normalizePlanDetail(value: unknown): PlanDetail {
+  const r = discoveryRecord(value)
+  const schedule = planDays(
+    array(r.items)
+      .map(discoveryRecord)
+      .filter((item) => !item.revokedAt),
+  )
+  const images = array(r.muscleBreakdown)
+    .map((row) => safeDiscoveryUrl(discoveryRecord(row).imageUrl))
+    .filter((url): url is string => url !== null)
+  return {
+    kind: 'plan',
+    id: required(r.id),
+    name: required(r.name),
+    description: text(r.description),
+    author: {
+      name: text(r.createdByUserName),
+      avatar: safeDiscoveryUrl(r.createdByUserAvatarUrl),
+      trainer: r.isTrainer === true,
+    },
+    difficulty: text(r.difficulty),
+    goal: text(r.goal),
+    images: [...new Set(images)],
+    ...schedule,
+    exerciseCount: schedule.days.reduce((total, day) => total + (day.exerciseCount ?? 0), 0),
+  }
+}
+/** One entry of a gym's selection: its card and, for a routine, the full prescription behind it. */
+export type FeaturedWorkout = { card: RoutineCard; routine: PublicRoutine } | { card: PlanDetail }
+/**
+ * A gym's featured selection in staff order. An entry the page cannot read is
+ * left out rather than failing the gym's whole page over one member-authored row.
+ */
+export function normalizeFeaturedWorkouts(
+  value: unknown,
+  primaryMuscle?: (categoryId: string) => string | undefined,
+): FeaturedWorkout[] {
+  const toRoutine = routineNormalizer(primaryMuscle)
+  const workouts = array(discoveryRecord(value).data)
+    .map(discoveryRecord)
+    .flatMap((entry): FeaturedWorkout[] => {
+      try {
+        if (entry.kind === 'plan') return [{ card: normalizePlanDetail(entry.plan) }]
+        if (entry.kind !== 'routine') return []
+        const routine = toRoutine(entry.routine)
+        return [{ card: routineCard(routine), routine }]
+      } catch {
+        return []
+      }
+    })
+  const cards = distinctCovers(workouts.map((workout) => workout.card))
+  return workouts.map((workout, i) => ({ ...workout, card: cards[i] }) as FeaturedWorkout)
 }

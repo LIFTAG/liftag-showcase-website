@@ -47,22 +47,23 @@ export function discoveryNumber(event: H3Event, key: string, min: number, max: n
     throw createError({ statusCode: 422, statusMessage: `Invalid ${key}` })
   return value
 }
-/** Only callers with fixed upstream paths can use this helper. No session forwarding. */
-export async function readDiscoveryApi(
-  event: H3Event,
+/**
+ * One unauthenticated upstream GET. The API source is an argument so cached
+ * readers can key on it: a fixture or staging build must not answer for production.
+ */
+export async function requestDiscoveryApi(
+  baseURL: string,
   path: string,
-  query: Record<string, string | number | string[]> = {},
-  locale?: DiscoveryLocale,
+  query: Record<string, string | number | string[]>,
+  lang: DiscoveryLocale,
 ): Promise<unknown> {
-  const lang = locale ?? requestedDiscoveryLocale(event) ?? 'en'
-  setHeader(event, 'Cache-Control', 'no-store')
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query))
     for (const item of Array.isArray(value) ? value : [value]) params.append(key, String(item))
   params.set('lang', lang)
   try {
     return await $fetch(`${path}?${params}`, {
-      baseURL: String(useRuntimeConfig().public.apiBaseUrl),
+      baseURL,
       headers: { 'Accept-Language': lang },
       timeout: 12000,
       retry: 0,
@@ -76,6 +77,21 @@ export async function readDiscoveryApi(
     if (status === 422) throw createError({ statusCode: 422, statusMessage: 'Invalid discovery query' })
     throw createError({ statusCode: 502, statusMessage: 'LIFTAG is temporarily unavailable' })
   }
+}
+/** Only callers with fixed upstream paths can use this helper. No session forwarding. */
+export function readDiscoveryApi(
+  event: H3Event,
+  path: string,
+  query: Record<string, string | number | string[]> = {},
+  locale?: DiscoveryLocale,
+): Promise<unknown> {
+  setHeader(event, 'Cache-Control', 'no-store')
+  return requestDiscoveryApi(
+    String(useRuntimeConfig().public.apiBaseUrl),
+    path,
+    query,
+    locale ?? requestedDiscoveryLocale(event) ?? 'en',
+  )
 }
 /** First response supplies the gym's timezone when there is no explicit language. */
 export async function readLocalizedGym(
