@@ -83,6 +83,14 @@ export function routineCard(routine: PublicRoutine): RoutineCard {
   }
 }
 
+/** Keep the list cover on the detail page only while the workout still includes that photo. */
+export function withWorkoutCover<T extends WorkoutCard>(card: T, cover?: string): T {
+  const images = cover && card.images.includes(cover)
+    ? [cover, ...card.images.filter((image) => image !== cover)]
+    : card.images
+  return { ...card, images: images.slice(0, CARD_IMAGES) }
+}
+
 /**
  * Many workouts open with the same exercise. Lead each card with the first
  * photo no earlier card leads with, so a list does not repeat one picture.
@@ -93,10 +101,7 @@ export function distinctCovers<T extends WorkoutCard>(cards: T[]): T[] {
     const lead = card.images.find((image) => !used.has(image)) ?? card.images[0]
     if (!lead) return card
     used.add(lead)
-    return {
-      ...card,
-      images: [lead, ...card.images.filter((image) => image !== lead)].slice(0, CARD_IMAGES),
-    }
+    return withWorkoutCover(card, lead)
   })
 }
 
@@ -131,21 +136,26 @@ export interface ExerciseDose {
   rest: number | null
 }
 
+/** Combine numeric set targets, keeping the author's wording for free-form prescriptions. */
+function repRange(sets: RoutineExercise['sets']): string | null {
+  const reps = sets.flatMap((set) => set.reps?.trim() || [])
+  if (!reps.length) return null
+  if (!reps.every((value) => /^\d+(?:\s*[-–]\s*\d+)?$/.test(value))) return reps[0]!
+
+  const counts = reps.flatMap((value) => value.split(/[-–]/).map(Number))
+  const min = Math.min(...counts)
+  const max = Math.max(...counts)
+  return min === max ? String(min) : `${min}–${max}`
+}
+
 /**
  * What a newcomer needs from a prescription: how many sets of how much.
  * Weights are left out on purpose; they are the author's own, not a target.
  */
 export function exerciseDose(exercise: Pick<RoutineExercise, 'sets'>): ExerciseDose {
-  const reps = [...new Set(exercise.sets.flatMap((set) => set.reps ?? []))].map((value) =>
-    value.replace(/\s*-\s*/g, '–'),
-  )
-  const counts = reps.map(Number)
   return {
     sets: exercise.sets.length,
-    reps:
-      reps.length > 1 && counts.every(Number.isFinite)
-        ? `${Math.min(...counts)}–${Math.max(...counts)}`
-        : (reps[0] ?? null),
+    reps: repRange(exercise.sets),
     duration: exercise.sets.find((set) => set.durationSeconds !== undefined)?.durationSeconds ?? null,
     rest: exercise.sets.find((set) => set.restSeconds)?.restSeconds ?? null,
   }

@@ -8,6 +8,20 @@ const props = defineProps<{ gym: WorkoutsGym; to: string; locale: DiscoveryLocal
 const t = useGymWorkoutsCopy(() => props.locale)
 // The server's clock travels with the page, so hydration reads the same "today" it rendered.
 const now = useState('gym-workouts-now', () => Date.now())
+function updateClock() {
+  now.value = Date.now()
+}
+let timer: number
+onMounted(() => {
+  updateClock()
+  timer = window.setInterval(updateClock, 60_000)
+  document.addEventListener('visibilitychange', updateClock)
+})
+onUnmounted(() => {
+  window.clearInterval(timer)
+  document.removeEventListener('visibilitychange', updateClock)
+})
+
 const today = computed(() => {
   if (props.gym.temporarilyClosed) return { open: false, text: discoveryCopy(props.locale).closedTemporarily }
   const hours = gymHoursToday(props.gym, new Date(now.value))

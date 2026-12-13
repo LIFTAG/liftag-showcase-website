@@ -175,7 +175,9 @@ export function fixturePlan() {
     items: [
       day(discoveryIds.private, 'Members only legs', 'private', 3),
       day(discoveryIds.planRoutine, 'Plan day pull', 'public', 1),
-      day(discoveryIds.routine, 'Withdrawn day', 'public', 5, '2026-09-01T00:00:00.000Z'),
+      // This public day is also a standalone pick.
+      day(discoveryIds.routine, 'Superset preview', 'public', 5),
+      day(discoveryIds.exercise, 'Withdrawn day', 'public', 6, '2026-09-01T00:00:00.000Z'),
     ],
   }
 }

@@ -42,10 +42,9 @@ function toApp() {
  */
 function goBack(event: MouseEvent) {
   const previous = window.history.state?.back
-  if (typeof previous !== 'string' || event.metaKey || event.ctrlKey || event.shiftKey) return
+  if (typeof previous !== 'string' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   const from = new URL(previous, window.location.origin).pathname
-  const section = router.resolve(list.value).path
-  if (from !== section && !from.startsWith(`${section}/`)) return
+  if (from !== router.resolve(back.value.to).path) return
   event.preventDefault()
   router.back()
 }

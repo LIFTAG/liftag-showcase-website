@@ -12,13 +12,13 @@ import { readLocalizedGymRecord } from './gymRecords'
  * The API budgets this feed at 3,000 cards a minute per caller and charges 50
  * for a full selection. Every visitor reaches the API as this one server, so
  * uncached pages would be throttled past 60 views a minute across all gyms.
- * One copy per gym and language keeps the cost independent of traffic, and a
- * stale copy keeps the page up while the API is throttling or briefly down.
+ * Share one copy per gym and language. After a minute, wait for the API so
+ * a failed refresh cannot keep a withdrawn selection on the site.
  */
 const readFeaturedWorkouts = defineCachedFunction(
   (baseURL: string, gymId: string, locale: DiscoveryLocale) =>
     requestDiscoveryApi(baseURL, `/v1/gyms/${gymId}/featured-workouts`, { view: 'all' }, locale),
-  { name: 'gym-featured-workouts', maxAge: 60, swr: true },
+  { name: 'gym-featured-workouts', maxAge: 60, swr: false },
 )
 
 /** Category IDs to muscle slugs. They change with a catalog release, not between requests. */

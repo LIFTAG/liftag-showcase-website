@@ -207,11 +207,22 @@ assert.deepEqual([pick.kind, pick.routine.exercises.length, pick.plan], ['routin
 assert.equal(pick.summary.setCount, 5)
 const plan = await json(`/gyms/${ids.gym}/workouts/${ids.plan.toUpperCase()}`)
 assert.deepEqual([plan.kind, plan.plan.rhythm.kind], ['plan', 'weekly'])
-assert.deepEqual(plan.plan.days.map((day) => [day.slot, day.viewable]), [[0, true], [2, false]])
+assert.deepEqual(plan.plan.days.map((day) => [day.slot, day.viewable]), [[0, true], [2, false], [4, true]])
 // A public day of a featured plan opens under the gym with its plan; nothing else does.
 const planDay = await json(`/gyms/${ids.gym}/workouts/${ids.planRoutine}`)
 assert.deepEqual([planDay.routine.name, planDay.plan], ['Plan day pull', { id: ids.plan, name: 'Three-day base' }])
+const fromPlan = await json(`/gyms/${ids.gym}/workouts/${ids.routine}?plan=${ids.plan}`)
+assert.deepEqual(fromPlan.plan, planDay.plan, 'a standalone pick keeps the plan it was opened from')
+const unrelated = await json(`/gyms/${ids.gym}/workouts/${memberWorkout.routine.id}?plan=${ids.plan}`)
+assert.equal(unrelated.plan, null, 'the plan must actually include the routine')
+for (const detail of [pick, planDay, fromPlan]) {
+  assert.ok(!JSON.stringify(detail).includes('weightKg'), 'no author weights in gym workout details')
+}
+const stale = await json(`/gyms/${ids.unlistedGym}/workouts`)
+assert.equal(stale.workouts[0].id, ids.private, 'the cached selection still lists the withdrawn pick')
 for (const [path, status] of [
+  [`/gyms/${ids.unlistedGym}/workouts/${ids.private}`, 404],
+  [`/gyms/${ids.gym}/workouts/${ids.trainer}?plan=${ids.plan}`, 404],
   [`/gyms/${ids.gym}/workouts/${ids.private}`, 404],
   [`/gyms/${ids.gym}/workouts/${ids.trainer}`, 404],
   [`/gyms/${ids.otherGym}/workouts/${ids.routine}`, 404],
@@ -296,10 +307,11 @@ for (const text of ['Superset preview', 'Custom row', 'Timed finisher', 'Odporú
 }
 assert.match(workoutPage.body, /name="robots" content="noindex,follow"/)
 assert.ok(workoutPage.body.includes(`app-argument=https://liftag.fit/routines/${ids.routine}`), 'Safari’s banner opens this workout in the app')
+assert.ok(!workoutPage.body.includes('weightKg'), 'no author weights in the hydration payload')
 assert.ok(!/\b(50|60)\s*kg/.test(workoutPage.body), 'the author’s weights stay out of the page')
 const planPage = await read(`${workoutsPath}/${ids.plan}`)
 assert.ok(planPage.body.includes('Members only legs') && planPage.body.includes('In the app'))
-assert.ok(planPage.body.includes(`href="${workoutsPath}/${ids.planRoutine}"`))
+assert.ok(planPage.body.includes(`href="${workoutsPath}/${ids.planRoutine}?plan=${ids.plan}"`))
 assert.ok(!planPage.body.includes(`${workoutsPath}/${ids.private}`), 'a private day is named but not linked')
 assert.ok(!planPage.body.includes('Withdrawn day'))
 const emptyPage = await read(`/gyms/second-gym--${ids.otherGym}/workouts`)

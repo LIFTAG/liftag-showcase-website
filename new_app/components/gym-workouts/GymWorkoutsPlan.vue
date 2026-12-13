@@ -75,7 +75,7 @@ const summary = (day: PlanDay) =>
         <li v-for="(day, index) in plan.days" :key="`${day.slot}:${day.routineId}`">
           <component
             :is="day.viewable ? NuxtLink : 'div'"
-            :to="day.viewable ? publicGymHref(slug, locale, 'workouts', day.routineId) : undefined"
+            :to="day.viewable ? publicGymHref(slug, locale, 'workouts', day.routineId, { plan: plan.id }) : undefined"
             class="gw-day"
             :class="{ 'gw-day--link': day.viewable }"
           >

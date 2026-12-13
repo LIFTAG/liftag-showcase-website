@@ -453,8 +453,7 @@ export function normalizePlanDetail(value: unknown): PlanDetail {
     exerciseCount: schedule.days.reduce((total, day) => total + (day.exerciseCount ?? 0), 0),
   }
 }
-/** One entry of a gym's selection: its card and, for a routine, the full prescription behind it. */
-export type FeaturedWorkout = { card: RoutineCard; routine: PublicRoutine } | { card: PlanDetail }
+type FeaturedWorkout = RoutineCard | PlanDetail
 /**
  * A gym's featured selection in staff order. An entry the page cannot read is
  * left out rather than failing the gym's whole page over one member-authored row.
@@ -468,14 +467,12 @@ export function normalizeFeaturedWorkouts(
     .map(discoveryRecord)
     .flatMap((entry): FeaturedWorkout[] => {
       try {
-        if (entry.kind === 'plan') return [{ card: normalizePlanDetail(entry.plan) }]
-        if (entry.kind !== 'routine') return []
-        const routine = toRoutine(entry.routine)
-        return [{ card: routineCard(routine), routine }]
+        if (entry.kind === 'plan') return [normalizePlanDetail(entry.plan)]
+        if (entry.kind !== 'routine' || discoveryRecord(entry.routine).visibility !== 'public') return []
+        return [routineCard(toRoutine(entry.routine))]
       } catch {
         return []
       }
     })
-  const cards = distinctCovers(workouts.map((workout) => workout.card))
-  return workouts.map((workout, i) => ({ ...workout, card: cards[i] }) as FeaturedWorkout)
+  return distinctCovers(workouts)
 }

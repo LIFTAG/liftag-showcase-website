@@ -62,6 +62,7 @@ test('a visitor filters the list, opens a workout and steps through its exercise
   await sheet.getByRole('button', { name: 'Ďalší cvik' }).click()
   await expect(sheet.getByRole('heading', { level: 2 })).toHaveText('Custom row')
   await expect(sheet).toContainText('Keep this note.')
+  await expect(sheet).toContainText('2 × 6–12')
   await sheet.getByRole('button', { name: 'Ďalší cvik' }).click()
   // The last exercise hands back to the workout instead of leading nowhere.
   await sheet.getByRole('button', { name: 'Späť na tréning' }).click()
@@ -78,16 +79,37 @@ test('a plan shows its week and opens only the days its author made public', asy
   await page.goto(`${workouts}/${ids.plan}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Three-day base')
   const days = page.locator('.gw-day')
-  await expect(days).toHaveCount(2)
+  await expect(days).toHaveCount(3)
   await expect(days.nth(1)).toContainText('Members only legs')
   await expect(days.nth(1)).toContainText('V apke')
-  await expect(page.locator('.gw-sched').getByRole('link')).toHaveCount(1)
+  await expect(page.locator('.gw-sched').getByRole('link')).toHaveCount(2)
   await page.getByRole('link', { name: /Plan day pull/ }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plan day pull')
   await expect(page.getByRole('link', { name: 'Súčasť plánu Three-day base' })).toBeVisible()
   // Back from a plan's day is the plan, not the gym's whole list.
   await page.getByRole('link', { name: 'Späť na plán' }).click()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Three-day base')
+})
+
+test('a featured day keeps its plan and the plan’s back link still goes to the list', async ({ page }) => {
+  await page.goto(`${workouts}/${ids.plan}`)
+  await page.getByRole('link', { name: /Superset preview/ }).click()
+  await expect(page).toHaveURL(`${workout}?plan=${ids.plan}`)
+  await hydrated(page)
+  await expect(page.getByRole('link', { name: 'Späť na plán' })).toHaveAttribute('href', `${workouts}/${ids.plan}`)
+  await page.getByRole('link', { name: 'Súčasť plánu Three-day base' }).click()
+  await page.getByRole('link', { name: 'Späť na tréningy tohto fitka' }).click()
+  await expect(page).toHaveURL(workouts)
+})
+
+test('today’s hours follow midnight at the gym while the page stays open', async ({ page }) => {
+  // Monday 23:58 in Bratislava. Tuesday has no opening hours.
+  await page.clock.install({ time: new Date('2026-09-14T21:58:00Z') })
+  await page.goto(`/gyms/second-gym--${ids.otherGym}/workouts`)
+  const card = page.locator('.gw-gymcard')
+  await expect(card).toContainText('Open today 06:00 – 22:00')
+  await page.clock.fastForward('03:00')
+  await expect(card).toContainText('Closed today')
 })
 
 test('the app sheet leads to the store on a phone and to the phone on a desktop', async ({ page, isMobile }) => {

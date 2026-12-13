@@ -19,6 +19,7 @@ import {
   planTrainingSlots,
   routineCard,
   routineFocus,
+  withWorkoutCover,
   workoutFocusFilters,
   workoutMuscles,
 } from '../utils/gymWorkouts.ts'
@@ -126,6 +127,18 @@ test('a card is built from exercise photos and no two cards lead with the same o
   assert.deepEqual([cards[0]!.exerciseCount, cards[0]!.setCount], [5, 15])
 })
 
+test('workout details keep the list cover only if it is still in the current routine', () => {
+  const card = (...images: string[]) => routineCard(routine(images.map((image) => exercise('chest', 3, { image }))))
+  const pick = distinctCovers([card('squat'), card('squat', 'press')])[1]!
+  const cover = pick.images[0]
+  assert.equal(cover, 'press')
+  const current = card('squat', 'row', 'curl', 'press')
+  assert.deepEqual(withWorkoutCover(current, cover).images, ['press', 'squat', 'row'])
+  assert.deepEqual(withWorkoutCover(card('row'), cover).images, ['row'])
+  assert.deepEqual(withWorkoutCover(card(), cover).images, [])
+  assert.deepEqual(withWorkoutCover(current).images, ['squat', 'row', 'curl'])
+})
+
 test('the body-part filter appears only when it would split a long list', () => {
   const cards = (...focuses: (string | null)[]) =>
     focuses.map((focus) => ({ ...routineCard(routine([])), focus }) as ReturnType<typeof routineCard>)
@@ -147,6 +160,9 @@ test('an exercise is summarised as sets of an amount, without the author’s wei
     rest: 90,
   })
   assert.equal(dose([{ reps: '12' }, { reps: '10' }, { reps: '8' }]).reps, '8–12', 'a pyramid reads as its range')
+  assert.equal(dose([{ reps: '8-12' }, { reps: '8-12' }, { reps: '6' }]).reps, '6–12')
+  assert.equal(dose([{ reps: '10' }, { reps: '6 – 8' }, { reps: '12-15' }]).reps, '6–15')
+  assert.equal(dose([{ reps: '10' }, { reps: '10' }]).reps, '10')
   assert.equal(dose([{ reps: 'AMRAP' }, { reps: '10' }]).reps, 'AMRAP', 'free text is not turned into a range')
   assert.deepEqual(dose([{ durationSeconds: 30 }, { durationSeconds: 30 }]), { sets: 2, reps: null, duration: 30, rest: null })
   // A superset member rests only after the round: zero is no rest.
@@ -211,7 +227,7 @@ test('a featured selection keeps staff order, mixes kinds and drops rows it cann
   const muscle = (id: string) => (id === catalogFixtureIds.category ? 'chest' : undefined)
   const workouts = normalizeFeaturedWorkouts(fixtureFeaturedWorkouts(), muscle)
   assert.deepEqual(
-    workouts.map((workout) => [workout.card.kind, workout.card.name]),
+    workouts.map((card) => [card.kind, card.name]),
     [
       ['routine', 'Superset preview'],
       ['plan', 'Three-day base'],
@@ -222,16 +238,18 @@ test('a featured selection keeps staff order, mixes kinds and drops rows it cann
       ['routine', 'Heavy legs'],
     ],
   )
-  const cards = workouts.flatMap((workout) => (workout.card.kind === 'routine' ? [workout.card] : []))
+  const cards = workouts.filter((card) => card.kind === 'routine')
   // List rows carry only a category ID for the muscle; the lookup turns it into a body region.
   assert.deepEqual(
     cards.map((card) => card.focus),
     [null, 'lower', 'upper', 'lower', 'upper', 'lower'],
   )
-  const unresolved = normalizeFeaturedWorkouts(fixtureFeaturedWorkouts())[3]!.card
+  const unresolved = normalizeFeaturedWorkouts(fixtureFeaturedWorkouts())[3]!
   assert.equal(unresolved.kind === 'routine' && unresolved.focus, null, 'without the catalog the filter is lost, not the workout')
   assert.deepEqual(workoutFocusFilters(cards).map((filter) => filter.focus), ['upper', 'lower'])
   assert.deepEqual([cards[1]!.author.trainer, cards[0]!.author.trainer], [false, false])
+  const hidden = { id: 'hidden', name: 'Hidden', visibility: 'private' }
+  assert.deepEqual(normalizeFeaturedWorkouts({ data: [{ kind: 'routine', routine: hidden }] }), [])
   assert.deepEqual(normalizeFeaturedWorkouts({ data: null }), [])
   assert.deepEqual(normalizeFeaturedWorkouts(null), [])
   // The row normaliser stays usable as an Array.map callback next to its factory.
@@ -247,11 +265,12 @@ test('a plan is laid out on the pattern it repeats in', () => {
     [
       [0, 'Plan day pull', true],
       [2, 'Members only legs', false],
+      [4, 'Superset preview', true],
     ],
   )
-  assert.deepEqual([weekly.days[0]!.routineId, weekly.exerciseCount], [discoveryIds.planRoutine, 6])
-  assert.deepEqual([planSpan(weekly), [...planTrainingSlots(weekly)]], [7, [0, 2]])
-  assert.equal(planRhythmText(weekly, 'en'), '2× a week')
+  assert.deepEqual([weekly.days[0]!.routineId, weekly.exerciseCount], [discoveryIds.planRoutine, 9])
+  assert.deepEqual([planSpan(weekly), [...planTrainingSlots(weekly)]], [7, [0, 2, 4]])
+  assert.equal(planRhythmText(weekly, 'en'), '3× a week')
 
   const day = (schedule: Record<string, unknown>, name: string) => ({
     routineId: `${name}-id`,

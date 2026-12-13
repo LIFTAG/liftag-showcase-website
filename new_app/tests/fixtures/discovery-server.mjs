@@ -76,6 +76,7 @@ const server = createServer(async (request, response) => {
     ...gym,
     id: ids.otherGym,
     name: 'Second Gym',
+    openingHours: [{ day: 'monday', open: '06:00', close: '22:00' }],
     longitude: 17.14,
     isLiftagSupported: false,
     storefrontStatus: 'visible',
@@ -125,6 +126,9 @@ const server = createServer(async (request, response) => {
     })
   }
   if (path === `/v1/gyms/${ids.gym}/featured-workouts`) return send(fixtureFeaturedWorkouts())
+  // The selection still lists a routine that the detail API has since withdrawn.
+  if (path === `/v1/gyms/${ids.unlistedGym}/featured-workouts`)
+    return send({ data: [{ kind: 'routine', routine: { ...fixtureRoutine(), id: ids.private } }], hasMore: false })
   // A partner gym that has not picked anything yet.
   if ([ids.otherGym, ids.recordGym].some((id) => path === `/v1/gyms/${id}/featured-workouts`))
     return send({ data: [], hasMore: false })
@@ -192,7 +196,10 @@ const server = createServer(async (request, response) => {
   }
   if (path === `/v1/routines/${ids.planRoutine}`)
     return send({ data: { ...fixtureRoutine(), id: ids.planRoutine, name: 'Plan day pull' } })
-  if (/\/v1\/routines\/[^/]+$/.test(path)) return send({ data: fixtureRoutine() })
+  if (/^\/v1\/routines\/[^/]+$/.test(path)) {
+    const pick = fixtureFeaturedWorkouts().data.find((item) => item.kind === 'routine' && path === `/v1/routines/${item.id}`)
+    return send({ data: pick?.routine ?? fixtureRoutine() })
+  }
   if (/\/v1\/plans\/[^/]+$/.test(path)) return send({ data: { name: 'Public plan' } })
   if (path === '/v1/users/123/plans')
     return send(
