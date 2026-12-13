@@ -11,7 +11,12 @@ export interface GymPageAddress {
   gym: PublicAddress
   machine?: PublicAddress
   indexable: boolean
+  /** The gym's own language, for a visitor who has not chosen one. */
+  locale: DiscoveryLocale
 }
+
+/** The pages a gym has besides its profile. */
+export type GymSection = 'equipment' | 'workouts'
 
 export function addressSlug(name: string): string {
   return name.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase()
@@ -45,13 +50,25 @@ export function gymAddressId(key: string) {
 export function publicGymHref(
   gym: string,
   locale: DiscoveryLocale,
-  section?: 'equipment',
-  machine?: string,
+  section?: GymSection,
+  /** A machine's address under `equipment`, a workout's ID under `workouts`. */
+  item?: string,
   query?: Record<string, string>,
 ): string {
   const params = query ? new URLSearchParams(query).toString() : ''
-  const path = `/gyms/${gym}${section ? '/equipment' : ''}${machine ? `/${machine}` : ''}`
+  const path = `/gyms/${gym}${section ? `/${section}` : ''}${item ? `/${item}` : ''}`
   return siteLocalePath(`${path}${params ? `?${params}` : ''}`, locale)
+}
+
+/**
+ * The link a gym prints on its poster: `/gyms/{gym ID}/workouts`, optionally
+ * with one workout. It names the gym by ID so a rename never breaks a printed
+ * code, and carries no language so each visitor is answered in their own.
+ */
+export function gymWorkoutsLink(path: string): { gym: string; workout?: string } | null {
+  const match = siteBasePath(path).match(/^\/gyms\/([^/]+)\/workouts(?:\/([^/]+))?\/?$/)
+  if (!match || !DISCOVERY_UUID.test(match[1]!)) return null
+  return { gym: match[1]!.toLowerCase(), ...(match[2] ? { workout: match[2].toLowerCase() } : {}) }
 }
 
 export function legacyGymRoute(path: string, query: Record<string, unknown>) {

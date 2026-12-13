@@ -1,4 +1,4 @@
-import { legacyGymRoute, publicGymHref } from '../../utils/gymAddresses'
+import { gymWorkoutsLink, legacyGymRoute, publicGymHref } from '../../utils/gymAddresses'
 import { isLocalizedSitePath, siteLocale, siteLocalePath, sitePathLocale } from '../../utils/siteLocale'
 import { resolveGymPageAddress } from '../utils/gymPageAddress'
 
@@ -27,6 +27,22 @@ export default defineNitroPlugin((nitroApp) => {
         url.searchParams.delete('lang')
         if (machine) url.searchParams.delete('gym')
         return sendRedirect(event, `${path}${url.search}`, 301)
+      }
+      const poster = gymWorkoutsLink(url.pathname)
+      if (poster) {
+        setResponseHeader(event, 'cache-control', 'no-store')
+        const address = await resolveGymPageAddress(event, poster.gym)
+        // A poster is read by whoever walks in: their own choice first, then the gym's language.
+        // Temporary, because the answer differs per visitor and follows the gym's current name.
+        const language = locale ?? (sitePathLocale(url.pathname) === 'sk'
+          ? 'sk'
+          : siteLocale(getCookie(event, 'liftag-language')) ?? address.locale)
+        url.searchParams.delete('lang')
+        return sendRedirect(
+          event,
+          `${publicGymHref(address.gym.slug, language, 'workouts', poster.workout)}${url.search}`,
+          302,
+        )
       }
     }
     // Match Vercel's trailingSlash:false before Nitro serves prerendered HTML.

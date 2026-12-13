@@ -26,12 +26,12 @@ export async function resolveGymPageAddress(event: H3Event, gymKey: string, mach
   if (gymResponse && location.id !== gymId) throw notFound()
   const gym = gymPublicAddress(gymId, location)
   const indexable = Boolean(gymResponse) && location.storefrontStatus !== 'hidden'
-  if (!machineId) return { gym, indexable }
-
   const locale = defaultDiscoveryLocale(String(location.timezone ?? ''))
+  if (!machineId) return { gym, indexable, locale }
+
   const machineResponse = await readDiscoveryApi(event, `/v1/gyms/machines/${machineId}/resolve`, {}, locale)
   const detail = discoveryRecord(discoveryRecord(machineResponse).data)
   const machine = discoveryRecord(detail.machine)
   if (discoveryRecord(detail.gym).id !== gymId || machine.gymMachineId !== machineId) throw notFound()
-  return { gym, machine: machinePublicAddress(gymId, machineId, machine.name), indexable }
+  return { gym, machine: machinePublicAddress(gymId, machineId, machine.name), indexable, locale }
 }
