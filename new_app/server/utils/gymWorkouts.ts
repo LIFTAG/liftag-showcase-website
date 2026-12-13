@@ -5,7 +5,8 @@ import {
   normalizeFeaturedWorkouts,
   normalizeWorkoutsGym,
 } from '../../utils/discoveryData'
-import { discoveryParam, readLocalizedGym, requestDiscoveryApi } from './discoveryApi'
+import { discoveryParam, requestDiscoveryApi } from './discoveryApi'
+import { readLocalizedGymRecord } from './gymRecords'
 
 /**
  * The API budgets this feed at 3,000 cards a minute per caller and charges 50
@@ -44,7 +45,7 @@ export async function readGymWorkouts(event: H3Event) {
   const catalog = readMuscleSlugs(baseURL).catch((): Record<string, string> => ({}))
   // The gym answers first: its timezone picks the language, and an unknown gym
   // must never spend the featured feed's budget.
-  const { data, locale } = await readLocalizedGym(event, `/v1/gyms/${gymId}`)
+  const { data, locale } = await readLocalizedGymRecord(event, gymId)
   const [featured, muscles] = await Promise.all([readFeaturedWorkouts(baseURL, gymId, locale), catalog])
   const primaryMuscle = (categoryId: string) => muscles[categoryId]
   return {

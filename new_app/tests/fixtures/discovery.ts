@@ -14,6 +14,8 @@ export const discoveryIds = {
   plan: 'bbbb1111-1111-4111-8111-111111111111',
   /** A public workout the gym features only as a day of its plan. */
   planRoutine: 'bbbb2222-2222-4222-8222-222222222222',
+  /** A gym only the check of upstream reads opens, so its first visit finds nothing cached. */
+  recordGym: 'dddd1111-1111-4111-8111-111111111111',
 }
 // IDs of the launch reservations tested with synthetic renamed and hidden content.
 export const reservedGymFixture = {

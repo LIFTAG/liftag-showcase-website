@@ -21,6 +21,8 @@ const mediaOrigin = process.env.DISCOVERY_FIXTURE_SITE ?? 'http://127.0.0.1:3002
 const entityId = (base, index) => `${base.slice(0, -4)}${index.toString(16).padStart(4, '0')}`
 /** Poster scans the website has reported, per gym, for the tests to read back. */
 const posterScans = new Map()
+/** Reads of each gym's own record, per language, for the tests to read back. */
+const recordReads = new Map()
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1')
   const path = url.pathname
@@ -41,6 +43,7 @@ const server = createServer(async (request, response) => {
   }
   if (request.method !== 'GET') return send({ error: 'Read only' }, 405)
   if (path === '/fixture/poster-scans') return send(Object.fromEntries(posterScans))
+  if (path === '/fixture/record-reads') return send(Object.fromEntries(recordReads))
   if (path.includes(ids.private)) return send({ error: 'Not public' }, 404)
   if (url.searchParams.get('search') === 'fail') return send({ error: 'Temporary failure' }, 503)
   if (url.searchParams.get('search') === 'slow') await new Promise((resolve) => setTimeout(resolve, 800))
@@ -83,6 +86,7 @@ const server = createServer(async (request, response) => {
   }
   const unlisted = { ...gym, id: ids.unlistedGym, name: 'Unlisted Gym', storefrontStatus: 'hidden' }
   const reserved = { ...unlisted, id: reservedGymFixture.gym, name: 'Renamed venue' }
+  const recordGym = { ...gym, id: ids.recordGym, name: 'Record Gym' }
   const gyms = [gym, other]
   if (path === '/v1/gyms' && process.env.DISCOVERY_FIXTURE_DIRECTORY_DOWN === '1')
     return send({ error: 'Gym directory unavailable' }, 503)
@@ -102,8 +106,10 @@ const server = createServer(async (request, response) => {
     }
     return send(fixturePage(found, page, limit))
   }
-  const directGym = [gym, other, unlisted, reserved].find(location => path === `/v1/gyms/${location.id}`)
+  const directGym = [gym, other, unlisted, reserved, recordGym].find(location => path === `/v1/gyms/${location.id}`)
   if (directGym) {
+    const read = `${directGym.id}:${lang}`
+    recordReads.set(read, (recordReads.get(read) ?? 0) + 1)
     const preview = fixtureEquipment(lang)
     if (directGym.id === reserved.id) preview.gymMachineId = reservedGymFixture.machine
     return send({
@@ -120,7 +126,8 @@ const server = createServer(async (request, response) => {
   }
   if (path === `/v1/gyms/${ids.gym}/featured-workouts`) return send(fixtureFeaturedWorkouts())
   // A partner gym that has not picked anything yet.
-  if (path === `/v1/gyms/${ids.otherGym}/featured-workouts`) return send({ data: [], hasMore: false })
+  if ([ids.otherGym, ids.recordGym].some((id) => path === `/v1/gyms/${id}/featured-workouts`))
+    return send({ data: [], hasMore: false })
   if (path === `/v1/gyms/${reserved.id}/machines`) {
     return send(fixturePage([{ ...fixtureEquipment(lang), gymMachineId: reservedGymFixture.machine }], page, limit))
   }

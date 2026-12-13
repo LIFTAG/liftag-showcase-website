@@ -266,6 +266,16 @@ assert.equal(await open(`/gyms/${ids.private}/workouts`, phone), 404)
 await new Promise(resolve => setTimeout(resolve, 400))
 assert.equal(await posterScans(), scansBefore + 1, 'previews, crawlers, scripts and deep links are not scans')
 
+// A scan needs the gym's record three times: for the redirect, for the page's address and for its content.
+// The steps share one copy per language, so the API answers each language once, not three times.
+const recordReads = async (gym) => Object.fromEntries(
+  Object.entries(await (await fetch(`${fixtureOrigin}/fixture/record-reads`)).json())
+    .flatMap(([key, count]) => (key.startsWith(`${gym}:`) ? [[key.slice(gym.length + 1), count]] : [])),
+)
+assert.deepEqual(await recordReads(ids.recordGym), {}, 'nothing else in this run opens the record gym')
+await assertPoster(`/gyms/${ids.recordGym}/workouts`, `/gyms/record-gym--${ids.recordGym}/workouts`, { cookie: 'liftag-language=en' })
+assert.deepEqual(await recordReads(ids.recordGym), { en: 1 }, 'a scan reads the gym once')
+
 for (const prefix of ['', '/sk']) {
   const { response, body } = await read(`${prefix}${workoutsPath}`, { redirect: 'manual' })
   assert.equal(response.status, 200, `${prefix}${workoutsPath}`)

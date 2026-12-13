@@ -105,20 +105,23 @@ export async function readPublicRoutine(
   if (routine.visibility !== 'public') throw createError({ statusCode: 404, statusMessage: 'Not found' })
   return routine
 }
-/** First response supplies the gym's timezone when there is no explicit language. */
+/**
+ * A response about one gym (`data.gym`), in the language the request names or
+ * else the gym's own. Only the gym's timezone tells its language, so without
+ * a named one the first answer may be read again in that language.
+ */
 export async function readLocalizedGym(
   event: H3Event,
-  path: string,
-  query: Record<string, string | number> = {},
-) {
+  read: (locale: DiscoveryLocale) => Promise<unknown>,
+): Promise<{ data: unknown; locale: DiscoveryLocale }> {
   const preferred = requestedDiscoveryLocale(event)
   let locale: DiscoveryLocale = preferred ?? 'en'
-  let response = discoveryRecord(await readDiscoveryApi(event, path, query, locale))
+  let response = discoveryRecord(await read(locale))
   const timezone = discoveryRecord(discoveryRecord(response.data).gym).timezone
   const desired = preferred ?? defaultDiscoveryLocale(typeof timezone === 'string' ? timezone : null)
   if (desired !== locale) {
     locale = desired
-    response = discoveryRecord(await readDiscoveryApi(event, path, query, locale))
+    response = discoveryRecord(await read(locale))
   }
   return { data: response.data, locale }
 }
