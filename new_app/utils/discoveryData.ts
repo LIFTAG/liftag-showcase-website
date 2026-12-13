@@ -293,78 +293,74 @@ function prescription(value: unknown): SetPrescription {
  * `Array.map`, which would hand it the row index.
  */
 export function routineNormalizer(primaryMuscle?: (categoryId: string) => string | undefined) {
-  return (value: unknown): PublicRoutine => normalizeRoutineWith(value, primaryMuscle)
-}
-export const normalizeRoutine = routineNormalizer()
-function normalizeRoutineWith(
-  value: unknown,
-  primaryMuscle: ((categoryId: string) => string | undefined) | undefined,
-): PublicRoutine {
-  const r = discoveryRecord(value)
-  const groups = array(r.groups)
-    .map(discoveryRecord)
-    .map((g) => ({
-      id: required(g.id),
-      name: text(g.name),
-      rounds: number(g.targetRounds),
-      rest: number(g.restBetweenRoundsSeconds),
-    }))
-  return {
-    id: required(r.id),
-    name: required(r.name),
-    description: text(r.description),
-    image: safeDiscoveryUrl(r.thumbnailUrl),
-    author: text(r.createdByUserName),
-    authorAvatar: safeDiscoveryUrl(r.createdByUserAvatarUrl),
-    authorTrainer: r.isTrainer === true,
-    duration: number(r.estimatedDurationMin),
-    difficulty: text(r.difficulty),
-    muscles: strings(r.targetMuscles),
-    rating: number(r.avgRating),
-    ratingCount: number(r.ratingCount),
-    copyCount: number(r.copyCount),
-    groups,
-    exercises: array(r.items)
+  return (value: unknown): PublicRoutine => {
+    const r = discoveryRecord(value)
+    const groups = array(r.groups)
       .map(discoveryRecord)
-      .sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0))
-      .map((e) => {
-        const template = discoveryRecord(e.exerciseTemplate)
-        const videos = e.exerciseVideos !== undefined ? e.exerciseVideos : template.videos
-        const categories = muscles(template.categories)
-        const primary = text(template.primaryCategoryId)
-        const fallbackMuscle = primary ? primaryMuscle?.(primary) : undefined
-        const exercise: DiscoveryExercise = {
-          id: required(e.id),
-          templateId: text(e.exerciseTemplateId),
-          name: text(e.exerciseName) ?? text(template.name) ?? '',
-          description:
-            e.exerciseDescription !== undefined ? text(e.exerciseDescription) : text(template.description),
-          instructions:
-            e.exerciseInstructions !== undefined ? text(e.exerciseInstructions) : text(template.instructions),
-          image: safeDiscoveryUrl(
-            e.exerciseImageUrl !== undefined
-              ? e.exerciseImageUrl
-              : (template.imageUrl ?? template.defaultImageUrl),
-          ),
-          videos: normalizeExerciseVideos(videos),
-          muscles: categories.length || !fallbackMuscle ? categories : [fallbackMuscle],
-        }
-        const fallbackCount =
-          number(e.targetSets) ?? groups.find((g) => g.id === e.supersetGroupId)?.rounds ?? 0
-        const sets =
-          Array.isArray(e.setTargets) && e.setTargets.length
-            ? e.setTargets.map(prescription)
-            : Array.from({ length: Math.max(0, Math.min(100, fallbackCount)) }, () =>
-                prescription({
-                  ...discoveryRecord(e.targetData),
-                  restSeconds: e.restSeconds,
-                  rpe: e.targetRpe,
-                }),
-              )
-        return { ...exercise, notes: text(e.notes), groupId: text(e.supersetGroupId), sets }
-      }),
+      .map((g) => ({
+        id: required(g.id),
+        name: text(g.name),
+        rounds: number(g.targetRounds),
+        rest: number(g.restBetweenRoundsSeconds),
+      }))
+    return {
+      id: required(r.id),
+      name: required(r.name),
+      description: text(r.description),
+      image: safeDiscoveryUrl(r.thumbnailUrl),
+      author: text(r.createdByUserName),
+      authorAvatar: safeDiscoveryUrl(r.createdByUserAvatarUrl),
+      authorTrainer: r.isTrainer === true,
+      duration: number(r.estimatedDurationMin),
+      difficulty: text(r.difficulty),
+      muscles: strings(r.targetMuscles),
+      rating: number(r.avgRating),
+      ratingCount: number(r.ratingCount),
+      copyCount: number(r.copyCount),
+      groups,
+      exercises: array(r.items)
+        .map(discoveryRecord)
+        .sort((a, b) => Number(a.position ?? 0) - Number(b.position ?? 0))
+        .map((e) => {
+          const template = discoveryRecord(e.exerciseTemplate)
+          const videos = e.exerciseVideos !== undefined ? e.exerciseVideos : template.videos
+          const categories = muscles(template.categories)
+          const primary = text(template.primaryCategoryId)
+          const fallbackMuscle = primary ? primaryMuscle?.(primary) : undefined
+          const exercise: DiscoveryExercise = {
+            id: required(e.id),
+            templateId: text(e.exerciseTemplateId),
+            name: text(e.exerciseName) ?? text(template.name) ?? '',
+            description:
+              e.exerciseDescription !== undefined ? text(e.exerciseDescription) : text(template.description),
+            instructions:
+              e.exerciseInstructions !== undefined ? text(e.exerciseInstructions) : text(template.instructions),
+            image: safeDiscoveryUrl(
+              e.exerciseImageUrl !== undefined
+                ? e.exerciseImageUrl
+                : (template.imageUrl ?? template.defaultImageUrl),
+            ),
+            videos: normalizeExerciseVideos(videos),
+            muscles: categories.length || !fallbackMuscle ? categories : [fallbackMuscle],
+          }
+          const fallbackCount =
+            number(e.targetSets) ?? groups.find((g) => g.id === e.supersetGroupId)?.rounds ?? 0
+          const sets =
+            Array.isArray(e.setTargets) && e.setTargets.length
+              ? e.setTargets.map(prescription)
+              : Array.from({ length: Math.max(0, Math.min(100, fallbackCount)) }, () =>
+                  prescription({
+                    ...discoveryRecord(e.targetData),
+                    restSeconds: e.restSeconds,
+                    rpe: e.targetRpe,
+                  }),
+                )
+          return { ...exercise, notes: text(e.notes), groupId: text(e.supersetGroupId), sets }
+        }),
+    }
   }
 }
+export const normalizeRoutine = routineNormalizer()
 export function normalizePlan(value: unknown): PublicPlan {
   const r = discoveryRecord(value)
   return {
@@ -452,7 +448,6 @@ export function normalizePlanDetail(value: unknown): PlanDetail {
       trainer: r.isTrainer === true,
     },
     difficulty: text(r.difficulty),
-    goal: text(r.goal),
     images: [...new Set(images)],
     ...schedule,
     exerciseCount: schedule.days.reduce((total, day) => total + (day.exerciseCount ?? 0), 0),

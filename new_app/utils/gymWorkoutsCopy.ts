@@ -1,7 +1,7 @@
 import type { DiscoveryLocale } from '../types/discovery.ts'
 import type { PlanCard, RoutineCard } from '../types/gymWorkouts.ts'
 import { en, sk } from '../i18n/messages/gymWorkouts.ts'
-import { discoveryCount } from './discoveryCopy.ts'
+import { discoveryCount, discoveryWeekdays } from './discoveryCopy.ts'
 import { discoveryMuscleName } from './discoveryMuscles.ts'
 import { splitSeconds, workoutMuscles, type ExerciseDose } from './gymWorkouts.ts'
 import { createMessageTranslator } from './messageTranslator.ts'
@@ -71,9 +71,5 @@ export function planRhythmText(plan: Pick<PlanCard, 'rhythm' | 'days'>, locale: 
 
 /** Two-letter weekday labels, Monday first. */
 export function weekdayInitials(locale: DiscoveryLocale): string[] {
-  const format = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' })
-  return Array.from({ length: 7 }, (_, day) => {
-    const label = format.format(new Date(Date.UTC(2024, 0, day + 1))).slice(0, 2)
-    return label.charAt(0).toLocaleUpperCase(locale) + label.slice(1)
-  })
+  return discoveryWeekdays(locale).map((day) => day.slice(0, 2))
 }

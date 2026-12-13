@@ -6,10 +6,11 @@ import {
   APP_STORE_URL,
   PLAY_STORE_URL,
   detectPlatform,
+  isDesktopModeIPad,
   needsStoreEscape,
   type Platform,
 } from '~/utils/userAgent'
-import { appTargetPath, type AppTarget } from '~/utils/gymWorkouts'
+import { appTargetHref, type AppTarget } from '~/utils/gymWorkouts'
 /**
  * The step from this page into the app. A phone gets its store and the way
  * back: the app does not open this page's links yet, so a new user returns
@@ -34,8 +35,7 @@ const route = useRoute()
 const device = shallowRef<{ platform: Platform; escape: boolean }>({ platform: 'ios', escape: false })
 onMounted(() => {
   const agent = navigator.userAgent || ''
-  // iPadOS Safari reports a Mac by default; only its touch points give it away.
-  const tablet = /Macintosh/.test(agent) && navigator.maxTouchPoints > 1
+  const tablet = isDesktopModeIPad(agent, navigator.maxTouchPoints)
   device.value = { platform: tablet ? 'ios' : detectPlatform(agent), escape: needsStoreEscape(agent) }
 })
 const title = computed(() =>
@@ -44,7 +44,7 @@ const title = computed(() =>
     : t(props.target.kind === 'plan' ? 'sheetTitlePlan' : 'sheetTitleWorkout', { name: props.target.name }),
 )
 const handoff = computed(() =>
-  props.target ? withSiteLocaleQuery(appTargetPath(props.target), props.locale) : null,
+  props.target ? appTargetHref(props.target, props.locale) : null,
 )
 const store = computed(() => {
   const apple = device.value.platform !== 'android'

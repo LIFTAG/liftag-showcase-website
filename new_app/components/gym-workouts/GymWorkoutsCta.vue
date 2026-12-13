@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import type { DiscoveryLocale } from '~/types/discovery'
-import { appTargetPath, type AppTarget } from '~/utils/gymWorkouts'
+import { appTargetHref, type AppTarget } from '~/utils/gymWorkouts'
 import { absoluteUrl } from '~/utils/seoSchema'
-import { withSiteLocaleQuery } from '~/utils/siteLocale'
 /**
  * Why to take this workout into the app, and the way there. On a phone the
  * button stays pinned to the bottom edge; on a desktop the whole thing is a
@@ -11,7 +10,7 @@ import { withSiteLocaleQuery } from '~/utils/siteLocale'
 const props = defineProps<{ label: string; target: AppTarget; locale: DiscoveryLocale }>()
 defineEmits<{ install: [] }>()
 const t = useGymWorkoutsCopy(() => props.locale)
-const phoneLink = computed(() => absoluteUrl(withSiteLocaleQuery(appTargetPath(props.target), props.locale)))
+const phoneLink = computed(() => absoluteUrl(appTargetHref(props.target, props.locale)))
 const reasons = ['pitchLog', 'pitchRest', 'pitchWeights'] as const
 </script>
 <template>

@@ -1,7 +1,7 @@
 import type { GymWorkoutDetail } from '../../../../../../types/gymWorkouts'
-import { discoveryRecord, routineNormalizer } from '../../../../../../utils/discoveryData'
+import { routineNormalizer } from '../../../../../../utils/discoveryData'
 import { distinctCovers, routineCard } from '../../../../../../utils/gymWorkouts'
-import { discoveryParam, readDiscoveryApi } from '../../../../../utils/discoveryApi'
+import { discoveryParam, readPublicRoutine } from '../../../../../utils/discoveryApi'
 import { readGymWorkouts } from '../../../../../utils/gymWorkouts'
 
 /**
@@ -22,12 +22,8 @@ export default defineEventHandler(async (event): Promise<GymWorkoutDetail> => {
     .find((card) => card.days.some((day) => day.viewable && day.routineId === workoutId))
   if (!plan) throw createError({ statusCode: 404, statusMessage: 'Not found' })
 
-  const record = discoveryRecord(
-    discoveryRecord(await readDiscoveryApi(event, `/v1/routines/${workoutId}`, {}, locale)).data,
-  )
-  // The plan's copy of the routine can lag behind a change of visibility.
-  if (record.visibility !== 'public') throw createError({ statusCode: 404, statusMessage: 'Not found' })
-  const routine = routineNormalizer(primaryMuscle)(record)
+  // The plan's copy of the routine can lag behind a change of visibility, so ask the routine itself.
+  const routine = routineNormalizer(primaryMuscle)(await readPublicRoutine(event, workoutId, locale))
   return {
     gym,
     locale,

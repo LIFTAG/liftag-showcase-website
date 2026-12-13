@@ -69,9 +69,7 @@ const view = useState<Platform>(`routine-handoff-${id}`, () =>
 
 onMounted(() => {
   const ua = navigator.userAgent || ''
-  // iPadOS Safari reports a Mac by default; only its touch points give it away.
-  const isDesktopModeIPad = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1
-  view.value = isDesktopModeIPad ? 'ios' : detectPlatform(ua)
+  view.value = isDesktopModeIPad(ua, navigator.maxTouchPoints) ? 'ios' : detectPlatform(ua)
 
   if (view.value === 'android') {
     const intentUrl =

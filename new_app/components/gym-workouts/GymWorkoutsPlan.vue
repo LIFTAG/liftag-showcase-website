@@ -21,16 +21,14 @@ const stats = computed(() => {
   const workouts = plan.value.days.length
   const rhythm = plan.value.rhythm
   const exercises = plan.value.exerciseCount
+  const rest = 7 - planTrainingSlots(plan.value).size
   return [
     weekly.value
       ? { value: `${workouts}×`, label: t('labelPerWeek') }
       : { value: String(workouts), label: t('labelWorkouts', { count: workouts }) },
     ...(exercises ? [{ value: String(exercises), label: t('labelExercises', { count: exercises }) }] : []),
     ...(rhythm?.kind === 'weekly'
-      ? [7 - planTrainingSlots(plan.value).size].map((rest) => ({
-          value: String(rest),
-          label: t('labelRestDays', { count: rest }),
-        }))
+      ? [{ value: String(rest), label: t('labelRestDays', { count: rest }) }]
       : rhythm
         ? [{ value: String(rhythm.length), label: t('labelCycleDays', { count: rhythm.length }) }]
         : []),

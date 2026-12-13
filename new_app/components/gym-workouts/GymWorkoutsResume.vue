@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { DiscoveryLocale } from '~/types/discovery'
-import { appTargetPath, type AppTarget } from '~/utils/gymWorkouts'
-import { withSiteLocaleQuery } from '~/utils/siteLocale'
+import { appTargetHref, type AppTarget } from '~/utils/gymWorkouts'
 /**
  * Shown to someone who left for the store with a workout and has come back:
  * the workout they picked, one tap from opening in the app.
@@ -20,7 +19,7 @@ const t = useGymWorkoutsCopy(() => props.locale)
       <GymWorkoutsIcon name="close" :size="14" :stroke="2.4" />
     </button>
     <!-- A full page load: the handoff route reads the device from the request. -->
-    <a class="gw-btn gw-resume__open" :href="withSiteLocaleQuery(appTargetPath(target), locale)" @click="$emit('open')">
+    <a class="gw-btn gw-resume__open" :href="appTargetHref(target, locale)" @click="$emit('open')">
       {{ t('openInApp') }}
       <GymWorkoutsIcon name="external" :size="15" :stroke="2.4" />
     </a>

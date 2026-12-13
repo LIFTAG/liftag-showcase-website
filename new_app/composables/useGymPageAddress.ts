@@ -14,7 +14,7 @@ export async function useGymPageAddress(section?: GymSection, item?: string) {
   const route = useRoute()
   const gym = String(route.params.id)
   // Only a machine has an address to resolve. A workout is addressed by its ID as given.
-  const machine = section === 'workouts' ? undefined : item
+  const machine = section === 'equipment' ? item : undefined
   const { data, error } = await useAsyncData(`gym-address:${gym}:${machine ?? ''}`, () => fetchGymPageAddress(gym, machine))
   if (error.value || !data.value) throw createError({
     statusCode: error.value?.statusCode === 404 ? 404 : 503,
@@ -26,7 +26,7 @@ export async function useGymPageAddress(section?: GymSection, item?: string) {
     address.gym.slug,
     sitePathLocale(route.path) ?? 'en',
     section,
-    section === 'workouts' ? item : address.machine?.slug,
+    section === 'equipment' ? address.machine?.slug : item,
   )
   if (route.path !== path) {
     await app.runWithContext(() => navigateTo({ path, query: route.query, hash: route.hash }, { replace: true, redirectCode: 301 }))

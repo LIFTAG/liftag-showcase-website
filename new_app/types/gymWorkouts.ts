@@ -47,7 +47,6 @@ export type PlanRhythm = { kind: 'weekly' } | { kind: 'cycle'; length: number } 
 
 export interface PlanCard extends WorkoutCardBase {
   kind: 'plan'
-  goal: string | null
   rhythm: PlanRhythm
   days: PlanDay[]
   exerciseCount: number

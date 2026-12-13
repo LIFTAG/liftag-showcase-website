@@ -93,6 +93,18 @@ export function readDiscoveryApi(
     locale ?? requestedDiscoveryLocale(event) ?? 'en',
   )
 }
+/** A routine its author made public. A hidden routine answers as one that does not exist. */
+export async function readPublicRoutine(
+  event: H3Event,
+  id: string,
+  locale?: DiscoveryLocale,
+): Promise<Record<string, unknown>> {
+  const routine = discoveryRecord(
+    discoveryRecord(await readDiscoveryApi(event, `/v1/routines/${id}`, {}, locale)).data,
+  )
+  if (routine.visibility !== 'public') throw createError({ statusCode: 404, statusMessage: 'Not found' })
+  return routine
+}
 /** First response supplies the gym's timezone when there is no explicit language. */
 export async function readLocalizedGym(
   event: H3Event,

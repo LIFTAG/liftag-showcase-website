@@ -97,11 +97,6 @@ html.gw-document {
 }
 
 /* ---------- type ---------- */
-.gw-mono {
-  font-family: var(--gw-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-}
 .gw-eyebrow {
   display: flex;
   align-items: center;

@@ -40,14 +40,12 @@ const readMuscleSlugs = defineCachedFunction(
 export async function readGymWorkouts(event: H3Event) {
   const gymId = discoveryParam(event)
   const baseURL = String(useRuntimeConfig().public.apiBaseUrl)
+  // Without the catalog the page still lists every workout; only the body-part filter is lost.
+  const catalog = readMuscleSlugs(baseURL).catch((): Record<string, string> => ({}))
   // The gym answers first: its timezone picks the language, and an unknown gym
   // must never spend the featured feed's budget.
   const { data, locale } = await readLocalizedGym(event, `/v1/gyms/${gymId}`)
-  const [featured, muscles] = await Promise.all([
-    readFeaturedWorkouts(baseURL, gymId, locale),
-    // Without the catalog the page still lists every workout; only the body-part filter is lost.
-    readMuscleSlugs(baseURL).catch((): Record<string, string> => ({})),
-  ])
+  const [featured, muscles] = await Promise.all([readFeaturedWorkouts(baseURL, gymId, locale), catalog])
   const primaryMuscle = (categoryId: string) => muscles[categoryId]
   return {
     gym: normalizeWorkoutsGym(discoveryRecord(data).gym),

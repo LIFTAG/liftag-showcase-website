@@ -1,10 +1,15 @@
 <script setup lang="ts">
+import type { GymWorkoutsIconName } from './GymWorkoutsIcon.vue'
 /**
  * Up to three exercise photos: one large, two stacked beside it. Exercise
  * photos are framed tight on the movement, so several small crops read better
- * than one photo stretched across a card. `numbered` marks their order.
+ * than one photo stretched across a card. `numbered` marks their order, and
+ * `icon` stands in when there is no photo at all.
  */
-const props = defineProps<{ images: string[]; numbered?: boolean; eager?: boolean }>()
+const props = withDefaults(
+  defineProps<{ images: string[]; numbered?: boolean; eager?: boolean; icon?: GymWorkoutsIconName }>(),
+  { icon: 'dumbbell' },
+)
 const shown = computed(() => props.images.slice(0, 3))
 </script>
 <template>
@@ -19,7 +24,7 @@ const shown = computed(() => props.images.slice(0, 3))
       />
       <span v-if="numbered" class="gw-mosaic__n" aria-hidden="true">{{ String(index + 1).padStart(2, '0') }}</span>
     </div>
-    <GymWorkoutsIcon v-if="!shown.length" name="dumbbell" :size="40" :stroke="1.6" class="gw-mosaic__empty" />
+    <GymWorkoutsIcon v-if="!shown.length" :name="icon" :size="40" :stroke="1.6" class="gw-mosaic__empty" />
   </div>
 </template>
 <style scoped>

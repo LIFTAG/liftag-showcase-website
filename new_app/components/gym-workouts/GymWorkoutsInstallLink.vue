@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { DiscoveryLocale } from '~/types/discovery'
-import { appTargetPath, type AppTarget } from '~/utils/gymWorkouts'
+import { appTargetHref, type AppTarget } from '~/utils/gymWorkouts'
 import { withSiteLocaleQuery } from '~/utils/siteLocale'
 /**
  * A way into the app that is on the page from its first paint. It is a link, so
@@ -14,7 +14,9 @@ const props = defineProps<{
   target?: Pick<AppTarget, 'kind' | 'id'> | null
 }>()
 defineEmits<{ install: [] }>()
-const href = computed(() => withSiteLocaleQuery(props.target ? appTargetPath(props.target) : '/get', props.locale))
+const href = computed(() =>
+  props.target ? appTargetHref(props.target, props.locale) : withSiteLocaleQuery('/get', props.locale),
+)
 </script>
 <template>
   <!-- `exact` leaves a modified click alone, so the link can still be opened in a new tab. -->

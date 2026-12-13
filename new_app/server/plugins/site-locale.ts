@@ -1,4 +1,5 @@
 import { gymWorkoutsLink, legacyGymRoute, publicGymHref } from '../../utils/gymAddresses'
+import type { SiteLocale } from '../../types/locale'
 import { isLocalizedSitePath, siteLocale, siteLocalePath, sitePathLocale } from '../../utils/siteLocale'
 import { resolveGymPageAddress } from '../utils/gymPageAddress'
 import { reportPosterScan } from '../utils/gymPosterScan'
@@ -11,6 +12,9 @@ export default defineNitroPlugin((nitroApp) => {
   nitroApp.h3App.handler = async (event) => {
     const url = getRequestURL(event)
     const locale = siteLocale(url.searchParams.get('lang'))
+    // A gym link without a language: the visitor's own choice first, then the fallback.
+    const visitorLanguage = (fallback: SiteLocale): SiteLocale =>
+      locale ?? (sitePathLocale(url.pathname) === 'sk' ? 'sk' : siteLocale(getCookie(event, 'liftag-language')) ?? fallback)
     if (event.method === 'GET' || event.method === 'HEAD') {
       let legacy
       try {
@@ -21,10 +25,7 @@ export default defineNitroPlugin((nitroApp) => {
       if (legacy) {
         setResponseHeader(event, 'cache-control', 'no-store')
         const { gym, machine } = await resolveGymPageAddress(event, legacy.gym, legacy.machine)
-        const language = locale ?? (sitePathLocale(url.pathname) === 'sk'
-          ? 'sk'
-          : siteLocale(getCookie(event, 'liftag-language')) ?? 'en')
-        const path = publicGymHref(gym.slug, language, legacy.section, machine?.slug)
+        const path = publicGymHref(gym.slug, visitorLanguage('en'), legacy.section, machine?.slug)
         url.searchParams.delete('lang')
         if (machine) url.searchParams.delete('gym')
         return sendRedirect(event, `${path}${url.search}`, 301)
@@ -35,17 +36,11 @@ export default defineNitroPlugin((nitroApp) => {
         const address = await resolveGymPageAddress(event, poster.gym)
         // Only a gym that exists gets this far, so only a real poster is counted.
         reportPosterScan(event, poster)
-        // A poster is read by whoever walks in: their own choice first, then the gym's language.
+        // A poster is read by whoever walks in, so it falls back to the gym's language.
         // Temporary, because the answer differs per visitor and follows the gym's current name.
-        const language = locale ?? (sitePathLocale(url.pathname) === 'sk'
-          ? 'sk'
-          : siteLocale(getCookie(event, 'liftag-language')) ?? address.locale)
+        const path = publicGymHref(address.gym.slug, visitorLanguage(address.locale), 'workouts', poster.workout)
         url.searchParams.delete('lang')
-        return sendRedirect(
-          event,
-          `${publicGymHref(address.gym.slug, language, 'workouts', poster.workout)}${url.search}`,
-          302,
-        )
+        return sendRedirect(event, `${path}${url.search}`, 302)
       }
     }
     // Match Vercel's trailingSlash:false before Nitro serves prerendered HTML.

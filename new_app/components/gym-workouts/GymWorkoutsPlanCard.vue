@@ -16,15 +16,12 @@ const summary = computed(() =>
 </script>
 <template>
   <NuxtLink :to="to" class="gw-plan">
-    <div class="gw-plan__media" :data-count="Math.min(plan.images.length, 2)">
+    <div class="gw-plan__media">
       <span class="gw-plan__kind">
         <GymWorkoutsIcon name="calendar" :size="12" :stroke="2.3" />
         {{ t('planTag') }}
       </span>
-      <div v-for="image in plan.images.slice(0, 2)" :key="image">
-        <img :src="image" alt="" loading="lazy" decoding="async" />
-      </div>
-      <GymWorkoutsIcon v-if="!plan.images.length" name="calendar" :size="34" :stroke="1.5" class="gw-plan__empty" />
+      <GymWorkoutsMosaic :images="plan.images.slice(0, 2)" icon="calendar" class="gw-plan__mosaic" />
     </div>
     <div class="gw-plan__body">
       <h3>{{ plan.name }}</h3>
@@ -50,32 +47,9 @@ const summary = computed(() =>
 }
 .gw-plan__media {
   position: relative;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
+}
+.gw-plan__mosaic {
   height: 132px;
-  background: #000;
-}
-.gw-plan__media[data-count='1'] {
-  grid-template-columns: 1fr;
-}
-.gw-plan__media[data-count='0'] {
-  place-items: center;
-  grid-template-columns: 1fr;
-  background:
-    radial-gradient(80% 100% at 50% 0%, rgba(204, 255, 0, 0.09), transparent 70%),
-    #070707;
-}
-.gw-plan__media > div {
-  position: relative;
-  overflow: hidden;
-}
-.gw-plan__media img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 .gw-plan__media::after {
   content: '';
@@ -83,9 +57,6 @@ const summary = computed(() =>
   inset: auto 0 0;
   height: 48px;
   background: linear-gradient(180deg, transparent, var(--gw-s1));
-}
-.gw-plan__empty {
-  color: rgba(255, 255, 255, 0.2);
 }
 .gw-plan__kind {
   position: absolute;

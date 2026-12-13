@@ -25,20 +25,21 @@ const back = computed(() =>
       }
     : { to: list.value, label: t('backToWorkouts') },
 )
+const workoutEvent = computed(() => ({ workout_id: item.value.id, workout_kind: props.detail.kind }))
+function toStore() {
+  // Whoever leaves for the store with this workout finds it waiting when they scan the code again.
+  remember(target.value)
+  track('gym_workouts_store_click', workoutEvent.value)
+}
+function toApp() {
+  track('gym_workouts_app_open', { source: 'sheet', ...workoutEvent.value })
+  forget()
+}
 /**
  * A visitor who came from the gym's list or from a plan steps back in history,
  * so that page is where they left it, scroll position included. Anyone who
  * landed here directly follows the link.
  */
-function toStore() {
-  // Whoever leaves for the store with this workout finds it waiting when they scan the code again.
-  remember(target.value)
-  track('gym_workouts_store_click', { workout_id: item.value.id, workout_kind: props.detail.kind })
-}
-function toApp() {
-  track('gym_workouts_app_open', { source: 'sheet', workout_id: item.value.id, workout_kind: props.detail.kind })
-  forget()
-}
 function goBack(event: MouseEvent) {
   const previous = window.history.state?.back
   if (typeof previous !== 'string' || event.metaKey || event.ctrlKey || event.shiftKey) return
@@ -56,7 +57,7 @@ const installing = shallowRef(false)
 const { remember, forget } = useGymWorkoutsResume(() => props.detail.gym.id)
 function install(source: string) {
   installing.value = true
-  track('gym_workouts_install_open', { source, workout_id: item.value.id, workout_kind: props.detail.kind })
+  track('gym_workouts_install_open', { source, ...workoutEvent.value })
 }
 </script>
 <template>

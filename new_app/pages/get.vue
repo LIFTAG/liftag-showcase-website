@@ -64,8 +64,7 @@ onMounted(() => {
   // Macintosh, betrayed only by touch points) and a client-side route change,
   // where there are no request headers at all.
   const ua = navigator.userAgent || ''
-  const isDesktopModeIPad = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1
-  const detected: View = isDesktopModeIPad && !isInAppBrowser(ua) ? 'ios' : classify(ua)
+  const detected: View = isDesktopModeIPad(ua, navigator.maxTouchPoints) && !isInAppBrowser(ua) ? 'ios' : classify(ua)
 
   if (detected === 'ios' || detected === 'android') {
     window.location.replace(storeUrl[detected])

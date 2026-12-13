@@ -1,5 +1,7 @@
 import type { DiscoveryMedia, PublicRoutine, RoutineExercise } from '../types/discovery.ts'
 import type { PlanCard, RoutineCard, WorkoutCard, WorkoutFocus } from '../types/gymWorkouts.ts'
+import type { SiteLocale } from '../types/locale.ts'
+import { withSiteLocaleQuery } from './siteLocale.ts'
 
 /** A set of reps takes about this long when the author prescribed no duration. */
 const SET_SECONDS = 40
@@ -219,4 +221,9 @@ export interface AppTarget {
  */
 export function appTargetPath(target: Pick<AppTarget, 'kind' | 'id'>): string {
   return `/${target.kind === 'plan' ? 'plans' : 'routines'}/${target.id}`
+}
+
+/** The handoff route in the visitor's language, as the page links to it. */
+export function appTargetHref(target: Pick<AppTarget, 'kind' | 'id'>, locale: SiteLocale): string {
+  return withSiteLocaleQuery(appTargetPath(target), locale)
 }
