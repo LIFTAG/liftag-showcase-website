@@ -19,6 +19,8 @@ import {
 const port = Number(process.env.DISCOVERY_FIXTURE_PORT ?? 4015)
 const mediaOrigin = process.env.DISCOVERY_FIXTURE_SITE ?? 'http://127.0.0.1:3002'
 const entityId = (base, index) => `${base.slice(0, -4)}${index.toString(16).padStart(4, '0')}`
+/** Poster scans the website has reported, per gym, for the tests to read back. */
+const posterScans = new Map()
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1')
   const path = url.pathname
@@ -29,7 +31,16 @@ const server = createServer(async (request, response) => {
     response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
     response.end(JSON.stringify(data))
   }
+  const scan = request.method === 'POST' && path.match(/^\/v1\/gyms\/([0-9a-f-]{36})\/workouts-page\/scans$/)
+  if (scan) {
+    // The counter fails together with the directory, so the outage run also covers a scan nobody could count.
+    if (process.env.DISCOVERY_FIXTURE_DIRECTORY_DOWN === '1') return send({ error: 'Counter unavailable' }, 503)
+    posterScans.set(scan[1], (posterScans.get(scan[1]) ?? 0) + 1)
+    response.writeHead(204)
+    return response.end()
+  }
   if (request.method !== 'GET') return send({ error: 'Read only' }, 405)
+  if (path === '/fixture/poster-scans') return send(Object.fromEntries(posterScans))
   if (path.includes(ids.private)) return send({ error: 'Not public' }, 404)
   if (url.searchParams.get('search') === 'fail') return send({ error: 'Temporary failure' }, 503)
   if (url.searchParams.get('search') === 'slow') await new Promise((resolve) => setTimeout(resolve, 800))

@@ -1,6 +1,7 @@
 import { gymWorkoutsLink, legacyGymRoute, publicGymHref } from '../../utils/gymAddresses'
 import { isLocalizedSitePath, siteLocale, siteLocalePath, sitePathLocale } from '../../utils/siteLocale'
 import { resolveGymPageAddress } from '../utils/gymPageAddress'
+import { reportPosterScan } from '../utils/gymPosterScan'
 
 export default defineNitroPlugin((nitroApp) => {
   // Nitro 2 serves prerendered files before server/middleware. Wrap the public
@@ -32,6 +33,8 @@ export default defineNitroPlugin((nitroApp) => {
       if (poster) {
         setResponseHeader(event, 'cache-control', 'no-store')
         const address = await resolveGymPageAddress(event, poster.gym)
+        // Only a gym that exists gets this far, so only a real poster is counted.
+        reportPosterScan(event, poster)
         // A poster is read by whoever walks in: their own choice first, then the gym's language.
         // Temporary, because the answer differs per visitor and follows the gym's current name.
         const language = locale ?? (sitePathLocale(url.pathname) === 'sk'

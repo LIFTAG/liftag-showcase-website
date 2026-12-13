@@ -71,6 +71,32 @@ export function gymWorkoutsLink(path: string): { gym: string; workout?: string }
   return { gym: match[1]!.toLowerCase(), ...(match[2] ? { workout: match[2].toLowerCase() } : {}) }
 }
 
+/** What a request says about itself, in its `Sec-Fetch-*`, `Sec-Purpose` and `User-Agent` headers. */
+export interface PosterRequest {
+  method: string
+  mode?: string | null
+  destination?: string | null
+  purpose?: string | null
+  userAgent?: string | null
+}
+
+/**
+ * Whether a request for a poster link is a person who scanned the poster.
+ *
+ * Counted: a browser opening the poster's own link as a page. Not counted: a
+ * link to one workout (the poster does not carry it), a browser loading the
+ * page ahead of time, and anything that is not a browser navigating, such as
+ * the previews chat apps fetch for a pasted link, crawlers and scripts.
+ * A browser too old to describe its requests is left out too; a count that
+ * misses a few scans is better than one a preview can raise.
+ */
+export function isPosterScan(link: { workout?: string }, request: PosterRequest): boolean {
+  if (link.workout || request.method !== 'GET') return false
+  if (request.mode !== 'navigate' || request.destination !== 'document') return false
+  if (/prefetch|prerender/i.test(request.purpose ?? '')) return false
+  return !/bot|crawl|spider|headless|lighthouse/i.test(request.userAgent ?? '')
+}
+
 export function legacyGymRoute(path: string, query: Record<string, unknown>) {
   const { gym } = query
   const base = siteBasePath(path)

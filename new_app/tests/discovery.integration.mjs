@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { request as httpRequest } from 'node:http'
 import { discoveryIds as ids } from './fixtures/discovery.ts'
 
 // Run against a local production build pointed at discovery-server.mjs.
@@ -236,6 +237,35 @@ await assertPoster(`/gyms/${ids.gym}/workouts?lang=en&utm_source=poster`, `${wor
 await assertPoster(`/gyms/${ids.gym}/workouts/${ids.plan}`, `/sk${workoutsPath}/${ids.plan}`)
 assert.equal((await read(`/gyms/${ids.private}/workouts`, { redirect: 'manual' })).response.status, 404)
 
+// The gym is told how often its poster is scanned: a person's browser counts once, nothing else counts.
+// `fetch` describes its own requests, so these are sent plainly to say what a phone's browser says.
+const fixtureOrigin = process.env.DISCOVERY_FIXTURE_ORIGIN ?? 'http://127.0.0.1:4015'
+const posterScans = async () => (await (await fetch(`${fixtureOrigin}/fixture/poster-scans`)).json())[ids.gym] ?? 0
+const open = (path, headers = {}, method = 'GET') => new Promise((resolve, reject) => {
+  httpRequest(new URL(path, origin), { method, headers }, (response) => {
+    response.resume()
+    response.on('end', () => resolve(response.statusCode))
+  }).on('error', reject).end()
+})
+const phone = {
+  'sec-fetch-mode': 'navigate',
+  'sec-fetch-dest': 'document',
+  'user-agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1',
+}
+const scansBefore = await posterScans()
+assert.equal(await open(`/gyms/${ids.gym}/workouts`, phone), 302)
+// The report is sent after the visitor has been answered, so give it a moment to land.
+for (let waited = 0; waited < 40 && await posterScans() === scansBefore; waited++) await new Promise(resolve => setTimeout(resolve, 50))
+assert.equal(await posterScans(), scansBefore + 1, 'a scan is reported once')
+assert.equal(await open(`/gyms/${ids.gym}/workouts`), 302, 'a script still gets the page')
+assert.equal(await open(`/gyms/${ids.gym}/workouts`, { ...phone, 'sec-purpose': 'prefetch' }), 302)
+assert.equal(await open(`/gyms/${ids.gym}/workouts`, { ...phone, 'user-agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' }), 302)
+assert.equal(await open(`/gyms/${ids.gym}/workouts`, phone, 'HEAD'), 302)
+assert.equal(await open(`/gyms/${ids.gym}/workouts/${ids.plan}`, phone), 302, 'a link to one workout is not the poster')
+assert.equal(await open(`/gyms/${ids.private}/workouts`, phone), 404)
+await new Promise(resolve => setTimeout(resolve, 400))
+assert.equal(await posterScans(), scansBefore + 1, 'previews, crawlers, scripts and deep links are not scans')
+
 for (const prefix of ['', '/sk']) {
   const { response, body } = await read(`${prefix}${workoutsPath}`, { redirect: 'manual' })
   assert.equal(response.status, 200, `${prefix}${workoutsPath}`)
@@ -270,4 +300,4 @@ assert.equal((await read(`${workoutsPath}/${ids.private}`)).response.status, 404
 assert.equal((await read(`${workoutsPath}/not-an-id`)).response.status, 404)
 await assertRedirect(`/gyms/old-name--${ids.gym}/workouts`, workoutsPath)
 await assertRedirect(`/sk/gyms/old-name--${ids.gym}/workouts/${ids.plan.toUpperCase()}`, `/sk${workoutsPath}/${ids.plan}`)
-console.log('Gym workouts passed: selection, workout and plan pages, plan days, poster link language, SSR metadata and status codes.')
+console.log('Gym workouts passed: selection, workout and plan pages, plan days, poster link language, scan reports, SSR metadata and status codes.')
