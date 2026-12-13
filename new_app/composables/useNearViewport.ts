@@ -3,13 +3,17 @@
 // The default 300px margin makes the flag flip well before the element is
 // actually on screen, so anything gated on it (a lerp loop, a lazy init) has
 // already settled by the time the first pixel is visible.
+//
+// `initial` is the answer before the first observation, for callers whose
+// element starts on screen and must not flash the off-screen state first.
 import type { Ref } from 'vue'
 
 export function useNearViewport(
   elRef: Ref<HTMLElement | null>,
   rootMargin = '300px 0px',
+  initial = false,
 ): Ref<boolean> {
-  const near = ref(false)
+  const near = ref(initial)
   if (!import.meta.client) return near
 
   let io: IntersectionObserver | null = null

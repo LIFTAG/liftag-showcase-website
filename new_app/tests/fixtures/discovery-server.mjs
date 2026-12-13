@@ -7,6 +7,7 @@ import {
   fixtureCatalogExercise,
   fixtureCatalogMachine,
   fixtureEquipment,
+  fixtureFeaturedWorkouts,
   fixtureGym,
   fixtureMachine,
   fixturePage,
@@ -18,6 +19,10 @@ import {
 const port = Number(process.env.DISCOVERY_FIXTURE_PORT ?? 4015)
 const mediaOrigin = process.env.DISCOVERY_FIXTURE_SITE ?? 'http://127.0.0.1:3002'
 const entityId = (base, index) => `${base.slice(0, -4)}${index.toString(16).padStart(4, '0')}`
+/** Poster scans the website has reported, per gym, for the tests to read back. */
+const posterScans = new Map()
+/** Reads of each gym's own record, per language, for the tests to read back. */
+const recordReads = new Map()
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1')
   const path = url.pathname
@@ -28,7 +33,17 @@ const server = createServer(async (request, response) => {
     response.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
     response.end(JSON.stringify(data))
   }
+  const scan = request.method === 'POST' && path.match(/^\/v1\/gyms\/([0-9a-f-]{36})\/workouts-page\/scans$/)
+  if (scan) {
+    // The counter fails together with the directory, so the outage run also covers a scan nobody could count.
+    if (process.env.DISCOVERY_FIXTURE_DIRECTORY_DOWN === '1') return send({ error: 'Counter unavailable' }, 503)
+    posterScans.set(scan[1], (posterScans.get(scan[1]) ?? 0) + 1)
+    response.writeHead(204)
+    return response.end()
+  }
   if (request.method !== 'GET') return send({ error: 'Read only' }, 405)
+  if (path === '/fixture/poster-scans') return send(Object.fromEntries(posterScans))
+  if (path === '/fixture/record-reads') return send(Object.fromEntries(recordReads))
   if (path.includes(ids.private)) return send({ error: 'Not public' }, 404)
   if (url.searchParams.get('search') === 'fail') return send({ error: 'Temporary failure' }, 503)
   if (url.searchParams.get('search') === 'slow') await new Promise((resolve) => setTimeout(resolve, 800))
@@ -61,6 +76,7 @@ const server = createServer(async (request, response) => {
     ...gym,
     id: ids.otherGym,
     name: 'Second Gym',
+    openingHours: [{ day: 'monday', open: '06:00', close: '22:00' }],
     longitude: 17.14,
     isLiftagSupported: false,
     storefrontStatus: 'visible',
@@ -71,6 +87,7 @@ const server = createServer(async (request, response) => {
   }
   const unlisted = { ...gym, id: ids.unlistedGym, name: 'Unlisted Gym', storefrontStatus: 'hidden' }
   const reserved = { ...unlisted, id: reservedGymFixture.gym, name: 'Renamed venue' }
+  const recordGym = { ...gym, id: ids.recordGym, name: 'Record Gym' }
   const gyms = [gym, other]
   if (path === '/v1/gyms' && process.env.DISCOVERY_FIXTURE_DIRECTORY_DOWN === '1')
     return send({ error: 'Gym directory unavailable' }, 503)
@@ -90,8 +107,10 @@ const server = createServer(async (request, response) => {
     }
     return send(fixturePage(found, page, limit))
   }
-  const directGym = [gym, other, unlisted, reserved].find(location => path === `/v1/gyms/${location.id}`)
+  const directGym = [gym, other, unlisted, reserved, recordGym].find(location => path === `/v1/gyms/${location.id}`)
   if (directGym) {
+    const read = `${directGym.id}:${lang}`
+    recordReads.set(read, (recordReads.get(read) ?? 0) + 1)
     const preview = fixtureEquipment(lang)
     if (directGym.id === reserved.id) preview.gymMachineId = reservedGymFixture.machine
     return send({
@@ -106,6 +125,13 @@ const server = createServer(async (request, response) => {
       },
     })
   }
+  if (path === `/v1/gyms/${ids.gym}/featured-workouts`) return send(fixtureFeaturedWorkouts())
+  // The selection still lists a routine that the detail API has since withdrawn.
+  if (path === `/v1/gyms/${ids.unlistedGym}/featured-workouts`)
+    return send({ data: [{ kind: 'routine', routine: { ...fixtureRoutine(), id: ids.private } }], hasMore: false })
+  // A partner gym that has not picked anything yet.
+  if ([ids.otherGym, ids.recordGym].some((id) => path === `/v1/gyms/${id}/featured-workouts`))
+    return send({ data: [], hasMore: false })
   if (path === `/v1/gyms/${reserved.id}/machines`) {
     return send(fixturePage([{ ...fixtureEquipment(lang), gymMachineId: reservedGymFixture.machine }], page, limit))
   }
@@ -168,7 +194,12 @@ const server = createServer(async (request, response) => {
     ]
     return send(fixturePage(routines, page, limit))
   }
-  if (/\/v1\/routines\/[^/]+$/.test(path)) return send({ data: fixtureRoutine() })
+  if (path === `/v1/routines/${ids.planRoutine}`)
+    return send({ data: { ...fixtureRoutine(), id: ids.planRoutine, name: 'Plan day pull' } })
+  if (/^\/v1\/routines\/[^/]+$/.test(path)) {
+    const pick = fixtureFeaturedWorkouts().data.find((item) => item.kind === 'routine' && path === `/v1/routines/${item.id}`)
+    return send({ data: pick?.routine ?? fixtureRoutine() })
+  }
   if (/\/v1\/plans\/[^/]+$/.test(path)) return send({ data: { name: 'Public plan' } })
   if (path === '/v1/users/123/plans')
     return send(

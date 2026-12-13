@@ -28,4 +28,10 @@ for (const [legacy, canonical] of [
   if (canonical.startsWith(reservedGym)) assert.match(html, /name="robots" content="noindex,follow"/)
 }
 assert.equal((await read(`/sk/machines/${reservedGymFixture.machine}?gym=${ids.gym}`)).status, 404)
+// The poster in a gym keeps leading to that gym's workouts, also while its scans cannot be counted:
+// the fixture's counter is down in this run, and a phone's browser is what triggers a report.
+const poster = await fetch(new URL(`/gyms/${ids.gym}/workouts`, origin), { redirect: 'manual', headers: { 'user-agent': 'Mozilla/5.0 (iPhone) Safari/604.1' } })
+assert.equal(poster.status, 302)
+assert.equal(poster.headers.get('location'), `${recentGym}/workouts`)
+assert.equal((await read(`${recentGym}/workouts`)).status, 200)
 console.log('Public and unlisted gym routes remain available during a directory outage.')

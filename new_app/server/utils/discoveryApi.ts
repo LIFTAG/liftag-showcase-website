@@ -47,22 +47,23 @@ export function discoveryNumber(event: H3Event, key: string, min: number, max: n
     throw createError({ statusCode: 422, statusMessage: `Invalid ${key}` })
   return value
 }
-/** Only callers with fixed upstream paths can use this helper. No session forwarding. */
-export async function readDiscoveryApi(
-  event: H3Event,
+/**
+ * One unauthenticated upstream GET. The API source is an argument so cached
+ * readers can key on it: a fixture or staging build must not answer for production.
+ */
+export async function requestDiscoveryApi(
+  baseURL: string,
   path: string,
-  query: Record<string, string | number | string[]> = {},
-  locale?: DiscoveryLocale,
+  query: Record<string, string | number | string[]>,
+  lang: DiscoveryLocale,
 ): Promise<unknown> {
-  const lang = locale ?? requestedDiscoveryLocale(event) ?? 'en'
-  setHeader(event, 'Cache-Control', 'no-store')
   const params = new URLSearchParams()
   for (const [key, value] of Object.entries(query))
     for (const item of Array.isArray(value) ? value : [value]) params.append(key, String(item))
   params.set('lang', lang)
   try {
     return await $fetch(`${path}?${params}`, {
-      baseURL: String(useRuntimeConfig().public.apiBaseUrl),
+      baseURL,
       headers: { 'Accept-Language': lang },
       timeout: 12000,
       retry: 0,
@@ -77,20 +78,50 @@ export async function readDiscoveryApi(
     throw createError({ statusCode: 502, statusMessage: 'LIFTAG is temporarily unavailable' })
   }
 }
-/** First response supplies the gym's timezone when there is no explicit language. */
-export async function readLocalizedGym(
+/** Only callers with fixed upstream paths can use this helper. No session forwarding. */
+export function readDiscoveryApi(
   event: H3Event,
   path: string,
-  query: Record<string, string | number> = {},
-) {
+  query: Record<string, string | number | string[]> = {},
+  locale?: DiscoveryLocale,
+): Promise<unknown> {
+  setHeader(event, 'Cache-Control', 'no-store')
+  return requestDiscoveryApi(
+    String(useRuntimeConfig().public.apiBaseUrl),
+    path,
+    query,
+    locale ?? requestedDiscoveryLocale(event) ?? 'en',
+  )
+}
+/** A routine its author made public. A hidden routine answers as one that does not exist. */
+export async function readPublicRoutine(
+  event: H3Event,
+  id: string,
+  locale?: DiscoveryLocale,
+): Promise<Record<string, unknown>> {
+  const routine = discoveryRecord(
+    discoveryRecord(await readDiscoveryApi(event, `/v1/routines/${id}`, {}, locale)).data,
+  )
+  if (routine.visibility !== 'public') throw createError({ statusCode: 404, statusMessage: 'Not found' })
+  return routine
+}
+/**
+ * A response about one gym (`data.gym`), in the language the request names or
+ * else the gym's own. Only the gym's timezone tells its language, so without
+ * a named one the first answer may be read again in that language.
+ */
+export async function readLocalizedGym(
+  event: H3Event,
+  read: (locale: DiscoveryLocale) => Promise<unknown>,
+): Promise<{ data: unknown; locale: DiscoveryLocale }> {
   const preferred = requestedDiscoveryLocale(event)
   let locale: DiscoveryLocale = preferred ?? 'en'
-  let response = discoveryRecord(await readDiscoveryApi(event, path, query, locale))
+  let response = discoveryRecord(await read(locale))
   const timezone = discoveryRecord(discoveryRecord(response.data).gym).timezone
   const desired = preferred ?? defaultDiscoveryLocale(typeof timezone === 'string' ? timezone : null)
   if (desired !== locale) {
     locale = desired
-    response = discoveryRecord(await readDiscoveryApi(event, path, query, locale))
+    response = discoveryRecord(await read(locale))
   }
   return { data: response.data, locale }
 }

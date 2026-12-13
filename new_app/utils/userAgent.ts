@@ -27,6 +27,14 @@ export function detectPlatform(ua: string): Platform {
 }
 
 /**
+ * iPadOS Safari reports a Mac by default; only its touch points give it away.
+ * Browser-only: the server sees the same user-agent but no touch points.
+ */
+export function isDesktopModeIPad(ua: string, maxTouchPoints: number): boolean {
+  return /Macintosh/.test(ua) && maxTouchPoints > 1
+}
+
+/**
  * Embedded browsers that social and messaging apps open links in. They are all
  * WKWebView (iOS) or a WebView/Custom Tab (Android) owned by the host app, and
  * none of them reliably complete a hand-off to a non-http scheme.

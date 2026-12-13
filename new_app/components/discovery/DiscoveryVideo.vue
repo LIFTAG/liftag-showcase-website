@@ -4,7 +4,14 @@ import type { DiscoveryLocale } from '~/types/discovery'
 import { discoveryCopy } from '~/utils/discoveryCopy'
 import { canUseNativeHls } from '~/utils/exerciseVideoLanguage'
 import { exerciseHlsConfig, exerciseHlsRequestUrl } from '~/utils/exerciseHls'
-const props = defineProps<{ src: string; poster?: string | null; title: string; locale: DiscoveryLocale }>()
+const props = defineProps<{
+  src: string
+  poster?: string | null
+  title: string
+  locale: DiscoveryLocale
+  /** Start playing once loaded. Only for a player the visitor has just asked for with a tap. */
+  autoplay?: boolean
+}>()
 const video = useTemplateRef<HTMLVideoElement>('video')
 const failed = shallowRef(false)
 const language = useVideoLanguage(() => props.locale)
@@ -97,6 +104,7 @@ onBeforeUnmount(release)
     class="d-video"
     :poster="poster ?? undefined"
     :aria-label="title"
+    :autoplay="autoplay"
     controls
     playsinline
     preload="metadata"

@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addressSlug, gymAddressId, gymAddressName, legacyGymRoute, publicAddress } from '../utils/gymAddresses.ts'
+import {
+  addressSlug,
+  gymAddressId,
+  gymAddressName,
+  gymWorkoutsLink,
+  legacyGymRoute,
+  publicAddress,
+  publicGymHref,
+} from '../utils/gymAddresses.ts'
 import { gymEquipmentModelNote } from '../utils/gymEquipmentModelNote.ts'
 import { discoveryIds as ids } from './fixtures/discovery.ts'
 
@@ -51,6 +59,25 @@ test('legacy machine links are distinct from global catalog, exercise and QR lin
   assert.equal(legacyGymRoute(`/exercises/squat`, { gym: ids.gym }), null)
   assert.equal(legacyGymRoute(`/qr/${ids.machine}`, {}), null)
   assert.throws(() => legacyGymRoute(`/machines/${ids.machine}`, { gym: [ids.gym, ids.otherGym] }))
+})
+
+test('a gym’s workouts have page addresses, and its poster a link that outlives them', () => {
+  assert.equal(publicGymHref('fixture-gym', 'en', 'workouts'), '/gyms/fixture-gym/workouts')
+  assert.equal(publicGymHref('fixture-gym', 'sk', 'workouts', ids.routine), `/sk/gyms/fixture-gym/workouts/${ids.routine}`)
+  assert.equal(publicGymHref('fixture-gym', 'sk', 'equipment', 'leg-press'), '/sk/gyms/fixture-gym/equipment/leg-press')
+
+  // The poster names the gym by ID, in any language prefix, with or without one workout.
+  assert.deepEqual(gymWorkoutsLink(`/gyms/${ids.gym}/workouts`), { gym: ids.gym })
+  assert.deepEqual(gymWorkoutsLink(`/sk/gyms/${ids.gym.toUpperCase()}/workouts/`), { gym: ids.gym })
+  assert.deepEqual(gymWorkoutsLink(`/gyms/${ids.gym}/workouts/${ids.plan.toUpperCase()}`), { gym: ids.gym, workout: ids.plan })
+  // The page it leads to is not a poster link again, or the redirect would never end.
+  assert.equal(gymWorkoutsLink('/gyms/fixture-gym/workouts'), null)
+  assert.equal(gymWorkoutsLink(`/sk/gyms/fixture-gym--${ids.gym}/workouts/${ids.routine}`), null)
+  assert.equal(gymWorkoutsLink(`/gyms/${ids.gym}`), null)
+  assert.equal(gymWorkoutsLink(`/gyms/${ids.gym}/equipment`), null)
+  // Workout pages are not legacy profile or equipment links; those keep their own permanent redirect.
+  assert.equal(legacyGymRoute(`/gyms/${ids.gym}/workouts`, {}), null)
+  assert.equal(legacyGymRoute(`/gyms/fixture-gym/workouts/${ids.routine}`, {}), null)
 })
 
 test('the model-estimate note belongs to Fitness V.N.GYM in both languages', () => {
