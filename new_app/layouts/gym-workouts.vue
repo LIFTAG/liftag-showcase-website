@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import { en, sk } from '~/i18n/messages/discovery'
-import '~/assets/css/discovery.css'
-import '~/assets/css/gym-workouts.css'
 /**
  * A gym's own page. There is no site navigation here, so nothing competes with
  * the gym's name; each view brings the bar it needs.
@@ -13,6 +11,12 @@ useHead({ htmlAttrs: { class: 'gw-document' } })
   <a class="gw-skip" href="#discovery-content">{{ t('skip') }}</a>
   <div class="discovery-root gw-root"><slot /></div>
 </template>
+<!--
+  Style blocks, not script imports. A stylesheet imported from the script reaches the
+  browser with the layout's code, so until that loads the page would show unstyled.
+-->
+<style src="~/assets/css/discovery.css"></style>
+<style src="~/assets/css/gym-workouts.css"></style>
 <style scoped>
 .gw-skip {
   position: fixed;

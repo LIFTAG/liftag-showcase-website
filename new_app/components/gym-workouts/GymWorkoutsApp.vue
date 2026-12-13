@@ -47,18 +47,18 @@ const steps = computed(() => {
         </div>
       </li>
     </ol>
-    <button type="button" class="gw-btn gw-app__cta" @click="$emit('install')">
+    <GymWorkoutsInstallLink class="gw-btn gw-app__cta" :locale="locale" @install="$emit('install')">
       {{ t('getApp') }}
       <GymWorkoutsIcon name="arrow" :stroke="2.4" />
-    </button>
+    </GymWorkoutsInstallLink>
     <div class="gw-app__scan">
       <InstallQrCode size="112px" padding="10px" radius="18px" />
       <div>
         <p>{{ t('getQrHint') }}</p>
-        <button type="button" class="gw-app__more" @click="$emit('install')">
+        <GymWorkoutsInstallLink class="gw-app__more" :locale="locale" @install="$emit('install')">
           {{ t('getApp') }}
           <GymWorkoutsIcon name="arrow" :size="15" :stroke="2.4" />
-        </button>
+        </GymWorkoutsInstallLink>
       </div>
     </div>
   </section>

@@ -1,9 +1,24 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { discoveryIds as ids } from '../fixtures/discovery'
 
 // Uses the discovery fixture server: a gym with one plan and six workouts, three of them leg days.
 const workouts = `/sk/gyms/fixture-gym--${ids.gym}/workouts`
 const workout = `${workouts}/${ids.routine}`
+
+/**
+ * A workout page's sheets open only once its script has loaded. Pressing an
+ * exercise until its sheet opens proves the page is live, and is safe to repeat.
+ */
+async function hydrated(page: Page) {
+  const exercise = page.getByRole('button', { name: /Overridden pulldown/ })
+  const sheet = page.getByRole('dialog')
+  await expect(async () => {
+    if (!(await sheet.isVisible())) await exercise.click()
+    await expect(sheet).toBeVisible({ timeout: 1_000 })
+  }).toPass()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toHaveCount(0)
+}
 
 test('the poster link opens the gym’s workouts in the gym’s language', async ({ page }) => {
   await page.goto(`/gyms/${ids.gym}/workouts`)
@@ -23,8 +38,11 @@ test('a visitor filters the list, opens a workout and steps through its exercise
   const list = page.locator('.gw-home__list')
   await expect(list.getByRole('link')).toHaveCount(6)
   const legs = page.getByRole('button', { name: /Nohy a zadok/ })
-  await legs.click()
-  await expect(legs).toHaveAttribute('aria-pressed', 'true')
+  // A filter answers once the page's script has loaded, so press until it does.
+  await expect(async () => {
+    if ((await legs.getAttribute('aria-pressed')) !== 'true') await legs.click()
+    await expect(legs).toHaveAttribute('aria-pressed', 'true', { timeout: 1_000 })
+  }).toPass()
   await expect(list.getByRole('heading')).toHaveText(['Leg day', 'Quad focus', 'Heavy legs'])
   await page.getByRole('button', { name: /Všetky/ }).click()
   await list.getByRole('link', { name: /Superset preview/ }).click()
@@ -74,7 +92,10 @@ test('a plan shows its week and opens only the days its author made public', asy
 
 test('the app sheet leads to the store on a phone and to the phone on a desktop', async ({ page, isMobile }) => {
   await page.goto(workout)
-  const open = page.getByRole('button', { name: 'Trénovať v apke LIFTAG' })
+  // Until the page's script has loaded, the way into the app is a plain link to the handoff page.
+  const open = page.getByRole('link', { name: 'Trénovať v apke LIFTAG' })
+  await expect(open).toHaveAttribute('href', `/routines/${ids.routine}?lang=sk`)
+  await hydrated(page)
   await open.click()
   const sheet = page.getByRole('dialog')
   await expect(sheet.getByRole('heading', { level: 2 })).toContainText('Superset preview')
@@ -116,7 +137,8 @@ test('on a phone the install bar follows the page, and a returning visitor finds
   // Leaving for the store with a workout is remembered in this browser only.
   await page.route(/apps\.apple\.com|play\.google\.com/, (route) => route.fulfill({ status: 204 }))
   await page.goto(workout)
-  await page.getByRole('button', { name: 'Trénovať v apke LIFTAG' }).click()
+  await hydrated(page)
+  await page.getByRole('link', { name: 'Trénovať v apke LIFTAG' }).click()
   await page.getByRole('dialog').locator('.gw-ins__store').click()
   await page.goto(workouts)
   const banner = page.locator('.gw-resume')

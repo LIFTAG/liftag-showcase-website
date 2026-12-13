@@ -1,3 +1,26 @@
+<script lang="ts">
+/**
+ * The control last pressed anywhere on the page.
+ *
+ * A dialog returns focus to whatever had it, but Safari does not focus a button that is
+ * tapped or clicked. A sheet returns focus itself, to the control whose press opened it:
+ * a click is what every way of pressing a control has in common.
+ *
+ * The module keeps it, not each sheet. A sheet's own listener would start with its mount,
+ * and a press can land between the page's controls coming alive and that moment. This one
+ * is in place as soon as the page's code has loaded.
+ */
+let pressed: HTMLElement | null = null
+if (import.meta.client) {
+  document.addEventListener(
+    'click',
+    (event) => {
+      pressed = event.target instanceof Element ? event.target.closest<HTMLElement>('button, a[href]') : null
+    },
+    { capture: true },
+  )
+}
+</script>
 <script setup lang="ts">
 import type { DiscoveryLocale } from '~/types/discovery'
 import { discoveryCopy } from '~/utils/discoveryCopy'
@@ -20,14 +43,8 @@ const scroller = useTemplateRef<HTMLElement>('scroller')
 const rendered = shallowRef(false)
 let pageOverflow: string | null = null
 let exitTimer: ReturnType<typeof setTimeout> | undefined
-// A dialog returns focus to whatever had it, but Safari does not focus a button that is
-// tapped or clicked. The sheet returns it itself, to the control whose click opened it:
-// a click is what every way of pressing a control has in common.
-let clicked: HTMLElement | null = null
+/** The control that opened this sheet, to hand focus back to. */
 let opener: HTMLElement | null = null
-function onClick(event: Event) {
-  clicked = event.target instanceof Element ? event.target.closest<HTMLElement>('button, a[href]') : null
-}
 
 function releasePage() {
   if (pageOverflow === null) return
@@ -40,7 +57,7 @@ async function show() {
   await nextTick()
   const element = dialog.value
   if (!element || !open.value || element.open) return
-  opener = clicked
+  opener = pressed
   pageOverflow = document.body.style.overflow
   document.body.style.overflow = 'hidden'
   element.showModal()
@@ -60,11 +77,9 @@ watch(open, (value) => {
   else if (dialog.value?.open) dialog.value.close()
 })
 onMounted(() => {
-  document.addEventListener('click', onClick, { capture: true })
   if (open.value) void show()
 })
 onBeforeUnmount(() => {
-  document.removeEventListener('click', onClick, { capture: true })
   clearTimeout(exitTimer)
   if (dialog.value?.open) dialog.value.close()
   releasePage()

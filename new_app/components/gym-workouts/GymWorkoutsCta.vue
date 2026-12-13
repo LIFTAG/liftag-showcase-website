@@ -36,7 +36,9 @@ const reasons = ['pitchLog', 'pitchRest', 'pitchWeights'] as const
       </div>
     </div>
     <div class="gw-cta__bar">
-      <button type="button" class="gw-btn" @click="$emit('install')">{{ label }}</button>
+      <GymWorkoutsInstallLink class="gw-btn" :locale="locale" :target="target" @install="$emit('install')">
+        {{ label }}
+      </GymWorkoutsInstallLink>
       <small>{{ t('ctaHint') }}</small>
     </div>
   </aside>
