@@ -387,7 +387,7 @@ export function normalizeWorkoutsGym(value: unknown): WorkoutsGym {
     hours: gym.hours,
     temporarilyClosed: gym.temporarilyClosed,
     supported: gym.supported,
-    ...gymBranding(gym.media),
+    ...gymBranding(gym.media, { logo: safeDiscoveryUrl(r.logoUrl), cover: safeDiscoveryUrl(r.coverUrl) }),
   }
 }
 const DAY_MS = 86_400_000

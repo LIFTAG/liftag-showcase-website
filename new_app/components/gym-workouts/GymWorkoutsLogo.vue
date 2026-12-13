@@ -34,9 +34,10 @@ watch(() => props.gym.logo, () => { failed.value = false })
   font: 700 calc(var(--gw-logo) * 0.36) / 1 var(--gw-head);
   letter-spacing: -0.02em;
 }
+/* Contained, not cropped: a gym's logo is as often a wide wordmark as a square mark. */
 .gw-logo img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 </style>

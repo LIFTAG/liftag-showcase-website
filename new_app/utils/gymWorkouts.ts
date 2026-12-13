@@ -167,15 +167,26 @@ export function planSpan(plan: Pick<PlanCard, 'rhythm'>): number | null {
 }
 
 /**
- * The API stores neither a logo nor a page cover yet, so both are read from the
- * gallery. Owners who want their logo on gym cards upload it first, as a
- * graphic rather than a photograph. A leading graphic is taken as the logo and
- * the first photograph as the cover.
+ * The logo and cover of a gym's workouts page: what its staff chose in the
+ * dashboard, and for a gym that has chosen nothing, what its gallery offers.
+ *
+ * Before gyms had these two fields, some put their logo first in the gallery,
+ * as a graphic rather than a photograph. That graphic still stands in for a
+ * missing logo, and is never taken as the cover while a photograph exists.
+ *
+ * The dashboard previews the page with the same rules (`gymBranding.ts` there).
+ * Change the two together.
  */
-export function gymBranding(media: DiscoveryMedia[]): { logo: string | null; cover: string | null } {
+export function gymBranding(
+  media: DiscoveryMedia[],
+  chosen: { logo?: string | null; cover?: string | null } = {},
+): { logo: string | null; cover: string | null } {
   const images = media.filter((item) => item.type === 'image').map((item) => item.url)
-  const logo = images[0] && isGraphic(images[0]) ? images[0] : null
-  return { logo, cover: images.find((url) => !isGraphic(url)) ?? images.find((url) => url !== logo) ?? null }
+  const logo = chosen.logo ?? (images[0] && isGraphic(images[0]) ? images[0] : null)
+  return {
+    logo,
+    cover: chosen.cover ?? images.find((url) => !isGraphic(url)) ?? images.find((url) => url !== logo) ?? null,
+  }
 }
 function isGraphic(url: string): boolean {
   try {

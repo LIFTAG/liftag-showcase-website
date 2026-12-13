@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { PublicRoutine, RoutineExercise, SetPrescription } from '../types/discovery.ts'
-import { normalizeFeaturedWorkouts, normalizePlanDetail, routineNormalizer } from '../utils/discoveryData.ts'
+import {
+  normalizeFeaturedWorkouts,
+  normalizePlanDetail,
+  normalizeWorkoutsGym,
+  routineNormalizer,
+} from '../utils/discoveryData.ts'
 import { gymHoursToday } from '../utils/gymHours.ts'
 import {
   appTargetPath,
@@ -18,7 +23,13 @@ import {
   workoutMuscles,
 } from '../utils/gymWorkouts.ts'
 import { doseText, planRhythmText, weekdayInitials, workoutDuration } from '../utils/gymWorkoutsCopy.ts'
-import { catalogFixtureIds, discoveryIds, fixtureFeaturedWorkouts, fixturePlan } from './fixtures/discovery.ts'
+import {
+  catalogFixtureIds,
+  discoveryIds,
+  fixtureFeaturedWorkouts,
+  fixtureGym,
+  fixturePlan,
+} from './fixtures/discovery.ts'
 
 const sets = (count: number, set: SetPrescription = { reps: '10' }) => Array.from({ length: count }, () => set)
 function exercise(muscle: string | null, count = 3, extra: Partial<RoutineExercise> = {}): RoutineExercise {
@@ -154,7 +165,17 @@ test('an exercise is summarised as sets of an amount, without the author’s wei
   assert.ok(!JSON.stringify(doseText(dose([{ reps: '5', weightKg: 140 }]), 'en')).includes('140'))
 })
 
-test('the gym’s logo and cover are read from its gallery', () => {
+test('the logo and cover a gym chose reach its workouts page', () => {
+  const chosen = { logoUrl: 'https://cdn.example/logo.webp', coverUrl: 'https://cdn.example/cover.jpg' }
+  const gym = normalizeWorkoutsGym({ ...fixtureGym(), ...chosen })
+  assert.equal(gym.logo, chosen.logoUrl)
+  assert.equal(gym.cover, chosen.coverUrl)
+  // Anything that is not a web address is dropped, and the gallery answers instead.
+  const unsafe = normalizeWorkoutsGym({ ...fixtureGym(), logoUrl: 'javascript:alert(1)', coverUrl: '' })
+  assert.deepEqual([unsafe.logo, unsafe.cover], [normalizeWorkoutsGym(fixtureGym()).logo, normalizeWorkoutsGym(fixtureGym()).cover])
+})
+
+test('a gym without a chosen logo and cover gets them from its gallery', () => {
   const image = (url: string) => ({ type: 'image' as const, url, posterUrl: null })
   const video = { type: 'video' as const, url: 'https://cdn.example/tour.mp4', posterUrl: null }
   assert.deepEqual(gymBranding([image('https://cdn.example/logo.PNG?v=2'), video, image('https://cdn.example/floor.jpg')]), {
@@ -173,6 +194,13 @@ test('the gym’s logo and cover are read from its gallery', () => {
   })
   assert.deepEqual(gymBranding([image('https://cdn.example/a.png')]), { logo: 'https://cdn.example/a.png', cover: null })
   assert.deepEqual(gymBranding([video]), { logo: null, cover: null })
+  // What the gym chose wins. Its leading graphic is then free to be the cover.
+  const chosen = { logo: 'https://cdn.example/logo.webp', cover: 'https://cdn.example/cover.jpg' }
+  assert.deepEqual(gymBranding([image('https://cdn.example/a.png'), image('https://cdn.example/floor.jpg')], chosen), chosen)
+  assert.deepEqual(gymBranding([image('https://cdn.example/a.png')], { logo: chosen.logo, cover: null }), {
+    logo: chosen.logo,
+    cover: 'https://cdn.example/a.png',
+  })
   assert.equal(nameInitials('365 Fit&Co Eurovea'), '3F')
   assert.equal(nameInitials('železo & oceľ'), 'ŽO')
   assert.equal(nameInitials('Powerhouse'), 'P')
