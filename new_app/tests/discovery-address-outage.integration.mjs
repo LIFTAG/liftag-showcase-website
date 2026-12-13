@@ -28,4 +28,9 @@ for (const [legacy, canonical] of [
   if (canonical.startsWith(reservedGym)) assert.match(html, /name="robots" content="noindex,follow"/)
 }
 assert.equal((await read(`/sk/machines/${reservedGymFixture.machine}?gym=${ids.gym}`)).status, 404)
+// The poster in a gym keeps leading to that gym's workouts.
+const poster = await read(`/gyms/${ids.gym}/workouts`)
+assert.equal(poster.status, 302)
+assert.equal(poster.headers.get('location'), `${recentGym}/workouts`)
+assert.equal((await read(`${recentGym}/workouts`)).status, 200)
 console.log('Public and unlisted gym routes remain available during a directory outage.')

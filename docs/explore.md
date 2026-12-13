@@ -14,6 +14,8 @@ The public discovery experience lives in `new_app`, alongside the existing catal
 | `/gyms/:id/machines/:machineId` | Permanent redirect to the shared machine route |
 | `/explore/trainers/:id` | Public trainer, contacts, gyms, workouts, and plan previews |
 | `/explore/routines/:id` | Public workout, supersets, and per-set prescriptions |
+| `/gyms/:slug/workouts` | A gym's own page of the workouts and plans it recommends: where its poster's QR code lands |
+| `/gyms/:slug/workouts/:workoutId` | One of those workouts or plans, or a public day of one of those plans |
 
 Existing `/machines/:slug`, `/exercises/:slug`, `/sk/exercises/:slug`, `/routines/:id`, `/plans/:id`, and `/get` keep their existing responsibilities. The catalog machine page and gym machine page share `CatalogMachinePresentation.vue`. Gym-machine IDs, QR IDs, and catalog-template IDs are separate fields. Exercise links use a real template ID when available and retain the resolved gym-exercise ID separately. Template-free exercises also open full pages, with explicit gym/machine context; no catalog or QR identity is invented. Both machine and exercise detail routes render per request to prevent ISR payloads from dropping gym/language query context; the underlying catalog data and index remain cached.
 
@@ -43,6 +45,23 @@ Before launch, also verify advanced photo markers, keyboard marker selection, vi
 The existing `GET /v1/gyms/:id?equipment=summary` response currently lists `equipment.manufacturers` alphabetically without per-brand machine counts. The desired additive contract is `{ id, name, equipmentCount }`, where `equipmentCount` sums physical machine quantities for that brand in that gym, including assigned custom/stickerless equipment. Sort descending by that count, then alphabetically by name and finally ID for stable ties. Avoid inflated counts from exercise/media joins; unbranded machines still belong in the overall equipment total.
 
 For example, Matrix with 100 units should precede Booty Builder with 3. No new endpoint is needed. Both gym-page chips and equipment-directory filters preserve the API order, so the corrected order will flow through automatically. This backend change and displaying per-brand counts are **not implemented** here; displaying the new field later also requires retaining it in the website's types/normalization and rendering it.
+
+## Gym workouts page
+
+A gym's staff pick up to 50 public workouts and plans in the dashboard. The app shows them as "Recommended by" the gym; this page shows them to someone who does not have the app yet, typically after scanning a code at reception. The gym is the host: its photo, logo and name lead, there is no site navigation, and every route into the app is explicit.
+
+**Do not launch until [API PR #560](https://github.com/LIFTAG/liftag-api/pull/560) is deployed to production.** It is on `develop`; on December 13, 2026 production answered `GET /v1/gyms/:id/featured-workouts` with 404, which the page shows as not found.
+
+- **Data.** `GET /api/explore/gyms/:id/workouts` returns the gym and its cards in staff order. `GET /api/explore/gyms/:id/workouts/:workoutId` returns one workout or plan, and only in the context of a gym that features it: a pick of its own, or a public day of one of its plans. Anything else is a 404, so the page cannot be used to read arbitrary workouts under a gym's name. Both live in `server/utils/gymWorkouts.ts`.
+- **Cache.** The API budgets the featured feed at 3,000 cards a minute per caller and charges 50 for a full selection, and every visitor reaches it as this one server. `readFeaturedWorkouts` therefore keeps one copy per API source, gym and language for 60 seconds and serves a stale copy while it refreshes. A gym's change in the dashboard shows within a minute. The cache is per server instance; if traffic ever outgrows that, ask the API for a caller identity with its own budget rather than raising the lifetime.
+- **Poster link.** Print `https://liftag.fit/gyms/{gym ID}/workouts` on the poster (optionally with `/{workout ID}`). It names the gym by ID, so a rename never breaks a printed code, and it carries no language: the server answers each scan with a temporary redirect to the page in the visitor's saved language, or else the gym's own. A gym profile's ID link keeps its older behaviour, a permanent redirect that defaults to English.
+- **Logo and cover.** The API has neither field yet. `gymBranding` reads them from the gallery: a leading PNG or SVG is the logo and the first photograph is the cover. A gym without them gets its initials and a plain hero. Replace the heuristic when the API gains dedicated fields.
+- **Into the app.** The app does not claim `/gyms/...` links, so scanning the poster with the app installed still opens this page. The page hands a workout over through the existing `/routines/:id` and `/plans/:id` routes. A new user is told to come back after installing; the workout they left for the store with is kept in that browser's `localStorage` for 24 hours (`useGymWorkoutsResume`) and offered in one tap when they return. Nothing is stored before that tap on the store button, and nothing is sent anywhere. Workout pages also set `apple-itunes-app` with the workout as its argument, so Safari's banner opens it for someone who has the app.
+- **What is shown.** Cards use exercise photos, never a member's uploaded cover. Prescriptions are reduced to sets and reps or time; the author's weights are left out. A plan lists every day by name but links only the public ones. Body-part filters appear from six workouts up and are derived from each exercise's primary muscle, weighted by sets (`routineFocus`).
+- **Search.** A gym's list is indexable once it has picks; workout pages are `noindex`, because several gyms can recommend the same workout. The gym profile links to the list from the browser, for partner gyms only, so the profile never waits on or fails with this second read.
+- **Measurement.** `gym_workouts_install_open`, `gym_workouts_store_click` and `gym_workouts_app_open` carry `gym_id`. Scans are not counted yet: that needs a QR record in the API, as machine tags have.
+
+Fixture coverage: `fixtureFeaturedWorkouts` and `fixturePlan`, the last block of `tests/discovery.integration.mjs`, `tests/gymWorkouts.test.ts`, `tests/browser/gymWorkouts.spec.ts`, and the poster link in `tests/discovery-address-outage.integration.mjs`. The fixture's second gym has an empty selection.
 
 ## Implementation boundaries
 

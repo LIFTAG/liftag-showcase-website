@@ -180,3 +180,94 @@ assert.ok(sitemap.includes(`<loc>https://liftag.fit${lastMachine}</loc>`), 'site
 assert.equal((await read(lastMachine, { redirect: 'manual' })).response.status, 200)
 assert.ok(!sitemap.includes(`/gyms/${ids.gym}`) && !sitemap.includes('?gym=') && !sitemap.includes(ids.unlistedGym))
 console.log('Public discovery migration passed: one-hop 301s, SSR links, canonical and language links, sitemap, filters, and machine ownership.')
+
+// A gym's workouts page: the selection, each workout, the poster link and the server-rendered pages.
+const workouts = await json(`/gyms/${ids.gym}/workouts`)
+assert.equal(workouts.locale, 'sk')
+assert.equal(workouts.gym.shortName, 'Testovacie fitko')
+assert.ok(workouts.gym.logo?.endsWith('/logo-apple-touch.png'), 'a leading graphic in the gallery is the logo')
+assert.deepEqual(
+  workouts.workouts.map((workout) => workout.kind),
+  ['routine', 'plan', 'routine', 'routine', 'routine', 'routine', 'routine'],
+  'staff order, without the unreadable row',
+)
+// The muscle of a list row comes from the catalog's categories, which this fixture maps to chest.
+assert.deepEqual(workouts.workouts.slice(2).map((workout) => workout.focus), ['lower', 'upper', 'lower', 'upper', 'lower'])
+assert.ok(!JSON.stringify(workouts).includes('weightKg'), 'cards carry no prescriptions')
+assert.ok(!/member@example\.com|auth-user-7/.test(JSON.stringify(workouts)), 'an author’s account details never leave the server')
+assert.equal((await json(`/gyms/${ids.gym}/workouts?lang=en`)).gym.name, 'Fixture Gym')
+assert.deepEqual((await json(`/gyms/${ids.otherGym}/workouts`)).workouts, [])
+
+const memberWorkout = await json(`/gyms/${ids.gym}/workouts/${workouts.workouts[2].id}`)
+assert.equal(memberWorkout.summary.author.name, 'Fixture Member')
+assert.ok(!/member@example\.com|auth-user-7/.test(JSON.stringify(memberWorkout)))
+const pick = await json(`/gyms/${ids.gym}/workouts/${ids.routine}`)
+assert.deepEqual([pick.kind, pick.routine.exercises.length, pick.plan], ['routine', 3, null])
+assert.equal(pick.summary.setCount, 5)
+const plan = await json(`/gyms/${ids.gym}/workouts/${ids.plan.toUpperCase()}`)
+assert.deepEqual([plan.kind, plan.plan.rhythm.kind], ['plan', 'weekly'])
+assert.deepEqual(plan.plan.days.map((day) => [day.slot, day.viewable]), [[0, true], [2, false]])
+// A public day of a featured plan opens under the gym with its plan; nothing else does.
+const planDay = await json(`/gyms/${ids.gym}/workouts/${ids.planRoutine}`)
+assert.deepEqual([planDay.routine.name, planDay.plan], ['Plan day pull', { id: ids.plan, name: 'Three-day base' }])
+for (const [path, status] of [
+  [`/gyms/${ids.gym}/workouts/${ids.private}`, 404],
+  [`/gyms/${ids.gym}/workouts/${ids.trainer}`, 404],
+  [`/gyms/${ids.otherGym}/workouts/${ids.routine}`, 404],
+  [`/gyms/${ids.gym}/workouts/not-an-id`, 404],
+  [`/gyms/${ids.private}/workouts`, 404],
+]) {
+  assert.equal((await read(`/api/explore${path}`)).response.status, status, path)
+}
+
+const workoutsPath = `${gymPath}/workouts`
+async function assertPoster(from, to, headers) {
+  const { response } = await read(from, { redirect: 'manual', headers })
+  assert.equal(response.status, 302, `${from}: a poster link answers each visitor separately`)
+  assert.match(response.headers.get('cache-control'), /no-store/)
+  const target = new URL(response.headers.get('location'), origin)
+  assert.equal(`${target.pathname}${target.search}`, to, from)
+  assert.equal((await read(to, { redirect: 'manual', headers })).response.status, 200, to)
+}
+// Nobody has chosen a language: the gym's own decides. A saved or explicit choice wins.
+await assertPoster(`/gyms/${ids.gym}/workouts`, `/sk${workoutsPath}`)
+await assertPoster(`/gyms/${ids.gym}/workouts`, workoutsPath, { cookie: 'liftag-language=en' })
+await assertPoster(`/gyms/${ids.gym}/workouts?lang=en&utm_source=poster`, `${workoutsPath}?utm_source=poster`)
+await assertPoster(`/gyms/${ids.gym}/workouts/${ids.plan}`, `/sk${workoutsPath}/${ids.plan}`)
+assert.equal((await read(`/gyms/${ids.private}/workouts`, { redirect: 'manual' })).response.status, 404)
+
+for (const prefix of ['', '/sk']) {
+  const { response, body } = await read(`${prefix}${workoutsPath}`, { redirect: 'manual' })
+  assert.equal(response.status, 200, `${prefix}${workoutsPath}`)
+  assert.match(response.headers.get('cache-control'), /no-store/)
+  assert.match(body, new RegExp(`<html[^>]*lang="${prefix ? 'sk' : 'en'}"`))
+  assert.ok(body.includes(`rel="canonical" href="https://liftag.fit${prefix}${workoutsPath}"`))
+  assert.ok(body.includes(`hreflang="sk" href="https://liftag.fit/sk${workoutsPath}"`))
+  assert.match(body, /name="robots" content="index,follow/)
+  assert.ok(body.includes('"@type":"ItemList"'), 'the selection is described to search engines')
+  for (const name of ['Superset preview', 'Three-day base', 'Heavy legs']) assert.ok(body.includes(name), name)
+  assert.ok(body.includes(`href="${prefix}${workoutsPath}/${ids.plan}"`), 'cards link to the gym’s own workout pages')
+  assert.ok(!body.includes('class="site-nav"'), 'the gym’s page carries no site navigation')
+}
+const workoutPage = await read(`/sk${workoutsPath}/${ids.routine}`)
+assert.equal(workoutPage.response.status, 200)
+for (const text of ['Superset preview', 'Custom row', 'Timed finisher', 'Odporúča Testovacie fitko']) {
+  assert.ok(workoutPage.body.includes(text), `workout page: ${text}`)
+}
+assert.match(workoutPage.body, /name="robots" content="noindex,follow"/)
+assert.ok(workoutPage.body.includes(`app-argument=https://liftag.fit/routines/${ids.routine}`), 'Safari’s banner opens this workout in the app')
+assert.ok(!/\b(50|60)\s*kg/.test(workoutPage.body), 'the author’s weights stay out of the page')
+const planPage = await read(`${workoutsPath}/${ids.plan}`)
+assert.ok(planPage.body.includes('Members only legs') && planPage.body.includes('In the app'))
+assert.ok(planPage.body.includes(`href="${workoutsPath}/${ids.planRoutine}"`))
+assert.ok(!planPage.body.includes(`${workoutsPath}/${ids.private}`), 'a private day is named but not linked')
+assert.ok(!planPage.body.includes('Withdrawn day'))
+const emptyPage = await read(`/gyms/second-gym--${ids.otherGym}/workouts`)
+assert.equal(emptyPage.response.status, 200)
+assert.match(emptyPage.body, /name="robots" content="noindex,follow"/)
+assert.ok(emptyPage.body.includes('No workouts here yet'))
+assert.equal((await read(`${workoutsPath}/${ids.private}`)).response.status, 404)
+assert.equal((await read(`${workoutsPath}/not-an-id`)).response.status, 404)
+await assertRedirect(`/gyms/old-name--${ids.gym}/workouts`, workoutsPath)
+await assertRedirect(`/sk/gyms/old-name--${ids.gym}/workouts/${ids.plan.toUpperCase()}`, `/sk${workoutsPath}/${ids.plan}`)
+console.log('Gym workouts passed: selection, workout and plan pages, plan days, poster link language, SSR metadata and status codes.')

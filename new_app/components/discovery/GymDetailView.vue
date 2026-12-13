@@ -141,6 +141,8 @@ useDiscoverySeo({
           </button>
           <DiscoveryAppGate v-if="gate" kind="generate" :locale="locale" @close="gate = false" />
         </template>
+        <!-- Only a partner gym can pick workouts, so no other profile asks for them. -->
+        <GymWorkoutsEntry v-if="gym.supported" :gym-id="gym.id" :slug="slug" :locale="locale" />
       </aside>
       <div class="d-gym-content">
         <p v-if="gym.description" class="d-copy d-muted">{{ gym.description }}</p>
