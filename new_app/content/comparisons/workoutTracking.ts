@@ -64,7 +64,7 @@ export const en = {
     {
       question: 'Why should I trust this comparison if LIFTAG wrote it?',
       answer:
-        'The page is written by the team behind LIFTAG, which is a conflict of interest by definition. Where LIFTAG genuinely loses to a competitor, we say so on the same page. The intent is a comparison you would actually share with a training partner, not marketing copy.',
+        'The page is written by the team behind LIFTAG, which is a conflict of interest by definition. We train ourselves, and one of our co-founders is a certified trainer, so we judge each app by how it holds up mid-workout, not by its feature list. Where LIFTAG genuinely loses to a competitor, we say so on the same page. The intent is a comparison you would actually share with a training partner, not marketing copy.',
     },
   ],
   rightList: [
@@ -186,7 +186,7 @@ export const sk = {
     {
       question: 'Prečo veriť porovnaniu, ktoré napísal LIFTAG?',
       answer:
-        'Stránku píše tím LIFTAG, takže ide o konflikt záujmov. Keď LIFTAG zaostáva za konkurenciou, uvádzame to na rovnakej stránke. Cieľom je porovnanie, ktoré môžeš zdieľať s tréningovým partnerom, nie marketingový text.',
+        'Stránku píše tím LIFTAG, takže ide o konflikt záujmov. Sami trénujeme a jeden z našich spoluzakladateľov je certifikovaný tréner, preto aplikácie posudzujeme podľa toho, ako obstoja počas tréningu, nie podľa zoznamu funkcií. Keď LIFTAG zaostáva za konkurenciou, uvádzame to na rovnakej stránke. Cieľom je porovnanie, ktoré môžeš zdieľať s tréningovým partnerom, nie marketingový text.',
     },
   ],
   rightList: [

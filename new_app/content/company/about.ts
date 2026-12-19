@@ -69,7 +69,7 @@ export const en: AboutContent = {
     {
       question: 'Who makes LIFTAG?',
       answer:
-        'LIFTAG is an independent fitness product based in Bratislava, Slovakia. The same team ships the iOS app, the Android app, the gym dashboard, and this website.',
+        'LIFTAG is an independent fitness product based in Bratislava, Slovakia, built by people who train. One of the co-founders is a certified trainer. The same team ships the iOS app, the Android app, the gym dashboard, and this website.',
     },
     {
       question: 'Is LIFTAG a workout tracker or a gym hardware company?',
@@ -144,7 +144,7 @@ export const sk: AboutContent = {
     {
       question: 'Kto tvorí LIFTAG?',
       answer:
-        'LIFTAG je nezávislý fitness produkt z Bratislavy na Slovensku. Jeden tím vyvíja iOS aplikáciu, Android aplikáciu, nástroj pre posilňovne aj tento web.',
+        'LIFTAG je nezávislý fitness produkt z Bratislavy na Slovensku. Tvoria ho ľudia, ktorí sami trénujú, a jeden zo spoluzakladateľov je certifikovaný tréner. Jeden tím vyvíja iOS aplikáciu, Android aplikáciu, nástroj pre posilňovne aj tento web.',
     },
     {
       question: 'Je LIFTAG tréningový denník alebo firma s hardvérom pre posilňovne?',
