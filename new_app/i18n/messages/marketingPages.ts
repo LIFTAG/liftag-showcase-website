@@ -83,6 +83,11 @@ export const en = {
         answer:
           'Yes. Clients share their LIFTAG workout data in-app, keeping routines and logged sets in one place.',
       },
+      {
+        question: 'Is there a trainer on the LIFTAG team?',
+        answer:
+          'Yes. One of the LIFTAG co-founders is a certified trainer, so the coaching tools are shaped by someone who knows the job from the inside, not just from a feature list.',
+      },
     ],
   },
   gyms: {
@@ -210,6 +215,11 @@ export const sk = {
         question: 'Môžu so mnou klienti zdieľať svoje tréningové dáta?',
         answer:
           'Áno. Klienti zdieľajú dáta z LIFTAG priamo v aplikácii, takže tréningové zostavy a série zostávajú na jednom mieste.',
+      },
+      {
+        question: 'Je v tíme LIFTAG aj tréner?',
+        answer:
+          'Áno. Jeden zo spoluzakladateľov LIFTAG je certifikovaný tréner, takže nástroje pre trénerov tvorí niekto, kto túto prácu pozná zvnútra, nie iba zo zoznamu funkcií.',
       },
     ],
   },
