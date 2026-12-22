@@ -1,6 +1,6 @@
 # Liftag showcase website
 
-The Nuxt site lives in `new_app/`; the root `package.json` only forwards to it. The root `package-lock.json` is left over from the old Next.js app.
+The Nuxt site lives in `new_app/`, and most root `package.json` scripts forward to it; `reel` and `reel:render` run the separate Remotion video project in `remotion/`. The root `package-lock.json` is left over from the old Next.js app.
 
 ## Checks and deploys
 

@@ -15,7 +15,7 @@ Run commands from `new_app/` with Node 22 or newer.
 
 ## Browser and integration tests
 
-`tests/browser/*.spec.ts` and the `tests/*.integration.mjs` scripts run against a local production build on port 3002, which reads from a fixture API on port 4015. The full recipe and the fixture routes are in `docs/explore.md`. In short, with each server in its own terminal:
+`tests/browser/*.spec.ts` and the `tests/*.integration.mjs` scripts run against a local production build on port 3002, which reads from a fixture API on port 4015. The full recipe and the fixture routes are in `docs/explore.md` at the repo root (`../docs/explore.md` from `new_app/`). In short, with each server in its own terminal:
 
 1. Stop `pnpm dev`, then build: `VERCEL_ENV=preview NITRO_PRESET=node-server pnpm build`. Delete `.output` first if the last build used another preset.
 2. Fixture API: `node --experimental-strip-types tests/fixtures/discovery-server.mjs`
