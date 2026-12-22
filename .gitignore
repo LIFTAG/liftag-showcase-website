@@ -41,10 +41,19 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# Agent files are personal unless listed as shared below. A personal CLAUDE.md
+# here must import @AGENTS.md, or Claude Code stops loading AGENTS.md.
 CLAUDE.md
-AGENTS.md
 .impeccable.md
-.claude/
+.claude/*
+!.claude/settings.json
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/verify/
+
+# Screenshots and browser snapshots from agent sessions
+/*.png
+/.playwright-mcp/
 
 # Local graphify knowledge graph outputs
 graphify-out/
