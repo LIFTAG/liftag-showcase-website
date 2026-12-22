@@ -76,6 +76,7 @@ export const en = {
         rollout: 'Gym NFC Rollout',
         privacy: 'Privacy Policy',
         terms: 'Terms & Conditions',
+        credits: '3D Model Credits',
       },
       social: {
         instagram: 'LIFTAG on Instagram',
@@ -188,6 +189,7 @@ export const sk = {
         rollout: 'Nasadenie NFC vo fitku',
         privacy: 'Zásady ochrany súkromia',
         terms: 'Obchodné podmienky',
+        credits: 'Autori 3D modelov',
       },
       social: {
         instagram: 'LIFTAG na Instagrame',

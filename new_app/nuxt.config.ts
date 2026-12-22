@@ -197,6 +197,7 @@ export default defineNuxtConfig({
     '/guides/**': { redirect: { to: '/journal/**', statusCode: 308 } },
     '/about': { prerender: true },
     '/press': { prerender: true },
+    '/credits': { prerender: true },
     '/contact/**': { prerender: true },
     '/privacy-policy': { prerender: true },
     '/terms-and-conditions': { prerender: true },
