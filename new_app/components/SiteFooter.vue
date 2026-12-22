@@ -23,7 +23,7 @@ const guideLinks: FooterLink[] = [
 ]
 
 const legalLinks: FooterLink[] = [
-  { key: 'privacy', href: '/privacy-policy' }, { key: 'terms', href: '/terms-and-conditions' },
+  { key: 'privacy', href: '/privacy-policy' }, { key: 'terms', href: '/terms-and-conditions' }, { key: 'credits', href: '/credits' },
 ]
 
 const socialLinks = [
