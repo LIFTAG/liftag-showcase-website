@@ -248,10 +248,13 @@ test('localized marketing and comparison pages fit desktop and mobile', async ({
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), path).toBe(true)
     expect(await page.locator('body').innerText()).not.toMatch(/\[object Object\]|"type":\s*0/)
     if (path === '/' || path === '/sk') {
-      const hero = page.getByRole('region', { name: language === 'sk' ? /Prekonaj sám seba/i : /Beat your last set/i })
+      const hero = page.getByRole('region', { name: language === 'sk' ? 'Spoznaj LIFTAG' : 'Explore LIFTAG' })
+      await expect(hero.getByRole('heading', { level: 1 })).toHaveAccessibleName(
+        language === 'sk' ? 'Pre nás, čo cvičíme.' : 'For lifters. By lifters.',
+      )
       await expect(hero.getByRole('link')).toHaveAttribute('href', '/get?lang=' + language)
       await expect(hero.locator('.training-accent')).toHaveCSS('color', 'rgb(204, 255, 0)')
-      await expect(hero.getByRole('button', { name: language === 'sk' ? 'Zapísať sériu' : 'Log set' })).toBeVisible()
+      await expect(hero.getByRole('button', { name: language === 'sk' ? 'Skús si sériu' : 'Try a set' })).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
       const bounds = await hero.locator('h1 span').evaluateAll(lines =>
         lines.map(line => {

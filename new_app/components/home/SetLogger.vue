@@ -3,25 +3,11 @@ import { en, sk } from '~/i18n/messages/trainingHero'
 
 const weight = defineModel<number>('weight', { required: true })
 const reps = defineModel<number>('reps', { required: true })
-const props = defineProps<{ logged: boolean, machine: boolean, scanning: boolean }>()
-defineEmits<{ toggle: [] }>()
-
+defineEmits<{ log: [] }>()
 const { t, n } = useI18n({ useScope: 'local', messages: { en, sk } })
-
-// One sample session per point. Compare volume so an extra rep counts too.
-const previousWeight = computed(() => props.machine ? 47.5 : 77.5)
-const previousVolume = computed(() => previousWeight.value * 8)
 const volume = computed(() => weight.value * reps.value)
-const change = computed(() => volume.value - previousVolume.value)
-const comparison = computed(() => change.value === 0
-  ? t('training.matched')
-  : t('training.comparison', { change: n(change.value, { signDisplay: 'always' }) }))
-
 const points = computed(() => {
-  const values = props.machine
-    ? [280, 300, 290, 330, 355, 360, 355, previousVolume.value]
-    : [480, 520, 510, 555, 560, 600, 590, previousVolume.value]
-  if (props.logged) values.push(volume.value)
+  const values = [280, 300, 290, 330, 355, 360, 355, 380, volume.value]
   const min = Math.min(...values)
   const range = Math.max(...values) - min
   return values.map((v, i) => [5 + i * 30, 50 - 44 * (v - min) / range])
@@ -31,7 +17,7 @@ const latest = computed(() => points.value.at(-1)!)
 </script>
 
 <template>
-  <div class="handset">
+  <div class="handset" role="group" :aria-label="t('training.demo')">
     <div class="screen">
       <div class="status" aria-hidden="true">
         <b>9:41</b>
@@ -48,42 +34,28 @@ const latest = computed(() => points.value.at(-1)!)
         LIFTAG
       </div>
       <div class="exercise">
-        <img :src="machine ? '/assets/img/lat-pulldown.webp' : '/assets/img/bench-press.webp'" alt="" width="600" height="335">
-        <strong>{{ t(machine ? 'training.pulldown' : 'training.bench') }}</strong>
+        <img src="/assets/img/lat-pulldown.webp" alt="" width="600" height="335">
+        <strong>{{ t('training.liftName') }}</strong>
       </div>
       <div class="last">
         <span>{{ t('training.last') }}</span>
-        <b>{{ n(previousWeight) }} kg × 8</b>
+        <b>{{ n(47.5) }} kg × 8</b>
       </div>
 
-      <div v-if="!logged" class="adjust">
+      <div class="adjust">
         <HomeSetValue v-model="weight" field="weight" :step="2.5" :min="20" :max="300" />
         <HomeSetValue v-model="reps" field="reps" :step="1" :min="1" :max="30" />
       </div>
-      <div v-else class="summary">
-        <span class="complete">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M7 12l3 3 7-7" />
-          </svg>
-          {{ t('training.logged') }}
-        </span>
-        <strong>{{ n(weight) }} kg × {{ reps }}</strong>
-        <span>{{ comparison }}</span>
-      </div>
 
-      <button type="button" class="log" @click="$emit('toggle')">
-        <svg v-if="logged" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-          <path d="M4 10a8 8 0 1 1 1 7M4 3v7h7" />
-        </svg>
-        <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+      <button type="button" class="log" @click="$emit('log')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
           <path d="m3 12 6 6L21 6" />
         </svg>
-        {{ t(logged ? 'training.reset' : 'training.log') }}
+        {{ t('training.logSet') }}
       </button>
 
-      <div class="volume" :key="String(logged)">
-        <div>{{ t('training.volume') }} <b>{{ n(logged ? volume : previousVolume) }} kg</b></div>
+      <div class="volume">
+        <div>{{ t('training.volume') }} <b>{{ n(volume) }} kg</b></div>
         <svg viewBox="0 0 250 60" fill="none" aria-hidden="true">
           <defs>
             <linearGradient id="training-volume" x2="0" y2="1">
@@ -97,54 +69,24 @@ const latest = computed(() => points.value.at(-1)!)
           <circle :cx="latest[0]" :cy="latest[1]" r="4.4" fill="currentColor" />
         </svg>
       </div>
-      <div v-if="scanning" class="viewfinder" aria-hidden="true">
-        <img src="/assets/screens/qr-scan-560.webp" alt="">
-        <span>{{ t('training.scanning') }}</span>
-      </div>
       <span class="home-line" aria-hidden="true" />
-      <span class="sr-only" role="status">{{ logged ? t('training.logged') + '. ' + comparison : '' }}</span>
     </div>
   </div>
 </template>
 
 <style scoped>
 .handset {
-  position: relative;
-  container-type: inline-size;
-  aspect-ratio: .487;
-  border-radius: 17% / 8.3%;
-  padding: 2.8%;
-  background: linear-gradient(132deg, #a5a8aa, #3a3b3e 15%, #151618 32%, #434445 56%, #f6f7ee 74%, #2c302f 86%);
-  box-shadow: inset 1px 1px 1px #e1e3dc, inset -1px -1px 2px #848383, 0 32px 55px #010501ab, -13px 10px 24px #02030393;
-}
-.handset::before, .handset::after {
-  content: '';
   position: absolute;
-  z-index: -1;
-}
-.handset::before {
-  inset: .1% .4% -.25% -3.1%;
-  border-radius: inherit;
-  background: linear-gradient(#484a4a, #e1e4dc 3%, #686b6b 6%, #383c3e 11%, #808686 32%, #272a2a 81%, #111415 91%, #818683 97%, #1c1e1e);
-  box-shadow: inset 1px 0 2px #e9eee2;
-}
-.handset::after {
-  left: -3.6%;
-  top: 23%;
-  width: 1.5%;
-  height: 7%;
-  border-radius: 40%;
-  background: linear-gradient(90deg, #202324, #959992 55%, #1d1e20);
-  box-shadow: 0 1px 1px #161718, 0 18cqw 0 #343635, -1px 18cqw 2px #b1b1b1;
+  inset: 0;
+  container-type: inline-size;
 }
 .screen {
   position: absolute;
-  inset: 1.42% 2.9%;
-  border-radius: 15.5% / 7.4%;
+  inset: 0;
+  border-radius: 14% / 6.8%;
   overflow: hidden;
   color: var(--chalk);
-  background: oklch(17.5% .003 114);
-  box-shadow: 0 0 0 2.1cqw #060708;
+  background: #101113;
   font: 500 4.7cqw/1.1 var(--liftag-font-headline);
 }
 .screen::after {
@@ -209,30 +151,13 @@ const latest = computed(() => points.value.at(-1)!)
 }
 .last { margin: 3cqw 6% 0; }
 .last b { color: var(--chalk); }
-.adjust, .summary { height: 55cqw; }
+.adjust { height: 55cqw; }
 .adjust {
   display: grid;
   grid-template-columns: 1fr 1fr;
   align-items: center;
   margin-inline: 3%;
 }
-.summary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 3cqw;
-  color: var(--liftag-primary);
-}
-.complete {
-  display: flex;
-  align-items: center;
-  font-size: 6cqw;
-  font-weight: 700;
-  gap: 2cqw;
-}
-.complete svg { width: 7cqw; height: auto; }
-.summary strong { font-size: 11cqw; color: var(--chalk); letter-spacing: -.04em; }
 .log {
   width: 88%;
   margin: 0 6%;
@@ -260,34 +185,6 @@ const latest = computed(() => points.value.at(-1)!)
 }
 .volume svg { width: 100%; display: block; color: var(--liftag-primary); margin-top: 3cqw; }
 .volume b { color: var(--liftag-primary); }
-.viewfinder {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: var(--ink);
-  color: var(--liftag-primary);
-  text-transform: uppercase;
-  letter-spacing: .12em;
-  font: 600 4.3cqw var(--liftag-font-mono);
-}
-.viewfinder img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
-.viewfinder span {
-  position: absolute;
-  top: 30%;
-  padding: 1.8cqw 6cqw;
-  border-radius: 20cqw;
-  background: var(--ink);
-}
-.viewfinder::after {
-  content: '';
-  position: absolute;
-  top: 35%;
-  width: 60%;
-  height: 28%;
-  background: linear-gradient(transparent 65%, oklch(90% .21 111 / .46));
-  border-bottom: 2px solid var(--liftag-primary);
-}
 .home-line {
   position: absolute;
   inset: auto 33% 1.6%;
@@ -295,12 +192,4 @@ const latest = computed(() => points.value.at(-1)!)
   height: 1.25cqw;
   background: var(--chalk);
 }
-@media (prefers-reduced-motion: no-preference) {
-  .viewfinder::after { animation: sweep .87s ease-in-out alternate 2; }
-  .summary { animation: complete .5s var(--ease); }
-  .volume polyline { animation: trace .8s var(--ease) backwards; stroke-dasharray: 400; }
-}
-@keyframes sweep { from { transform: translateY(-90%) scaleY(.5); } }
-@keyframes complete { from { transform: translateY(10%); opacity: 0; } }
-@keyframes trace { from { stroke-dashoffset: 400; } }
 </style>

@@ -1,29 +1,60 @@
 import { expect, test } from '@playwright/test'
 
-test('the sample set compares volume and can be reset', async ({ page }) => {
+test('the 3D logger carries the set into the result and resets', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
-  const demo = page.getByRole('group', { name: 'Try logging a set' })
+  const hero = page.getByRole('region', { name: 'Explore LIFTAG' })
+  await expect(hero.locator('canvas')).toBeVisible()
+  await hero.getByRole('button', { name: 'Try a set' }).click()
+  const demo = hero.getByRole('group', { name: 'Try logging a set' })
   await demo.getByRole('button', { name: 'Add 2.5 kg' }).click()
   await demo.getByRole('button', { name: 'Add one rep' }).press('Enter')
+  await expect(demo.getByText('472.5 kg')).toBeVisible()
   await demo.getByRole('button', { name: 'Log set' }).click()
-  await expect(demo.getByText('82.5 kg × 9')).toBeVisible()
-  await expect(demo.getByText('742.5 kg', { exact: true })).toBeVisible()
-  await expect(demo.getByRole('status')).toContainText('+122.5 kg')
-  await demo.getByRole('button', { name: 'Reset demo' }).click()
-  await expect(demo.locator('output')).toHaveText(['80 kg', '8'])
+  await expect(hero.locator('h1')).toContainText('472.5 kg')
+  await expect(hero.locator('.lead')).toContainText('52.5 kg × 9')
+  await expect(hero.locator('[role=status]')).toContainText('+92.5 kg')
+  await hero.getByRole('button', { name: 'Reset demo' }).click()
+  await expect(demo.locator('output')).toHaveText(['50 kg', '8'])
 })
 
-test('a simulated scan loads a different lift and its own history', async ({ page }) => {
+test('drag and keyboard navigation both work with playback paused', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const hero = page.getByRole('region', { name: 'Explore LIFTAG' })
+  await hero.getByRole('button', { name: 'Pause animation' }).click()
+  const canvas = hero.locator('canvas')
+  await expect(canvas).toBeVisible()
+  const box = (await canvas.boundingBox())!
+  const x = box.x + box.width * .7
+  const y = box.y + box.height * .5
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await page.mouse.move(x - box.width * .36, y, { steps: 4 })
+  await page.mouse.up()
+  const scan = hero.getByRole('button', { name: 'Scan', exact: true })
+  await expect(scan).toHaveAttribute('aria-pressed', 'true')
+  await scan.press('ArrowLeft')
+  await expect(hero.getByRole('button', { name: 'Lift', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(hero.getByRole('button', { name: 'Play animation' })).toBeVisible()
+})
+
+test('reduced motion and the WebGL fallback keep the Slovak demo usable', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+      return type === 'webgl2' ? null : Reflect.apply(getContext, this, [type, ...args])
+    } as typeof getContext
+  })
   await page.goto('/sk', { waitUntil: 'domcontentloaded' })
-  const demo = page.getByRole('group', { name: 'Skús zapísať sériu' })
-  await page.getByRole('button', { name: 'Skús sken' }).click()
+  const hero = page.getByRole('region', { name: 'Spoznaj LIFTAG' })
+  await expect(hero.getByRole('button', { name: 'Prehrať animáciu' })).toHaveCount(0)
+  await hero.getByRole('button', { name: 'Sken', exact: true }).click()
+  await expect(hero.locator('.still')).toHaveAttribute('src', '/assets/training/scan.webp')
+  await hero.getByRole('button', { name: 'Zápis' }).click()
+  const demo = hero.getByRole('group', { name: 'Skús zapísať sériu' })
   await expect(demo.getByText('Sťahovanie kladky')).toBeVisible()
   await expect(demo.getByText('47,5 kg × 8')).toBeVisible()
   await demo.getByRole('button', { name: 'Ubrať 2,5 kg' }).click()
   await demo.getByRole('button', { name: 'Zapísať sériu' }).click()
-  await expect(demo.getByRole('status')).toContainText('Rovnaký objem ako minule')
-  await page.getByRole('button', { name: 'Späť na bench' }).click()
-  await expect(demo.getByText('Bench press')).toBeVisible()
-  await expect(demo.locator('output')).toHaveText(['80 kg', '8'])
+  await expect(hero.locator('[role=status]')).toContainText('Rovnaký objem ako minule')
 })

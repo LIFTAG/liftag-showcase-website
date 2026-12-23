@@ -29,14 +29,15 @@ useLiftagStructuredData(() => [
   liftagFAQPage(localizedFaqs.value),
 ])
 
+const heroVisible = shallowRef(true)
 useReveal()
 </script>
 
 <template>
   <div>
     <div class="film-grain" aria-hidden="true" />
-    <SplashCursor />
-    <HomeHero />
+    <SplashCursor :visible="!heroVisible" />
+    <HomeHero @visible="heroVisible = $event" />
     <LazyPartnerMarquee :hydrate-on-visible="{ rootMargin: '200px' }" />
     <!-- 200px is enough to hydrate before a section is on screen, and small
          enough that a 700px Lighthouse viewport does not pull HowItWorks /
