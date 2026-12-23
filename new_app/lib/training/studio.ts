@@ -1,9 +1,10 @@
 import {
-  BoxGeometry, BufferGeometry, CylinderGeometry, Float32BufferAttribute, Group,
-  Line, LineBasicMaterial, MathUtils, MeshBasicMaterial, PerspectiveCamera, Scene,
+  BoxGeometry, BufferGeometry, CylinderGeometry, Euler, Float32BufferAttribute, Group,
+  Line, LineBasicMaterial, MathUtils, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene,
   SphereGeometry, Vector3, WebGLRenderer,
 } from 'three'
-import { buildBar, buildCup, buildWeight } from './equipment'
+import { buildCup } from './trophy'
+import { badgeHeight, buildBar, buildWeights } from './equipment'
 import { buildCore } from './core'
 import { disposeRig, finishes, group, insignia, part, ring, type Finishes } from './workshop'
 
@@ -66,12 +67,10 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) 
   const logo = insignia()
   const axle = group(rig)
   const bar = buildBar(axle, m)
-  const near = buildWeight(rig, m)
-  const far = near.clone()
-  rig.add(far)
+  const { near, far } = buildWeights(rig, m, logo)
   const hub = buildCore(rig, m)
   const mark = part(hub.body, logo, m.enamel, .13)
-  const cup = buildCup(rig, m, logo)
+  const cup = buildCup(hub.body, m)
   const { trails, bolts } = hardware(rig, m, logo)
   const ribbon = new BoxGeometry(.083, .238, .018)
   const foil = Array.from({ length: 28 }, (_, i) =>
@@ -81,6 +80,8 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) 
   const center = new Vector3()
   const socket = new Vector3()
   const face = new Vector3()
+  const tiltAngle = new Euler()
+  const podium = new Quaternion()
 
   function resize(width: number, height: number) {
     if (!width || !height) return
@@ -118,65 +119,79 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) 
     const phone = Math.max(0, 1 - Math.abs(p - 2))
     const win = Math.max(0, 1 - Math.abs(p - 3))
     const breathe = Math.sin(time * 1.18)
-    const freedom = 1 - smoothstep(phone, .15, .81)
-    rig.position.y = .065 * breathe * freedom + .08 * lift - .25 * entrance
+    const freedom = (1 - smoothstep(phone, .15, .81)) * (1 - .55 * lift - .55 * win)
+    rig.position.set(.13 * lift, .065 * breathe * freedom + .12 * lift - .15 * entrance, -.34 * entrance)
     rig.rotation.set(freedom * (y * .15 + .065 * breathe), freedom * (x * .24 + .13 * Math.sin(time * .82)), 0)
-    const roll = .61 * lift - .28 * scan - .24 * phone + .34 * bend - .44 * entrance
-    axle.rotation.set(-1.57 * win, -.9 * lift - .42 * scan - .25 * phone - .31 * entrance, roll, 'ZYX')
-    const open = .67 * entrance + .63 * bend
-    const span = 1.72 + open
-    const weightScale = lift * 1.07 + scan * .71 + phone * .53 + win * .87
+    const roll = .55 * lift - .28 * scan - .24 * phone + .34 * bend - .208 * entrance
+    axle.rotation.set(-.23 * win, -.934 * lift - .42 * scan - .25 * phone - .046 * entrance, roll, 'ZYX')
+    const span = 2.01 + .63 * bend
+    const weightScale = win > 0
+      ? (1 - smoothstep(win, .12, .87)) * (phone > 0 ? .56 : 1)
+      : lift + scan * .68 + phone * .56
+    const twist = .28 * Math.sin(time * .84) * (scan + phone) + load * 2.2 * phone
+    axle.position.z = -2.8 * win
     for (let i = 0; i < 2; i++) {
       const sign = i ? -1 : 1
       const weight = i ? far : near
       center.set(0, 0, sign * span).applyQuaternion(axle.quaternion)
       weight.position.set(
-        center.x * lift - sign * ((1.85 + .31 * bend) * scan + (2.12 + load) * phone) - .24 * bend * sign,
-        center.y * lift - sign * (.65 * scan + 1.1 * phone + .42 * bend) - (1.82 - sign * .33) * win,
-        center.z * lift - (1.24 + sign * .25) * scan - .62 * phone,
+        center.x * lift - sign * ((1.85 + .31 * bend) * scan + (2.12 + load) * phone) - (.24 + 1.65 * win) * bend * sign,
+        center.y * lift - sign * (.65 * scan + 1.1 * phone + .42 * bend) - .54 * win,
+        center.z * lift - (1.24 + sign * .25) * scan - .62 * phone + axle.position.z,
       )
-      weight.scale.set(weightScale, weightScale, weightScale * (1 - .25 * win))
+      weight.visible = weightScale > .001
+      weight.scale.setScalar(weightScale)
       weight.quaternion.copy(axle.quaternion)
       weight.rotateY(sign * (.78 * phone + .34 * scan) + bend * sign * .93)
       weight.rotateX(sign * (.38 * scan + .35 * phone) + win * .24)
-      weight.rotateZ(-roll + .08 * lift + bend * 1.65 + sign * (.28 * Math.sin(time * .84) * (scan + phone) + load * 2.2))
-      if (!i) {
-        socket.set(0, 0, .34 + bend * .62).applyQuaternion(weight.quaternion)
-          .multiplyScalar(weightScale).add(weight.position)
-      }
+      weight.rotateZ(-roll + .08 * lift + bend * 1.65 + sign * twist)
+      if (i) weight.rotateY(Math.PI * lift)
     }
 
-    bar.visible = lift + win > .001
-    bar.scale.set(Math.max(.001, lift + win * 1.37), Math.max(.001, lift + win * 1.37), Math.max(.001, lift + .28 * win))
-    bar.position.z = -.80 * win
+    bar.scale.setScalar(win > 0 ? smoothstep(lift, .29, 1) : lift)
+    bar.visible = bar.scale.x > .001
+
     const core = hub.body
-    core.position.set(socket.x * lift, socket.y * lift - 1.15 * win + .35 * bend,
-      socket.z * lift + .52 * scan + .36 * phone + .78 * bend)
-    core.rotation.set(-1.33 * win - .13 * scan, -.32 * scan,
-      -.13 * scan - .092 * phone, 'ZYX')
-    if (lift > 0) core.quaternion.slerp(near.quaternion, lift)
-    core.scale.setScalar(1 + .07 * lift)
+    const trophy = smoothstep(win, .38, 1)
+    cup.visible = trophy > .001
+    cup.scale.setScalar(trophy)
+    podium.setFromEuler(tiltAngle.set(.32, -.12 + .58 * bend, 0))
+    // The phone becomes the top of the plinth. Align it with the foot and
+    // rotate it with the cup as the surrounding parts retract.
+    core.position.set(0, -1.553 * win, 0).applyQuaternion(podium)
+    core.position.y += .35 * bend
+    core.position.z += .52 * scan + .36 * phone + .78 * bend
+    // The small LIFTAG roundel above the numeral is the tag's resting
+    // position. Lift it clear of the face before unfolding its corners.
+    const dock = smoothstep(lift, .13, 1)
+    socket.set(0, badgeHeight, .675 + .77 * (1 - smoothstep(lift, .65, 1))).applyQuaternion(near.quaternion)
+      .multiplyScalar(near.scale.x).add(near.position)
+    core.position.lerp(socket, dock)
+    core.position.z += 1.4 * bend * dock
+    core.scale.setScalar(1 - .67 * smoothstep(lift, .49, 1))
+    core.rotation.set(-.13 * scan, -.32 * scan, -.13 * scan - .092 * phone, 'ZYX')
+    const tilt = smoothstep(win, .05, .86)
+    if (win > 0) core.quaternion.slerp(podium, tilt)
+    core.rotateX(-Math.PI / 2 * tilt)
+    if (lift > 0) core.quaternion.slerp(near.quaternion, dock * (1 - tilt))
     hub.deform(scan, phone, win, time)
     mark.visible = lift > .31
-    mark.scale.setScalar((.354 + .35 * bend) * smoothstep(lift, .31, .87))
-    const trophy = phone > 0 ? smoothstep(win, .43, .95) : win
-    cup.visible = trophy > .001
-    cup.position.set(0, -.62 + 1.02 * win, 2.35 * win * bend)
-    cup.scale.setScalar(trophy)
-    cup.rotation.set(.22, .58 * bend, 0)
+    mark.scale.setScalar((.418 + .28 * bend) * smoothstep(lift, .31, .87))
 
     for (let i = 0; i < trails.length; i++) {
       const rail = trails[i]
+      rail.visible = win < .999
       rail.rotation.set(.88 - .16 * scan + .23 * i + .16 * Math.sin(time * .521 + i),
         .23 * Math.cos(time * .38 + i), -.32 + i * .43 + .35 * lift + bend, 'ZYX')
       rail.rotateZ(.69 * time + i * 2.04 + bend)
-      rail.scale.setScalar(.88 + .07 * bend - .14 * phone)
+      rail.scale.setScalar((.88 + .07 * bend - .14 * phone) * (1 - win))
     }
     for (let i = 0; i < bolts.length; i++) {
       const object = bolts[i]
       const a = i * tau / 6 + .31 + .28 * phone + .14 * Math.sin(.65 * time + i) + .62 * bend
       object.position.set((3.02 - .25 * phone) * Math.cos(a), 2.38 * Math.sin(a), .56 * Math.sin(i + time * .75))
-      object.scale.setScalar(1 - .5 * phone - .42 * win)
+      object.scale.setScalar(smoothstep(scan + phone, 0, .87) * (1 - .5 * phone))
+      object.visible = object.scale.x > .001
       object.rotation.set(.42 * Math.sin(time + i), .71 * Math.cos(time + i) + 2.6 * bend, i + time * .38)
     }
     for (let i = 0; i < foil.length; i++) {

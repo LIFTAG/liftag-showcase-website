@@ -8,7 +8,7 @@ import {
 // Paint a small studio reflection map once per finish. Each pixel is the
 // normal of a mirror ball. The same strip lights then sweep across the turned
 // edges, the polished sleeve and the much softer urethane as the rig turns.
-function finish(base: number[], spec: number[], softness: number, grain = 0) {
+function finish(base: number[] | 'gold', spec = [0, 0, 0], softness = .32, grain = 0) {
   const size = 256
   const pixels = new Uint8Array(size * size * 4)
   const light = (distance: number, width: number) => {
@@ -26,16 +26,34 @@ function finish(base: number[], spec: number[], softness: number, grain = 0) {
       const u = 2 * x * z
       const v = 2 * y * z
       const front = 2 * z * z - 1
-      const key = light(v - .22 * u - .68, .18) * light(front - .28, .63)
-      const strip = light(u + .85 + v * .13, .075) * light(front, .7)
-      const bounce = light(v + .81 - .11 * u, .06) * light(front + .18, .43)
-      const side = light(u - .64 + .14 * v, .12) * light(front + .5, .47)
-      const rim = (1 - z) ** 3
-      const diffuse = .38 + .47 * z + .34 * y - .18 * x
-      const white = key + .86 * strip + .65 * bounce + .16 * Math.max(0, y) + 1.32 * rim
-      for (let k = 0; k < 3; k++) {
-        const reflection = white + side * [1.05, 1.35, .29][k] + rim * x * [.14, .2, -.36][k]
-        pixels[(j * size + i) * 4 + k] = Math.min(255, Math.max(0, base[k] * diffuse + spec[k] * reflection))
+      if (base === 'gold') {
+        // Warm reflection cards wrap the cup vertically. Dark gaps between
+        // cards define the curves, even at grazing angles on the two handles.
+        const theta = Math.atan2(u, front) + .16 * v
+        const left = light(theta + 1.53, .42) * light(v, .79)
+        const edge = light(theta - 2.37, .16) + light(theta + 2.62, .095)
+        const fill = light(theta + .29, .45) * light(v + .42, .55)
+        const softbox = light(theta - 1.04, .27) * light(v + .17, .71)
+        const pin = light(theta + .89, .04) + light(theta - .72, .033)
+        const ceiling = light(v - .79, .146) + .63 * light(v + .96, .08)
+        const energy = .29 + .23 * z + .24 * y + .41 * (1 - z) ** 3
+          + (1.15 + .63 * v) * left + 1.18 * edge + .65 * fill + (1.09 - .42 * v) * softbox
+          + .84 * pin + 1.09 * ceiling - .125 * light(theta - .35, .145)
+        pixels[(j * size + i) * 4] = Math.min(255, 265 * energy)
+        pixels[(j * size + i) * 4 + 1] = Math.min(255, 178 * energy)
+        pixels[(j * size + i) * 4 + 2] = Math.min(255, 67 * energy + 108 * Math.max(0, energy - 1.18))
+      } else {
+        const key = light(v - .22 * u - .68, .18) * light(front - .28, .63)
+        const strip = light(u + .85 + v * .13, .075) * light(front, .7)
+        const bounce = light(v + .81 - .11 * u, .06) * light(front + .18, .43)
+        const side = light(u - .64 + .14 * v, .12) * light(front + .5, .47)
+        const rim = (1 - z) ** 3
+        const diffuse = .38 + .47 * z + .34 * y - .18 * x
+        const white = key + .86 * strip + .65 * bounce + .16 * Math.max(0, y) + 1.32 * rim
+        for (let k = 0; k < 3; k++) {
+          const reflection = white + side * [1.05, 1.35, .29][k] + rim * x * [.14, .2, -.36][k]
+          pixels[(j * size + i) * 4 + k] = Math.min(255, Math.max(0, base[k] * diffuse + spec[k] * reflection))
+        }
       }
       pixels[(j * size + i) * 4 + 3] = 255
     }
@@ -67,12 +85,14 @@ function finish(base: number[], spec: number[], softness: number, grain = 0) {
 
 export function finishes() {
   return {
-    rubber: finish([39, 43, 48], [76, 80, 84], .64, .054),
+    obsidian: finish([12, 13, 16], [68, 65, 61], .41, .02),
+    ivory: finish([249, 253, 245], [74, 79, 81], .46),
+    rubber: finish([32, 35, 40], [70, 76, 84], .57, .067),
     graphite: finish([24, 27, 31], [108, 116, 124], .32, .025),
     recess: finish([9, 11, 13], [22, 24, 29], .52),
     alloy: finish([52, 59, 67], [235, 239, 249], .18),
     lime: finish([195, 239, 4], [113, 127, 71], .46, .035),
-    gold: finish([129, 83, 22], [255, 215, 136], .25),
+    gold: finish('gold'),
     enamel: finish([221, 255, 0], [98, 129, 80], .3),
   }
 }

@@ -48,7 +48,7 @@ function housing(inset: number, depth: number) {
   const cap = surface(.505, .505, .505)
   const tag = surface(1.63, 1.8, .36)
   const phone = surface(1.278, 2.58, .425)
-  const base = surface(1.02, 1.02, 1.02)
+  const base = surface(1.035, .804, .115)
   const geo = new BufferGeometry()
   geo.setIndex(cap.indices)
   for (const name of ['position', 'normal'] as const) {
