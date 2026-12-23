@@ -413,7 +413,8 @@ onBeforeUnmount(() => {
         <!-- CENTER phone -->
         <div class="progress-stage">
           <div class="progress-phone-float">
-            <div class="progress-phone-glow" aria-hidden="true" />
+            <!-- Keep WebKit from painting this offscreen blur over the hero. -->
+            <div v-if="lerpActive" class="progress-phone-glow" aria-hidden="true" />
             <div :key="screenPulse" class="progress-phone-pulse" aria-hidden="true" />
             <Phone
               :src="screens[screen]"

@@ -805,6 +805,9 @@ onBeforeUnmount(() => {
   filter: drop-shadow(0 28px 40px rgba(0, 0, 0, 0.72)) drop-shadow(0 0 36px rgba(204, 255, 0, 0.16));
 }
 
+/* WebKit can paint this offscreen filter over the first frame of the hero. */
+.scan-section:not(.is-live) .scan-token-stage { filter: none; }
+
 .scan-token-caption {
   position: absolute;
   left: 50%;

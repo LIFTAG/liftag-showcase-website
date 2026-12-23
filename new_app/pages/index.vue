@@ -30,40 +30,13 @@ useLiftagStructuredData(() => [
 ])
 
 useReveal()
-
-// The hero phone screenshot is the LCP element on every viewport. Split the
-// preload by viewport so a 390px run fetches 360w (~22KB) and desktop fetches
-// 560w, and neither layout preloads the other's candidate.
-useHead({
-  link: [
-    {
-      rel: 'preload',
-      as: 'image',
-      type: 'image/webp',
-      href: '/assets/screens/hero-dashboard-360.webp',
-      imagesrcset: '/assets/screens/hero-dashboard-360.webp 360w, /assets/screens/hero-dashboard-560.webp 560w, /assets/screens/hero-dashboard-640.webp 640w',
-      imagesizes: '(max-width: 768px) min(46vw, 180px), 280px',
-      media: '(max-width: 768px)',
-      fetchpriority: 'high',
-    },
-    {
-      rel: 'preload',
-      as: 'image',
-      type: 'image/webp',
-      href: '/assets/screens/hero-dashboard-560.webp',
-      media: '(min-width: 769px)',
-      fetchpriority: 'high',
-    },
-  ],
-})
-
 </script>
 
 <template>
   <div>
     <div class="film-grain" aria-hidden="true" />
     <SplashCursor />
-    <Hero />
+    <HomeHero />
     <LazyPartnerMarquee :hydrate-on-visible="{ rootMargin: '200px' }" />
     <!-- 200px is enough to hydrate before a section is on screen, and small
          enough that a 700px Lighthouse viewport does not pull HowItWorks /
