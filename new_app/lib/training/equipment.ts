@@ -1,46 +1,20 @@
 import {
-  BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, MeshBasicMaterial,
-  OctahedronGeometry, Path, PlaneGeometry, Shape, type Group,
+  ExtrudeGeometry, MathUtils, MeshBasicMaterial, OctahedronGeometry, Path, PlaneGeometry, Shape,
+  type Group,
 } from 'three'
 import { group, part, print, repeat, ring, turn, type Finishes } from './workshop'
 
 const tau = Math.PI * 2
-export const badgeHeight = .598
 
-// Sweep the mould profile along the six flats and their rounded corners.
-// The profile uses distances to the flats, so the two shoulders stay parallel
-// to the inset stripe even as they round a corner.
-function hex(profile: number[][]) {
-  const vertices = []
-  const normals = []
-  const indices = []
-  const steps = 8
-  const loop = 6 * (steps + 1)
-  for (const [j, [radius, z]] of profile.entries()) {
-    const before = profile[Math.max(0, j - 1)]
-    const after = profile[Math.min(profile.length - 1, j + 1)]
-    const slope = Math.atan2(before[0] - after[0], after[1] - before[1])
-    const fillet = .145 * radius
-    const center = (radius - fillet) / Math.cos(Math.PI / 6)
-    for (let k = 0; k < 6; k++) {
-      const a = k * tau / 6
-      for (let i = 0; i <= steps; i++) {
-        const b = a + (i / steps - .5) * tau / 6
-        const n = vertices.length / 3
-        vertices.push(center * Math.cos(a) + fillet * Math.cos(b),
-          center * Math.sin(a) + fillet * Math.sin(b), z)
-        normals.push(Math.cos(b) * Math.cos(slope), Math.sin(b) * Math.cos(slope), Math.sin(slope))
-        if (j === 0) continue
-        const next = j * loop + (n + 1) % loop
-        indices.push(n - loop, next - loop, n, n, next - loop, next)
-      }
-    }
-  }
-  const geo = new BufferGeometry()
-  geo.setIndex(indices)
-  geo.setAttribute('position', new Float32BufferAttribute(vertices, 3))
-  geo.setAttribute('normal', new Float32BufferAttribute(normals, 3))
-  return geo
+// Each row pairs the radius and depth of one point on the mould in its
+// two states. Sweep both profiles on the same axis so even the shoulder,
+// rolled lip and steel sleeve change shape continuously as the heads part.
+function profile(rows: [number, number, number, number][]) {
+  const head = turn(rows.map(([r, z]) => [r, z]))
+  const plate = turn(rows.map(([, , r, z]) => [r, z]))
+  head.morphAttributes.position = [plate.attributes.position]
+  head.morphAttributes.normal = [plate.attributes.normal]
+  return head
 }
 
 // Die-cut numerals catch the light independently of the textured end face.
@@ -64,54 +38,91 @@ function twenty() {
   })
 }
 
-export function buildWeights(parent: Group, m: Finishes, logo: BufferGeometry) {
-  const weight = group(parent)
-  part(weight, hex([
-    [0, -.735], [.89, -.735], [.92, -.734], [.955, -.717], [1.113, -.56],
-    [1.141, -.518], [1.15, -.47], [1.15, .235], [1.148, .253],
-    [1.127, .265], [1.12, .269], [1.12, .393], [1.145, .409], [1.15, .427],
-    [1.15, .49], [1.143, .536], [1.122, .573], [.984, .711], [.94, .741],
-    [.907, .75], [.862, .75], [.833, .742], [.811, .717], [.798, .709],
-    [.782, .706], [0, .706],
-  ]), m.rubber)
-  part(weight, hex([
-    [1.119, .263], [1.135, .27], [1.142, .286], [1.142, .373], [1.135, .39], [1.119, .399],
-  ]), m.enamel)
-  // Recessed socket on the inside, weight and brand on the outside.
-  ring(weight, m.recess, 0, .506, .035, -.74)
-  ring(weight, m.graphite, .23, .422, .069, -.767)
-  ring(weight, m.alloy, .22, .309, .075, -.80)
-  part(weight, twenty(), m.ivory, .709).position.y = -.006
-  ring(weight, m.recess, 0, .172, .016, .705).position.y = badgeHeight
-  const kg = print(256, ctx => {
+// The numbered face lifts out of the near head and becomes the scan tag.
+export function buildWeights(parent: Group, cap: Group, m: Finishes) {
+  const shell = profile([
+    [.28, -.731, .28, -.141], [.49, -.731, .4, -.141],
+    [.53, -.71, .47, -.11], [.9, -.71, 1.22, -.11],
+    [.945, -.737, 1.28, -.153], [1.035, -.737, 1.31, -.195],
+    [1.09, -.721, 1.34, -.21], [1.17, -.64, 1.49, -.21],
+    [1.213, -.562, 1.54, -.184], [1.22, -.48, 1.566, -.141],
+    [1.22, -.355, 1.57, -.103], [1.211, -.343, 1.569, -.096],
+    [1.211, -.318, 1.569, -.084], [1.22, -.307, 1.57, -.077],
+    [1.22, .265, 1.57, -.044], [1.215, .28, 1.562, -.037],
+    [1.203, .292, 1.556, -.032], [1.203, .40, 1.556, .034],
+    [1.215, .412, 1.562, .04], [1.22, .43, 1.57, .047],
+    [1.22, .505, 1.57, .102], [1.204, .573, 1.566, .141],
+    [1.168, .63, 1.54, .184], [1.095, .71, 1.49, .21],
+    [1.043, .74, 1.34, .21], [.96, .74, 1.31, .195],
+    [.917, .722, 1.28, .153], [.89, .688, 1.22, .11],
+    [.86, .681, 1.17, .11], [.49, .681, .47, .11],
+    [.46, .694, .4, .141], [.28, .694, .28, .141], [.28, -.731, .28, -.141],
+  ])
+  const band = profile([
+    [1.2, .287, 1.553, -.036], [1.215, .302, 1.569, -.029],
+    [1.215, .391, 1.569, .029], [1.2, .406, 1.553, .036],
+  ])
+  const sleeve = profile([
+    [.189, -.807, .209, -.143], [.206, -.825, .221, -.157],
+    [.274, -.825, .291, -.157], [.314, -.797, .307, -.146],
+    [.324, -.773, .31, -.13], [.324, .667, .31, .13],
+    [.362, .687, .307, .146], [.362, .713, .291, .157],
+    [.33, .735, .221, .157], [.206, .735, .209, .143], [.189, .715, .209, .125],
+    [.189, -.807, .209, -.143],
+  ])
+  const digits = twenty()
+  const units = new PlaneGeometry(.71, .71)
+  const kg = new MeshBasicMaterial({ alphaTest: .4, map: print(256, ctx => {
     ctx.fillStyle = '#e9ece6'
     ctx.font = 'bold 370px "Space Grotesk", sans-serif'
     ctx.textAlign = 'center'
     ctx.fillText('KG', 0, 130)
-  })
-  part(weight, new PlaneGeometry(.71, .71), new MeshBasicMaterial({ map: kg, alphaTest: .4 }), .71).position.y = -.588
-  const wordmark = print(512, ctx => {
-    ctx.fillStyle = '#d1ff04'
-    ctx.font = 'italic bold 238px "Space Grotesk", sans-serif'
-    ctx.textAlign = 'center'
-    ctx.fillText('LIFTAG', -12, 86)
-  })
-  const stamp = new MeshBasicMaterial({ map: wordmark, alphaTest: .4 })
-  for (const side of [-1, 1]) {
-    const flat = group(weight)
-    flat.rotation.z = Math.PI / 6 + (side < 0 ? Math.PI : 0)
-    const name = part(flat, new PlaneGeometry(.72, 1.21), stamp, -.122)
-    name.position.x = 1.152
-    name.rotation.y = Math.PI / 2
-    if (side < 0) name.rotation.z = Math.PI
+  }) })
+  const number = group(cap)
+  part(number, digits, m.ivory).position.y = .107
+  part(number, units, kg).position.y = -.505
+  number.position.z = .131
+
+  function head(side: 1 | -1) {
+    const body = group(parent)
+    const surfaces = [
+      part(body, shell, m.rubber),
+      part(body, band, m.enamel),
+      part(body, sleeve, m.alloy),
+    ]
+    // Mirror just the metal and rubber so the inlaid stripe faces out
+    // on both ends but the two plate markings remain readable.
+    for (const mesh of surfaces) mesh.scale.z = side
+    const stamp = group(body)
+    const value = part(stamp, digits, m.ivory)
+    const unit = part(stamp, units, kg)
+    value.position.y = .79
+    unit.position.y = -.77
+    return {
+      body,
+      deform(amount: number) {
+        for (const mesh of surfaces) mesh.morphTargetInfluences![0] = amount
+        const embossed = MathUtils.smoothstep(amount, .56, .96)
+        stamp.visible = embossed > .001
+        stamp.position.z = MathUtils.lerp(side > 0 ? .681 : .71, .11, amount) + .005
+        value.scale.setScalar(.68 * embossed)
+        unit.scale.setScalar(1.44 * embossed)
+      },
+    }
   }
-  // Only the near badge detaches. Both heads share geometry and materials.
-  const far = weight.clone()
-  const brand = part(far, logo, m.enamel, .714)
-  brand.scale.setScalar(.14)
-  brand.position.y = badgeHeight
-  parent.add(far)
-  return { near: weight, far }
+
+  const near = head(1)
+  const far = head(-1)
+  return {
+    near: near.body, far: far.body,
+    deform(lift: number) {
+      const amount = MathUtils.smoothstep(1 - lift, .065, .59)
+      near.deform(amount)
+      far.deform(amount)
+      number.visible = lift > .71
+      number.scale.setScalar(MathUtils.smoothstep(lift, .71, .95))
+    },
+  }
 }
 
 export function buildBar(parent: Group, m: Finishes) {

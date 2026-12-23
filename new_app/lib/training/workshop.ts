@@ -1,7 +1,7 @@
 import {
-  CanvasTexture, DataTexture, DoubleSide, ExtrudeGeometry, Group, InstancedMesh,
+  CanvasTexture, DataTexture, DoubleSide, Group, InstancedMesh,
   LatheGeometry, Line, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshMatcapMaterial,
-  Path, Shape, SRGBColorSpace, Vector2,
+  SRGBColorSpace, Vector2,
   type BufferGeometry, type Material, type Object3D,
 } from 'three'
 
@@ -91,7 +91,6 @@ export function finishes() {
     graphite: finish([24, 27, 31], [108, 116, 124], .32, .025),
     recess: finish([9, 11, 13], [22, 24, 29], .52),
     alloy: finish([52, 59, 67], [235, 239, 249], .18),
-    lime: finish([195, 239, 4], [113, 127, 71], .46, .035),
     gold: finish('gold'),
     enamel: finish([221, 255, 0], [98, 129, 80], .3),
   }
@@ -150,29 +149,6 @@ export function print(size: number, draw: (ctx: CanvasRenderingContext2D) => voi
   map.colorSpace = SRGBColorSpace
   map.anisotropy = 4
   return map
-}
-
-// A cast version of the arrow and barbell from the LIFTAG roundel.
-export function insignia() {
-  const mark = new Shape()
-  mark.absarc(0, 0, 1, 0, Math.PI * 2, false)
-  const hole = new Path()
-  hole.moveTo(-.744, -.31)
-  hole.absarc(0, 0, .806, Math.PI + .395, Math.PI * 1.326, true)
-  hole.quadraticCurveTo(-.44, -.62, -.435, -.51)
-  hole.lineTo(.365, -.51).lineTo(.365, -.59)
-  hole.bezierCurveTo(.365, -.65, .445, -.65, .445, -.59)
-  hole.lineTo(.445, -.56).lineTo(.506, -.56).lineTo(.506, -.28)
-  hole.lineTo(.445, -.28).lineTo(.445, -.25)
-  hole.bezierCurveTo(.445, -.19, .365, -.19, .365, -.25)
-  hole.lineTo(.365, -.325).lineTo(-.36, -.325)
-  hole.lineTo(.035, .36).lineTo(.15, .29).lineTo(.145, .742)
-  hole.lineTo(-.25, .53).lineTo(-.125, .46).lineTo(-.58, -.31)
-  hole.closePath()
-  mark.holes.push(hole)
-  return new ExtrudeGeometry(mark, {
-    depth: .065, bevelSegments: 3, bevelSize: .009, bevelThickness: .012, curveSegments: 36,
-  })
 }
 
 export function disposeRig(root: Object3D) {

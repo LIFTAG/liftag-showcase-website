@@ -1,8 +1,8 @@
 import {
-  BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, MeshBasicMaterial, PlaneGeometry, Shape,
+  BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Shape,
   type Group,
 } from 'three'
-import { group, part, print, ring, turn, type Finishes } from './workshop'
+import { group, part, ring, turn, type Finishes } from './workshop'
 
 // The inside edge follows the outside with a gradual taper into the bowl.
 // Cast both handles from the same die.
@@ -67,18 +67,9 @@ function plinth(cup: Group, m: Finishes) {
     mesh.position.y = height
     return mesh
   }
-  block(2.11, .13, 1.66, .05, -2.296)
-  block(2.01, .058, 1.56, .023, -2.215, m.gold)
-  block(1.93, .64, 1.51, .083, -1.913, m.obsidian)
-  block(1.52, .421, .065, .028, -1.92, m.gold).position.z = .76
-  const label = print(512, ctx => {
-    ctx.fillStyle = '#281604'
-    ctx.font = 'italic bold 211px "Space Grotesk", sans-serif'
-    ctx.textAlign = 'center'
-    ctx.fillText('LIFTAG', -6, 74)
-  })
-  part(cup, new PlaneGeometry(1.28, 1.28),
-    new MeshBasicMaterial({ map: label, alphaTest: .35 }), .794).position.y = -1.92
+  block(2.11, .13, 1.66, .05, -2.114)
+  block(2.01, .058, 1.56, .023, -2.033, m.gold)
+  block(1.93, .458, 1.51, .063, -1.822, m.obsidian)
 }
 
 export function buildCup(parent: Group, m: Finishes) {

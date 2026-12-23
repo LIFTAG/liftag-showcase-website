@@ -1,12 +1,12 @@
 import {
-  BoxGeometry, BufferGeometry, CylinderGeometry, Euler, Float32BufferAttribute, Group,
+  BoxGeometry, BufferGeometry, Euler, Float32BufferAttribute, Group,
   Line, LineBasicMaterial, MathUtils, MeshBasicMaterial, PerspectiveCamera, Quaternion, Scene,
   SphereGeometry, Vector3, WebGLRenderer,
 } from 'three'
 import { buildCup } from './trophy'
-import { badgeHeight, buildBar, buildWeights } from './equipment'
+import { buildBar, buildWeights } from './equipment'
 import { buildCore } from './core'
-import { disposeRig, finishes, group, insignia, part, ring, type Finishes } from './workshop'
+import { disposeRig, finishes, group, part } from './workshop'
 
 const { smoothstep, degToRad } = MathUtils
 const tau = Math.PI * 2
@@ -14,13 +14,9 @@ const cameraZ = 11.4
 const field = 6.8
 const focalAngle = 2 * Math.atan(field / (2 * cameraZ)) / degToRad(1)
 
-// Hardware shed by the dumbbell follows the same rails throughout the cycle.
-// A short luminous tail picks out each orbit, behind or in front of the metal.
-function hardware(parent: Group, m: Finishes, logo: BufferGeometry) {
+// A short luminous tail picks out each orbit around the equipment.
+function orbits(parent: Group) {
   const trails = []
-  const bolts = []
-  const bearing = new CylinderGeometry(.152, .152, .108, 6).rotateX(Math.PI / 2)
-  const pin = new CylinderGeometry(.079, .079, .115, 6).rotateX(Math.PI / 2)
   const spark = new SphereGeometry(.032, 12, 8)
   const glow = new MeshBasicMaterial({ color: 0xe7ff72 })
   for (let i = 0; i < 3; i++) {
@@ -38,21 +34,8 @@ function hardware(parent: Group, m: Finishes, logo: BufferGeometry) {
     rail.add(new Line(geo, new LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false })))
     part(rail, spark, glow).position.x = radius
     trails.push(rail)
-    const nut = group(parent)
-    if (i === 0) {
-      ring(nut, m.graphite, 0, .35, .145, 0)
-      ring(nut, m.enamel, .32, .358, .055, 0)
-      part(nut, logo, m.enamel, .076).scale.setScalar(.23)
-    } else {
-      part(nut, bearing, m.alloy)
-      part(nut, pin, m.recess)
-      ring(nut, m.lime, .065, .098, .024, .061)
-    }
-    const washer = group(parent)
-    ring(washer, i === 1 ? m.alloy : m.enamel, .151, .234, .069, 0)
-    bolts.push(nut, washer)
   }
-  return { trails, bolts }
+  return trails
 }
 
 export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) {
@@ -64,14 +47,13 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) 
   const scene = new Scene()
   const rig = group(scene)
   const m = finishes()
-  const logo = insignia()
   const axle = group(rig)
   const bar = buildBar(axle, m)
-  const { near, far } = buildWeights(rig, m, logo)
   const hub = buildCore(rig, m)
-  const mark = part(hub.body, logo, m.enamel, .13)
+  const weights = buildWeights(rig, hub.body, m)
+  const { near, far } = weights
   const cup = buildCup(hub.body, m)
-  const { trails, bolts } = hardware(rig, m, logo)
+  const trails = orbits(rig)
   const ribbon = new BoxGeometry(.083, .238, .018)
   const foil = Array.from({ length: 28 }, (_, i) =>
     part(rig, ribbon, [m.gold, m.alloy, m.enamel][i % 3]))
@@ -119,33 +101,36 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) 
     const phone = Math.max(0, 1 - Math.abs(p - 2))
     const win = Math.max(0, 1 - Math.abs(p - 3))
     const breathe = Math.sin(time * 1.18)
-    const freedom = (1 - smoothstep(phone, .15, .81)) * (1 - .55 * lift - .55 * win)
+    const freedom = (1 - smoothstep(phone, .15, .81)) * (1 - .55 * lift - .55 * win - .52 * scan)
     rig.position.set(.13 * lift, .065 * breathe * freedom + .12 * lift - .15 * entrance, -.34 * entrance)
     rig.rotation.set(freedom * (y * .15 + .065 * breathe), freedom * (x * .24 + .13 * Math.sin(time * .82)), 0)
     const roll = .55 * lift - .28 * scan - .24 * phone + .34 * bend - .208 * entrance
     axle.rotation.set(-.23 * win, -.934 * lift - .42 * scan - .25 * phone - .046 * entrance, roll, 'ZYX')
-    const span = 2.01 + .63 * bend
+    const span = 2.01 + .38 * bend
+    weights.deform(lift)
     const weightScale = win > 0
-      ? (1 - smoothstep(win, .12, .87)) * (phone > 0 ? .56 : 1)
-      : lift + scan * .68 + phone * .56
-    const twist = .28 * Math.sin(time * .84) * (scan + phone) + load * 2.2 * phone
+      ? (1 - smoothstep(win, .12, .87)) * (phone > 0 ? .65 : 1)
+      : lift + scan * .665 + phone * .65
+    const twist = .15 * Math.sin(time * .84) * (scan + phone) + load * 2.2 * phone
+    // Keep the outside edges inside the narrow mobile crop, including
+    // while the plates turn face-on halfway through the move.
+    const spacing = 2.37 * scan + (2.24 + load * .55) * phone + (.08 + 1.65 * win) * bend
     axle.position.z = -2.8 * win
     for (let i = 0; i < 2; i++) {
       const sign = i ? -1 : 1
       const weight = i ? far : near
       center.set(0, 0, sign * span).applyQuaternion(axle.quaternion)
       weight.position.set(
-        center.x * lift - sign * ((1.85 + .31 * bend) * scan + (2.12 + load) * phone) - (.24 + 1.65 * win) * bend * sign,
-        center.y * lift - sign * (.65 * scan + 1.1 * phone + .42 * bend) - .54 * win,
+        center.x * lift - sign * spacing,
+        center.y * lift - sign * (.29 * scan + 1.15 * phone + .42 * bend) - .54 * win,
         center.z * lift - (1.24 + sign * .25) * scan - .62 * phone + axle.position.z,
       )
       weight.visible = weightScale > .001
       weight.scale.setScalar(weightScale)
       weight.quaternion.copy(axle.quaternion)
-      weight.rotateY(sign * (.78 * phone + .34 * scan) + bend * sign * .93)
-      weight.rotateX(sign * (.38 * scan + .35 * phone) + win * .24)
+      weight.rotateY(.22 * scan + .15 * phone + sign * (.69 * phone + .73 * scan + bend * .51))
+      weight.rotateX(sign * (.31 * scan + .35 * phone) + win * .24)
       weight.rotateZ(-roll + .08 * lift + bend * 1.65 + sign * twist)
-      if (i) weight.rotateY(Math.PI * lift)
     }
 
     bar.scale.setScalar(win > 0 ? smoothstep(lift, .29, 1) : lift)
@@ -161,22 +146,18 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) 
     core.position.set(0, -1.553 * win, 0).applyQuaternion(podium)
     core.position.y += .35 * bend
     core.position.z += .52 * scan + .36 * phone + .78 * bend
-    // The small LIFTAG roundel above the numeral is the tag's resting
-    // position. Lift it clear of the face before unfolding its corners.
+    // Pull the circular face clear of the rim before unfolding the tag.
     const dock = smoothstep(lift, .13, 1)
-    socket.set(0, badgeHeight, .675 + .77 * (1 - smoothstep(lift, .65, 1))).applyQuaternion(near.quaternion)
+    socket.set(0, 0, .61 + .85 * (1 - smoothstep(lift, .65, 1))).applyQuaternion(near.quaternion)
       .multiplyScalar(near.scale.x).add(near.position)
     core.position.lerp(socket, dock)
     core.position.z += 1.4 * bend * dock
-    core.scale.setScalar(1 - .67 * smoothstep(lift, .49, 1))
     core.rotation.set(-.13 * scan, -.32 * scan, -.13 * scan - .092 * phone, 'ZYX')
     const tilt = smoothstep(win, .05, .86)
     if (win > 0) core.quaternion.slerp(podium, tilt)
     core.rotateX(-Math.PI / 2 * tilt)
     if (lift > 0) core.quaternion.slerp(near.quaternion, dock * (1 - tilt))
     hub.deform(scan, phone, win, time)
-    mark.visible = lift > .31
-    mark.scale.setScalar((.418 + .28 * bend) * smoothstep(lift, .31, .87))
 
     for (let i = 0; i < trails.length; i++) {
       const rail = trails[i]
@@ -185,14 +166,6 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) 
         .23 * Math.cos(time * .38 + i), -.32 + i * .43 + .35 * lift + bend, 'ZYX')
       rail.rotateZ(.69 * time + i * 2.04 + bend)
       rail.scale.setScalar((.88 + .07 * bend - .14 * phone) * (1 - win))
-    }
-    for (let i = 0; i < bolts.length; i++) {
-      const object = bolts[i]
-      const a = i * tau / 6 + .31 + .28 * phone + .14 * Math.sin(.65 * time + i) + .62 * bend
-      object.position.set((3.02 - .25 * phone) * Math.cos(a), 2.38 * Math.sin(a), .56 * Math.sin(i + time * .75))
-      object.scale.setScalar(smoothstep(scan + phone, 0, .87) * (1 - .5 * phone))
-      object.visible = object.scale.x > .001
-      object.rotation.set(.42 * Math.sin(time + i), .71 * Math.cos(time + i) + 2.6 * bend, i + time * .38)
     }
     for (let i = 0; i < foil.length; i++) {
       const bit = foil[i]

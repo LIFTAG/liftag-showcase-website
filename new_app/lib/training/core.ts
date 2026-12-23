@@ -45,7 +45,7 @@ function housing(inset: number, depth: number) {
       indices,
     }
   }
-  const cap = surface(.505, .505, .505)
+  const cap = surface(.854, .854, .854)
   const tag = surface(1.63, 1.8, .36)
   const phone = surface(1.278, 2.58, .425)
   const base = surface(1.035, .804, .115)
@@ -141,7 +141,7 @@ export function buildCore(parent: Group, m: Finishes) {
     mat.setPosition(x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), .38)
   })
   const laser = group(tag)
-  part(laser, new BoxGeometry(3.83, .019, .027), new MeshBasicMaterial({ color: 0xe9ff8c }), .36)
+  part(laser, new BoxGeometry(3.04, .019, .027), new MeshBasicMaterial({ color: 0xe9ff8c }), .36)
   const flare = print(128, ctx => {
     const gradient = ctx.createLinearGradient(0, -500, 0, 500)
     gradient.addColorStop(0, 'rgba(190,255,0,0)')
@@ -152,7 +152,7 @@ export function buildCore(parent: Group, m: Finishes) {
     ctx.fillStyle = gradient
     ctx.fillRect(-500, -500, 1000, 1000)
   })
-  part(laser, new PlaneGeometry(3.78, .41),
+  part(laser, new PlaneGeometry(3.1, .41),
     new MeshBasicMaterial({ map: flare, transparent: true, depthWrite: false }), .365)
   return {
     body,
