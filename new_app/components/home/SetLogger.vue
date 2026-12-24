@@ -51,7 +51,7 @@ const latest = computed(() => points.value.at(-1)!)
       </button>
 
       <div class="volume">
-        <div>{{ t('training.volume') }} <b>{{ n(volume) }} kg</b></div>
+        <div>{{ t('training.volume') }} <b :key="volume">{{ n(volume) }} kg</b></div>
         <svg viewBox="0 0 250 60" fill="none" aria-hidden="true">
           <defs>
             <linearGradient id="training-volume" x2="0" y2="1">
@@ -181,6 +181,10 @@ const latest = computed(() => points.value.at(-1)!)
 }
 .volume svg { width: 100%; display: block; color: var(--liftag-primary); margin-top: 3cqw; }
 .volume b { color: var(--liftag-primary); }
+@media (prefers-reduced-motion: no-preference) {
+  .volume b { animation: note-in .45s var(--ease); }
+}
+@keyframes note-in { from { opacity: 0; transform: translateY(10px); } }
 .home-line {
   position: absolute;
   inset: auto 33% 1.6%;

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { en, sk } from '~/i18n/messages/trainingHero'
+import { fitStack } from '~/lib/training/fit'
 import { useTrainingFilm } from './useTrainingFilm'
 
 const { t, n } = useI18n({ useScope: 'local', messages: { en, sk } })
@@ -18,8 +19,17 @@ const difference = computed(() => weight.value * reps.value - 47.5 * 8)
 const comparison = computed(() => difference.value === 0
   ? t('training.matched')
   : t('training.comparison', { change: n(difference.value, { signDisplay: 'always' }) }))
-const title = computed(() => result.value ? t('training.logged') : t(`training.${chapter.value}.title`))
-const accent = computed(() => result.value ? n(weight.value * reps.value) + ' kg' : t(`training.${chapter.value}.accent`))
+// Fit the headings together so a shorter line expands along the width
+// axis without moving the buttons or the phone between scenes.
+const headings = computed(() => {
+  const lines = names.flatMap(key => [t(`training.${key}.title`), t(`training.${key}.accent`)])
+  if (result.value) lines.push(t('training.logged'), n(weight.value * reps.value) + ' kg')
+  return fitStack(lines, { floor: 62, maxSize: .34, tracking: .004 })
+})
+const headline = computed(() => {
+  const start = 2 * (result.value ? names.length : scene.value)
+  return headings.value.slice(start, start + 2)
+})
 const lead = computed(() => result.value
   ? t('training.result', { weight: n(weight.value), reps: reps.value }) + ' ' + comparison.value
   : t(`training.${chapter.value}.lead`))
@@ -43,21 +53,23 @@ function logSet() {
   select(3)
 }
 
-useHead({ link: [{ rel: 'preload', as: 'image', href: '/assets/training/lift.webp', type: 'image/webp' }] })
+useHead({ link: [
+  { rel: 'preload', as: 'font', href: '/assets/fonts/anybody.woff2', type: 'font/woff2', crossorigin: '' },
+  { rel: 'preload', as: 'image', href: '/assets/training/lift.webp', type: 'image/webp' },
+] })
 </script>
 
 <template>
-  <section class="training-hero" :class="{ result }" :data-scene="chapter" :aria-label="t('training.chapters')">
+  <section class="training-hero" :data-scene="chapter" :aria-label="t('training.chapters')">
     <div class="training-layout">
       <div class="training-copy">
-        <h1 id="training-title" :aria-label="t('training.lift.title') + ' ' + t('training.lift.accent')">
-          <span><b :key="title">{{ title }}</b></span>
-          <span class="training-accent"><b :key="accent">{{ accent }}</b></span>
-        </h1>
+        <HomeStackText id="training-title" :lines="headline" :aria-label="t('training.lift.title') + ' ' + t('training.lift.accent')" />
         <div class="lead">
-          <p :key="lead">{{ lead }}</p>
+          <Transition name="copy">
+            <p :key="lead">{{ lead }}</p>
+          </Transition>
         </div>
-        <span class="sr-only" role="status">{{ paused ? title + ' ' + accent + ' ' + lead : '' }}</span>
+        <span class="sr-only" role="status">{{ paused ? headline.map(line => line.text).join(' ') + ' ' + lead : '' }}</span>
         <div class="hero-cta">
           <NuxtLink :to="href('/get')" class="install">
             {{ t('training.download') }}
@@ -129,10 +141,18 @@ useHead({ link: [{ rel: 'preload', as: 'image', href: '/assets/training/lift.web
 </template>
 
 <style scoped>
+@font-face {
+  font-family: Archivo;
+  font-weight: 400 700;
+  font-stretch: 100% 125%;
+  font-display: swap;
+  src: url('/assets/fonts/archivo.woff2') format('woff2');
+}
 .training-hero {
   --chalk: #fffdf6;
   --ink: #0c0e0e;
   --ease: cubic-bezier(.16, 1, .3, 1);
+  --ease-in: cubic-bezier(.6, 0, .8, .2);
   --light: 119 165 214;
   padding-block: 0 !important;
   overflow: clip;
@@ -174,33 +194,17 @@ useHead({ link: [{ rel: 'preload', as: 'image', href: '/assets/training/lift.web
 .training-copy { position: relative; z-index: 1; pointer-events: none; }
 .training-copy > * { pointer-events: auto; width: fit-content; }
 .training-copy .sr-only { width: 1px; }
-#training-title {
-  margin: 0 0 0 -.046em;
-  font: 700 clamp(68px, min(8.47vw, 15.25svh), 156px)/.965 var(--liftag-font-nav);
-  letter-spacing: .004em;
-  word-spacing: .045em;
-  -webkit-text-stroke: .014em;
-  text-transform: uppercase;
-  transform: skewX(-5deg);
-}
-#training-title:lang(sk) { line-height: 1.115; }
-.result #training-title { font-variant-numeric: tabular-nums; }
-#training-title span, #training-title b {
-  display: block;
-  width: fit-content;
-  white-space: nowrap;
-  font-weight: inherit;
-}
-.training-accent { color: var(--liftag-primary); }
+#training-title { width: min(91%, 65svh); }
 .lead {
-  font: 400 clamp(17px, 1.36vw, 23px)/1.5 var(--liftag-font-body);
-  letter-spacing: -.027em;
+  position: relative;
+  font: 400 clamp(17px, 1.36vw, 23px)/1.5 Archivo, var(--liftag-font-body);
   color: #d4d9e3;
   margin-top: clamp(24px, 3.65svh, 42px);
   max-width: min(23.5em, 99%);
   min-height: 3em;
 }
 .lead p { margin: 0; text-wrap: pretty; }
+.lead .copy-leave-active { position: absolute; inset: 0; pointer-events: none; }
 button, .hero-cta a {
   display: inline-flex;
   align-items: center;
@@ -324,15 +328,13 @@ canvas, .still { display: block; position: absolute; inset: 0; width: 100%; heig
   .chapters button:hover { color: white; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #training-title b { animation: rise .76s var(--ease) backwards; }
-  #training-title .training-accent b { animation-delay: .09s; }
-  .lead p { animation: reveal .8s var(--ease) backwards; }
+  .lead p { transition: opacity .6s .22s, transform .9s .22s var(--ease); }
+  @starting-style {
+    .lead p { opacity: 0; transform: translateY(22px); }
+  }
+  .lead .copy-enter-from, .lead .copy-leave-to { opacity: 0; transform: translateY(22px); }
+  .lead .copy-leave-active { transition: opacity .25s, transform .4s var(--ease-in); }
 }
-@keyframes rise {
-  from { transform: translate(-.19em, .7em) skewX(-7deg); clip-path: inset(0 -10% 100%); opacity: 0; }
-  to { transform: none; clip-path: inset(-30% -10%); opacity: 1; }
-}
-@keyframes reveal { from { transform: translateY(14px); opacity: 0; } }
 @media (min-width: 1860px) {
   .training-layout { padding-inline: 118px; }
 }
@@ -346,9 +348,6 @@ canvas, .still { display: block; position: absolute; inset: 0; width: 100%; heig
   .hero-cta :is(a, button) { font-size: 14px; padding-inline: 12px; }
   .hero-cta .install svg { display: none; }
 }
-@media (min-width: 761px) and (aspect-ratio > 1/1) {
-  #training-title:lang(sk) { font-size: min(7.92vw, 14.6svh, 147px); }
-}
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {
   .training-hero::before { background: radial-gradient(ellipse 105% 65% at 60% 65%, #314462, transparent); }
   .training-layout {
@@ -359,8 +358,7 @@ canvas, .still { display: block; position: absolute; inset: 0; width: 100%; heig
   }
   .training-copy { text-align: center; width: 100%; }
   .training-copy > * { margin-inline: auto; }
-  #training-title { margin: 0 auto; font-size: min(18.1vw, 9.25svh, 110px); }
-  #training-title span { margin: auto; }
+  #training-title { margin: 0 auto; width: min(100%, 44svh, 520px); }
   .lead { font-size: clamp(15px, 3.97vw, 19px); max-width: min(26em, 100%); line-height: 1.39; min-height: 2.78em; margin-top: 16px; }
   .lead p { text-wrap: balance; }
   .logger-glass { --hit-size: 58px; }
@@ -383,7 +381,7 @@ canvas, .still { display: block; position: absolute; inset: 0; width: 100%; heig
   .chapters button { font-size: 13px; }
 }
 @media (max-width: 760px) and (max-height: 714px) {
-  #training-title { font-size: min(17vw, 8.7svh); }
+  #training-title { width: min(100%, 41svh); }
   .studio { min-width: min(110%, 340px); margin: -5% 0; }
 }
 @media (max-width: 348px) {

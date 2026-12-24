@@ -5,6 +5,9 @@ test('the 3D logger carries the set into the result and resets', async ({ page }
   const hero = page.getByRole('region', { name: 'Explore LIFTAG' })
   await expect(hero.locator('canvas')).toBeVisible()
   await hero.getByRole('button', { name: 'Try a set' }).click()
+  // The text is present throughout the morph. Wait for the controls to
+  // become interactive before WebKit tries to scroll an unused target into view.
+  await expect(hero.locator('.logger-glass:not([inert])')).toBeVisible()
   const demo = hero.getByRole('group', { name: 'Try logging a set' })
   await demo.getByRole('button', { name: 'Add 2.5 kg' }).click()
   await demo.getByRole('button', { name: 'Add one rep' }).press('Enter')
@@ -23,6 +26,7 @@ test('the paused logger follows the cursor and lets visitors drag from the phone
   const canvas = hero.locator('canvas')
   await expect(canvas).toBeVisible()
   await hero.getByRole('button', { name: 'Try a set' }).click()
+  await expect(hero.locator('.logger-glass:not([inert])')).toBeVisible()
   const demo = hero.getByRole('group', { name: 'Try logging a set' })
   await expect(demo).toBeVisible()
   await expect(hero.getByRole('button', { name: 'Play animation' })).toBeVisible()
@@ -105,12 +109,23 @@ test('each Slovak scene keeps its heading, actions and transport in reach on a s
   await expect(hero.locator('canvas')).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   const controls = hero.getByRole('group', { name: 'Spoznaj LIFTAG' })
+  const heading = hero.getByRole('heading', { level: 1 })
+  const firstHeight = (await heading.boundingBox())!.height
   for (const name of ['Tréning', 'Sken', 'Zápis', 'Pokrok']) {
     const button = controls.getByRole('button', { name, exact: true })
     await button.click()
     await expect(button).toHaveAttribute('aria-pressed', 'true')
     await expect(controls).toBeInViewport({ ratio: 1 })
-    await expect(hero.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 })
+    await expect(heading).toBeInViewport({ ratio: 1 })
+    const lines = heading.locator('.stack-text__ink')
+    await expect(lines).toHaveCount(2)
+    const box = (await heading.boundingBox())!
+    expect(box.height).toBe(firstHeight)
+    // Allow for side bearings beyond the visible edges of the ink.
+    for (const line of await lines.all()) {
+      expect(Math.abs((await line.boundingBox())!.width / box.width - 1)).toBeLessThan(.04)
+      expect(await line.evaluate(el => el.getAnimations().length)).toBe(0)
+    }
     await expect(hero.getByRole('link')).toBeInViewport({ ratio: 1 })
   }
 })

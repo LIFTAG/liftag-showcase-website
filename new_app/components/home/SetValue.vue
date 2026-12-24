@@ -16,7 +16,7 @@ defineProps<{ field: 'weight' | 'reps', step: number, min: number, max: number }
     >
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 7-7 7 7" /></svg>
     </button>
-    <output :class="{ fractional: value % 1 }">{{ n(value) }}<small v-if="field === 'weight'"> kg</small></output>
+    <output :class="{ fractional: value % 1 }"><b :key="value">{{ n(value) }}</b><small v-if="field === 'weight'"> kg</small></output>
     <button
       type="button"
       :aria-label="t(field === 'weight' ? 'training.decreaseWeight' : 'training.decreaseReps')"
@@ -85,5 +85,9 @@ output {
   line-height: 15cqw;
 }
 output.fractional { font-size: 11cqw; }
+@media (prefers-reduced-motion: no-preference) {
+  output b { animation: rep-in .3s var(--ease); }
+}
+@keyframes rep-in { from { transform: translateY(60%); } }
 small { font: 500 4.8cqw/1 var(--liftag-font-body); letter-spacing: -.025em; }
 </style>
