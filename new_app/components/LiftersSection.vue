@@ -1,521 +1,124 @@
 <script setup lang="ts">
 import { en, sk } from '~/i18n/messages/marketing'
+
 const { t, tm, rt } = useI18n({ useScope: 'local', messages: { en, sk } })
 const { href } = useSiteLocale()
-interface FeatureCardProps {
-  span: string
-  tall?: boolean
-  img?: string
-  imgPosition?: string
-  imgScale?: number
-  imgPanTo?: string
-  imgPanBackTo?: string
-  visualHeight?: string
-  maskBottomEdge?: boolean
-  tag: string
-  title: string
-  body: string
-  compact?: boolean
-  href?: string
-  linkLabel?: string
-  lifts?: { href: string; label: string }[]
+
+// One chest day in the app, in the order a lifter meets the screens.
+const SCREENS = ['exercises', 'active-session', 'log-set', 'history', 'progression']
+const SIZES = '(min-width: 960px) clamp(290px, 27vw, 380px), min(70vw, 300px)'
+
+const steps = computed(() =>
+  (tm('marketing.lifters.steps') as Array<{ title: string, body: string, alt: string }>).map((step, i) => {
+    const src = `/assets/screens/${SCREENS[i]}`
+    return {
+      title: rt(step.title),
+      body: rt(step.body),
+      alt: rt(step.alt),
+      src: `${src}.webp`,
+      srcset: `${src}-360.webp 360w, ${src}-560.webp 560w, ${src}-640.webp 640w, ${src}.webp 800w`,
+    }
+  }),
+)
+
+const active = ref(0)
+const previous = ref(-1)
+
+function show(index: number) {
+  if (index === active.value) return
+  previous.value = active.value
+  active.value = index
 }
 
-const cards: FeatureCardProps[] = [
-  {
-    span: 'span 7',
-    tall: true,
-    img: '/assets/screens/progression.webp',
-    imgPosition: '50% 74%',
-    imgScale: 1.12,
-    imgPanTo: '84%',
-    imgPanBackTo: '68%',
-    visualHeight: '64%',
-    maskBottomEdge: true,
-    tag: 'PROGRESS INSIGHTS',
-    title: 'Progress, not vibes.',
-    body: 'Per-session weight, 1RM, and total volume, auto-aggregated across every workout. Watch the line climb.',
-  },
-  {
-    span: 'span 5',
-    tall: true,
-    img: '/assets/screens/log-set.webp',
-    imgPosition: '50% 48%',
-    imgPanTo: '82%',
-    visualHeight: '64%',
-    tag: 'LOG SET',
-    title: 'Two taps. Set logged.',
-    body: 'Weight × reps. RPE optional. The timer auto-runs between sets so you don\'t have to think.',
-  },
-  {
-    span: 'span 5',
-    img: '/assets/screens/active-session.webp',
-    imgPosition: '50% 53%',
-    imgPanTo: '83%',
-    visualHeight: '220px',
-    tag: 'ROUTINES + SUPERSETS',
-    title: 'Plans that flex with you.',
-    body: 'Build routines, share them, run supersets. Every session adapts to your real performance.',
-  },
-  {
-    span: 'span 4',
-    img: '/assets/screens/history.webp',
-    imgPosition: '50% 29%',
-    imgPanTo: '83%',
-    visualHeight: '220px',
-    tag: 'HISTORY',
-    title: 'Every session, dated.',
-    body: 'Calendar + by-body-part. Find any session in two taps.',
-  },
-  {
-    span: 'span 3',
-    img: '/assets/screens/exercises.webp',
-    imgPosition: '50% 17%',
-    imgPanTo: '100%',
-    visualHeight: '230px',
-    tag: 'LIBRARY',
-    title: '400+ exercises. Form videos.',
-    body: 'Vetted by coaches, not influencers.',
-    compact: true,
-    href: '/exercises',
-    linkLabel: 'Browse the library',
-    lifts: [
-      { href: '/exercises/pull-up', label: 'pull-up' },
-      { href: '/exercises/standing-barbell-overhead-press', label: 'overhead press' },
-      { href: '/exercises/barbell-romanian-deadlift-rdl', label: 'Romanian deadlift' },
-    ],
-  },
-]
+// Below this width every step sits open in a swipeable row, so the headings
+// stop being buttons. CSS owns the layout; this only keeps the semantics honest.
+const compact = ref(false)
+let compactMql: MediaQueryList | null = null
+const syncCompact = () => { compact.value = compactMql?.matches ?? false }
 
-const numbers = [
-  { n: '< 2s', l: 'Avg time to log a set' },
-  { n: '∞', l: 'Sessions stored' },
-  { n: 'EN · SK', l: 'Languages, day one' },
-  { n: '0', l: 'Spreadsheets required' },
-]
-
-const localizedLibraryLabels = computed(() => [
-  t('marketing.lifters.libraryLinkPullUp'),
-  t('marketing.lifters.libraryLinkOverheadPress'),
-  t('marketing.lifters.libraryLinkRomanianDeadlift'),
-])
-
-const localizedCards = computed(() => {
-  const copy = tm('marketing.lifters.cards') as Array<{ tag: string, title: string, body: string, linkLabel?: string }>
-  return cards.map((card, i) => ({
-    ...card,
-    tag: rt(copy[i].tag),
-    title: rt(copy[i].title),
-    body: rt(copy[i].body),
-    linkLabel: copy[i].linkLabel ? rt(copy[i].linkLabel) : undefined,
-    href: card.href ? href(card.href) : undefined,
-    lifts: card.lifts?.map((lift, liftIndex) => ({
-      ...lift,
-      href: href(lift.href),
-      label: localizedLibraryLabels.value[liftIndex] ?? lift.label,
-    })),
-  }))
+onMounted(() => {
+  compactMql = window.matchMedia('(max-width: 959.98px)')
+  compactMql.addEventListener('change', syncCompact)
+  syncCompact()
 })
-
-const localizedNumbers = computed(() => {
-  const copy = tm('marketing.lifters.numbers') as Array<{ label: string }>
-  return numbers.map((number, i) => ({ ...number, l: rt(copy[i].label) }))
-})
-
-function imgPositionX(card: FeatureCardProps) {
-  return card.imgPosition?.split(/\s+/)[0] ?? '50%'
-}
-
-function imgPositionY(card: FeatureCardProps) {
-  return card.imgPosition?.split(/\s+/)[1] ?? '50%'
-}
-
-function imgPanY(card: FeatureCardProps, delta: number) {
-  const y = Number.parseFloat(imgPositionY(card))
-  if (Number.isNaN(y)) return imgPositionY(card)
-  return `${Math.min(100, Math.max(0, y + delta))}%`
-}
-
-function imgPanTo(card: FeatureCardProps) {
-  return card.imgPanTo ?? imgPanY(card, 20)
-}
-
-function imgPanBackTo(card: FeatureCardProps) {
-  return card.imgPanBackTo ?? imgPanY(card, -4)
-}
-
-function screenSrcset(src: string | undefined) {
-  if (!src?.startsWith('/assets/screens/') || !src.endsWith('.webp')) return undefined
-
-  const base = src.slice(0, -'.webp'.length)
-  return `${base}-360.webp 360w, ${base}-560.webp 560w, ${base}-640.webp 640w, ${src} 800w`
-}
-
-// Per-card hover state
-const hovered = ref<Record<number, boolean>>({})
-const tapPanCard = ref<number | null>(null)
-const isTapPanMode = ref(false)
-const cardStates = ref<Record<number, 'before' | 'visible' | 'after'>>({})
-const cardEls: HTMLElement[] = []
-
-const sectionRef = ref<HTMLElement | null>(null)
-const gridRef = ref<HTMLElement | null>(null)
-
-let cardObserver: IntersectionObserver | null = null
-let sectionObserver: IntersectionObserver | null = null
-let tapPanModeCleanup: (() => void) | null = null
-let spotlightCleanup: (() => void) | null = null
-let spotRaf = 0
-let lastSpotEvent: PointerEvent | null = null
-let sectionInView = false
-
-function setCardRef(el: unknown, index: number) {
-  if (typeof HTMLElement === 'undefined' || !(el instanceof HTMLElement)) return
-  cardEls[index] = el
-}
-
-function cardStateClass(index: number) {
-  return `is-${cardStates.value[index] ?? 'after'}`
-}
-
-function isCardActive(index: number) {
-  return Boolean(hovered.value[index]) || tapPanCard.value === index
-}
-
-function toggleCardPan(index: number) {
-  if (!isTapPanMode.value) return
-  tapPanCard.value = tapPanCard.value === index ? null : index
-}
-
-function setCardState(index: number, state: 'before' | 'visible' | 'after') {
-  if (cardStates.value[index] === state) return
-  cardStates.value[index] = state
-}
-
-function processSpotlight() {
-  spotRaf = 0
-  const event = lastSpotEvent
-  if (!event) return
-  const target = event.target
-  if (!(target instanceof Element)) return
-  const card = target.closest('.lifters-card')
-  if (!(card instanceof HTMLElement)) return
-  const rect = card.getBoundingClientRect()
-  card.style.setProperty('--spot-x', `${event.clientX - rect.left}px`)
-  card.style.setProperty('--spot-y', `${event.clientY - rect.top}px`)
-}
-
-function attachSpotlight() {
-  const grid = gridRef.value
-  if (!grid || spotlightCleanup) return
-
-  const onMove = (event: PointerEvent) => {
-    lastSpotEvent = event
-    if (!spotRaf) spotRaf = requestAnimationFrame(processSpotlight)
-  }
-  const onLeave = () => {
-    lastSpotEvent = null
-  }
-
-  grid.addEventListener('pointermove', onMove, { passive: true })
-  grid.addEventListener('pointerleave', onLeave, { passive: true })
-  spotlightCleanup = () => {
-    grid.removeEventListener('pointermove', onMove)
-    grid.removeEventListener('pointerleave', onLeave)
-    if (spotRaf) cancelAnimationFrame(spotRaf)
-    spotRaf = 0
-    lastSpotEvent = null
-    spotlightCleanup = null
-  }
-}
-
-function detachSpotlight() {
-  spotlightCleanup?.()
-}
-
-function syncSpotlight() {
-  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (sectionInView && finePointer && !reduce) attachSpotlight()
-  else detachSpotlight()
-}
-
-onMounted(async () => {
-  if (sectionRef.value) {
-    sectionObserver = new IntersectionObserver(
-      ([entry]) => {
-        sectionInView = entry?.isIntersecting ?? false
-        syncSpotlight()
-      },
-      { threshold: 0 },
-    )
-    sectionObserver.observe(sectionRef.value)
-  }
-
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    cards.forEach((_, index) => setCardState(index, 'visible'))
-    return
-  }
-
-  await nextTick()
-
-  const tapPanModeQuery = window.matchMedia('(hover: none), (pointer: coarse)')
-  const syncTapPanMode = () => {
-    isTapPanMode.value = tapPanModeQuery.matches
-    if (!tapPanModeQuery.matches) tapPanCard.value = null
-  }
-  syncTapPanMode()
-  if (tapPanModeQuery.addEventListener) {
-    tapPanModeQuery.addEventListener('change', syncTapPanMode)
-    tapPanModeCleanup = () => tapPanModeQuery.removeEventListener('change', syncTapPanMode)
-  } else {
-    tapPanModeQuery.addListener(syncTapPanMode)
-    tapPanModeCleanup = () => tapPanModeQuery.removeListener(syncTapPanMode)
-  }
-
-  cardObserver = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        const index = Number((entry.target as HTMLElement).dataset.cardIndex)
-        if (Number.isNaN(index)) return
-
-        if (entry.isIntersecting) {
-          setCardState(index, 'visible')
-          return
-        }
-
-        const viewportH = useStableViewportHeight() || window.innerHeight
-        const isAboveViewportCenter = entry.boundingClientRect.top < viewportH * 0.5
-        setCardState(index, isAboveViewportCenter ? 'before' : 'after')
-      })
-    },
-    {
-      threshold: 0.02,
-      rootMargin: '-22% 0px -12% 0px',
-    },
-  )
-
-  cardEls.forEach((el, index) => {
-    el.dataset.cardIndex = String(index)
-    setCardState(index, 'after')
-    cardObserver?.observe(el)
-  })
-})
-
-onBeforeUnmount(() => {
-  cardObserver?.disconnect()
-  sectionObserver?.disconnect()
-  tapPanModeCleanup?.()
-  detachSpotlight()
-})
+onBeforeUnmount(() => compactMql?.removeEventListener('change', syncCompact))
 </script>
 
 <template>
-  <section
-    id="lifters"
-    ref="sectionRef"
-    :style="{
-      background: '#000',
-      borderTop: '1px solid rgba(255,255,255,0.06)',
-      padding: '160px 0',
-      position: 'relative',
-      overflow: 'hidden',
-    }"
-  >
-    <!-- Background glow -->
-    <div class="section-glow is-green" style="--glow-blur: 60px;" />
+  <section id="lifters" class="lifters">
+    <div class="container">
+      <div class="lifters__grid">
+        <div class="lifters__panel" aria-hidden="true" />
 
-    <div class="container" style="position: relative;">
-      <SectionHeader :cols="'1.6fr 1fr'" :copy-max="380">
-        <template #title>
-          {{ t('marketing.lifters.title') }}
-        </template>
-        <template #eyebrow>{{ t('marketing.lifters.eyebrow') }}</template>
-        {{ t('marketing.lifters.lead') }}
-      </SectionHeader>
-
-      <!-- Bento grid -->
-      <div
-        ref="gridRef"
-        class="bento-grid"
-        :style="{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(12, 1fr)',
-          gap: '18px',
-        }"
-      >
-        <div
-          v-for="(card, i) in localizedCards"
-          :key="i"
-          :ref="(el) => setCardRef(el, i)"
-          :class="['lifters-card', cardStateClass(i), { 'is-pan-active': tapPanCard === i }]"
-          @mouseenter="hovered[i] = true"
-          @mouseleave="hovered[i] = false"
-          @click="toggleCardPan(i)"
-          :style="{
-            '--card-delay': `${i * 70}ms`,
-            gridColumn: card.span,
-            gridRow: card.tall ? 'span 2' : 'auto',
-            background: '#0a0a0a',
-            border: isCardActive(i)
-              ? '1px solid rgba(204,255,0,0.3)'
-              : '1px solid rgba(255,255,255,0.06)',
-            borderRadius: '28px',
-            overflow: 'hidden',
-            position: 'relative',
-            isolation: 'isolate',
-            backfaceVisibility: 'hidden',
-            minHeight: card.tall ? '600px' : '320px',
-            display: 'flex',
-            flexDirection: 'column',
-            cursor: 'pointer',
-            boxShadow: isCardActive(i)
-              ? '0 20px 60px rgba(0,0,0,0.6), 0 0 30px rgba(204,255,0,0.1)'
-              : 'none',
-          }"
-        >
-          <div class="lifters-card-wash" aria-hidden="true" />
-          <!-- Image area -->
-          <div
-            v-if="card.img"
-            :style="{
-              position: 'relative',
-              height: card.visualHeight ?? (card.compact ? '200px' : card.tall ? '60%' : '200px'),
-              overflow: 'hidden',
-              background: '#000',
-              transform: 'translateZ(0)',
-              backfaceVisibility: 'hidden',
-            }"
-          >
-            <img
-              :src="card.img"
-              :srcset="screenSrcset(card.img)"
-              sizes="(max-width: 768px) 100vw, 50vw"
-              :alt="card.title"
-              width="800"
-              height="1739"
-              loading="lazy"
-              decoding="async"
-                class="lifters-card-image"
-                :style="{
-                  '--img-x': imgPositionX(card),
-                  '--img-y': imgPositionY(card),
-                  '--img-pan-a': imgPanTo(card),
-                  '--img-pan-b': imgPanBackTo(card),
-                  '--img-pan-duration': `${5.2 + (i % 3) * 0.5}s`,
-                  position: 'absolute',
-                  inset: 0,
-                  transform: `scale(${card.imgScale ?? 1})`,
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  transformOrigin: card.imgPosition ?? '50% 50%',
-                  willChange: 'object-position, transform',
-                  backfaceVisibility: 'hidden',
-                  borderRadius: '0',
-                }"
-            />
-            <div
-              :style="{
-                position: 'absolute',
-                inset: '0 0 -2px 0',
-                background: 'linear-gradient(180deg, rgba(10,10,10,0) 45%, #0a0a0a 96%)',
-                pointerEvents: 'none',
-                transform: 'translateZ(0)',
-              }"
-            />
-            <div
-              v-if="card.maskBottomEdge"
-              class="lifters-card-bottom-edge-mask"
-              aria-hidden="true"
-            />
-          </div>
-
-          <!-- Text content -->
-          <div
-            :style="{
-              padding: card.compact ? '20px' : '32px',
-              flex: 1,
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'flex-end',
-              position: 'relative',
-              zIndex: 2,
-            }"
-          >
-            <div class="protocol" :style="{ color: '#CCFF00', marginBottom: '12px', fontSize: '10px' }">
-              {{ card.tag }}
-            </div>
-            <h3
-              :style="{
-                margin: 0,
-                fontFamily: '\'Space Grotesk\', sans-serif',
-                fontWeight: 700,
-                fontStyle: 'italic',
-                fontSize: card.compact ? '20px' : card.tall ? '32px' : '26px',
-                lineHeight: 1.05,
-                letterSpacing: '-0.03em',
-                textTransform: 'uppercase',
-                color: '#fff',
-              }"
-            >
-              {{ card.title }}
-            </h3>
-            <p
-              :style="{
-                color: 'rgba(255,255,255,0.6)',
-                fontWeight: 300,
-                fontSize: card.compact ? '13px' : '14.5px',
-                lineHeight: 1.55,
-                marginTop: '12px',
-                marginBottom: 0,
-              }"
-            >
-              {{ card.body }}
-              <i18n-t v-if="card.lifts?.length" keypath="marketing.lifters.libraryPrompt" tag="span">
-                <template #pullUp>
-                  <NuxtLink :to="card.lifts[0].href" class="lifters-inline-lift" @click.stop>{{ card.lifts[0].label }}</NuxtLink>
-                </template>
-                <template #overheadPress>
-                  <NuxtLink :to="card.lifts[1].href" class="lifters-inline-lift" @click.stop>{{ card.lifts[1].label }}</NuxtLink>
-                </template>
-                <template #romanianDeadlift>
-                  <NuxtLink :to="card.lifts[2].href" class="lifters-inline-lift" @click.stop>{{ card.lifts[2].label }}</NuxtLink>
-                </template>
-              </i18n-t>
-            </p>
-            <NuxtLink
-              v-if="card.href"
-              :to="card.href"
-              class="lifters-card-link"
-              @click.stop
-            >
-              {{ card.linkLabel }} →
-            </NuxtLink>
-          </div>
+        <div class="lifters__intro">
+          <h2 class="display lifters__title">{{ t('marketing.lifters.title') }}</h2>
+          <p class="lifters__lead">{{ t('marketing.lifters.lead') }}</p>
         </div>
-      </div>
 
-      <!-- Numbers row -->
-      <div
-        class="metrics-strip-4"
-        :style="{
-          marginTop: '80px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: '24px',
-          paddingTop: '60px',
-          borderTop: '1px solid var(--liftag-border-strong)',
-        }"
-      >
-        <div v-for="(pair, i) in localizedNumbers" :key="i" class="reveal">
-          <div
-            class="stat-num"
-            style="--stat-num-size: clamp(32px, 3.6vw, 48px);"
-          >
-            {{ pair.n }}
-          </div>
-          <div class="stat-label">{{ pair.l }}</div>
+        <div
+          class="lifters__rail"
+          :class="{ 'is-moving': previous >= 0, 'is-upward': previous > active }"
+          :role="compact ? 'region' : undefined"
+          :aria-label="compact ? t('marketing.lifters.screens') : undefined"
+          :tabindex="compact ? 0 : undefined"
+        >
+          <ol class="lifters__steps">
+            <li
+              v-for="(step, i) in steps"
+              :key="step.src"
+              class="step"
+              :class="{ 'is-active': active === i, 'is-previous': previous === i }"
+            >
+              <div class="step__copy">
+                <h3 class="step__title">
+                  <span v-if="compact" class="step__label">{{ step.title }}</span>
+                  <button
+                    v-else
+                    type="button"
+                    class="step__label"
+                    :aria-expanded="active === i"
+                    :aria-disabled="active === i || undefined"
+                    :aria-controls="`lifters-step-${i}`"
+                    @click="show(i)"
+                  >{{ step.title }}</button>
+                </h3>
+                <div :id="`lifters-step-${i}`" class="step__fold">
+                  <div class="step__body">
+                    <p>
+                      {{ step.body }}
+                      <i18n-t v-if="i === 0" keypath="marketing.lifters.libraryPrompt" tag="span">
+                        <template #pullUp>
+                          <NuxtLink :to="href('/exercises/pull-up')">{{ t('marketing.lifters.libraryLinkPullUp') }}</NuxtLink>
+                        </template>
+                        <template #overheadPress>
+                          <NuxtLink :to="href('/exercises/standing-barbell-overhead-press')">{{ t('marketing.lifters.libraryLinkOverheadPress') }}</NuxtLink>
+                        </template>
+                        <template #romanianDeadlift>
+                          <NuxtLink :to="href('/exercises/barbell-romanian-deadlift-rdl')">{{ t('marketing.lifters.libraryLinkRomanianDeadlift') }}</NuxtLink>
+                        </template>
+                      </i18n-t>
+                    </p>
+                    <NuxtLink v-if="i === 0" :to="href('/exercises')" class="step__link">
+                      {{ t('marketing.lifters.libraryLink') }}
+                    </NuxtLink>
+                  </div>
+                </div>
+              </div>
+
+              <figure class="step__screen" :aria-hidden="!compact && active !== i ? true : undefined">
+                <img
+                  :src="step.src"
+                  :srcset="step.srcset"
+                  :sizes="SIZES"
+                  :alt="step.alt"
+                  width="800"
+                  height="1739"
+                  loading="lazy"
+                  decoding="async"
+                >
+              </figure>
+            </li>
+          </ol>
         </div>
       </div>
     </div>
@@ -523,215 +126,342 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.lifters-card-link {
-  display: inline-block;
-  margin-top: 12px;
-  color: var(--liftag-primary);
-  font-family: var(--liftag-font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-decoration: none;
+.lifters {
+  overflow: clip;
+  padding-block: 0;
+  color: var(--liftag-chalk);
+  background: var(--liftag-ink);
+}
+
+.lifters__intro {
+  padding-block: clamp(72px, 20vw, 104px) 40px;
+}
+
+.lifters__title {
+  font-size: clamp(38px, 13vw, 88px);
+}
+
+.lifters__lead {
+  max-width: 36em;
+  margin: 24px 0 0;
+  font-size: clamp(17px, 1.3vw, 20px);
+  line-height: 1.5;
+  color: color-mix(in oklch, var(--liftag-chalk) 80%, var(--liftag-ink));
+  text-wrap: pretty;
+}
+
+/* Small screens: the whole workout side by side on lime, one swipe per step. */
+.lifters__panel {
+  display: none;
+}
+
+.lifters__rail {
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: var(--liftag-ink) transparent;
+  color: var(--liftag-ink);
+  background: var(--liftag-primary);
+}
+
+.lifters__rail:focus-visible {
+  outline: 3px solid var(--liftag-ink);
+  outline-offset: -6px;
+}
+
+.lifters__steps {
+  display: flex;
+  gap: 32px;
+  width: max-content;
+  margin: 0;
+  padding: 48px 16px 56px 0;
+  list-style: none;
+}
+
+.step {
+  --device: min(70vw, 300px);
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  width: var(--device);
+  scroll-snap-align: center;
+}
+
+.step__title {
+  margin: 0;
+}
+
+.step__label {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  font-family: var(--liftag-font-display);
+  font-size: clamp(22px, 7.2vw, 31px);
+  font-weight: 900;
+  font-stretch: 76%;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-align: left;
   text-transform: uppercase;
+  color: inherit;
+  background: none;
 }
 
-.lifters-card-link:hover {
-  color: #fff;
+.step__body p {
+  max-width: 46ch;
+  margin: 12px 0 0;
+  font-size: clamp(16px, 1.25vw, 18px);
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 
-.lifters-inline-lift {
-  color: var(--liftag-primary);
+.step__body a {
+  font-weight: 700;
+  color: inherit;
   text-decoration: underline;
-  text-decoration-color: rgba(204, 255, 0, 0.4);
-  text-underline-offset: 2px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
 }
 
-.lifters-inline-lift:hover {
-  color: #fff;
+.step__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 4px;
 }
 
-.lifters-card {
-  --spot-x: 50%;
-  --spot-y: 50%;
-  opacity: 0;
-  transform: translate3d(0, 46px, 0) scale(0.965);
-  filter: blur(8px);
-  transition:
-    opacity 760ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 860ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 760ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 350ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 220ms ease;
-  transition-delay: 0ms, 0ms, 0ms, 0ms, 0ms;
-}
-
-.lifters-card::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  border-radius: inherit;
-  padding: 1px;
-  pointer-events: none;
-  background: radial-gradient(
-    240px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    rgba(204, 255, 0, 0.5),
-    rgba(204, 255, 0, 0.06) 45%,
-    transparent 70%
-  );
-  -webkit-mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#000 0 0) content-box,
-    linear-gradient(#000 0 0);
-  mask-composite: exclude;
-  opacity: 0;
-  transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.lifters-card-wash {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: radial-gradient(
-    240px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    rgba(204, 255, 0, 0.05),
-    transparent 55%
-  );
-  opacity: 0;
-  transition: opacity 250ms cubic-bezier(0.22, 1, 0.36, 1);
+.step__body a:focus-visible {
+  outline: 2px solid var(--liftag-ink);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .lifters-card:hover::before,
-  .lifters-card:hover .lifters-card-wash {
-    opacity: 1;
+  .step__body a:hover {
+    text-decoration-thickness: 3px;
   }
 }
 
-.lifters-card::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.24), rgba(0, 0, 0, 0.42)),
-    rgba(0, 0, 0, 0.22);
-  opacity: 1;
-  transition: opacity 460ms cubic-bezier(0.16, 1, 0.3, 1);
+/* The screen fills the device at close to the app's real size. */
+.step__screen {
+  order: -1;
+  margin: 0;
+  border-radius: calc(var(--device) * 0.13);
+  box-shadow:
+    0 0 0 calc(var(--device) * 0.026) var(--liftag-ink),
+    0 0 0 calc(var(--device) * 0.026 + 1.5px) oklch(42% 0.01 210);
 }
 
-.lifters-card:hover::after {
-  opacity: 0.18;
+.step__screen img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: inherit;
 }
 
-.lifters-card.is-pan-active::after {
-  opacity: 0.18;
-}
-
-.lifters-card.is-visible {
-  opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
-  filter: blur(0);
-  transition-delay: var(--card-delay, 0ms), var(--card-delay, 0ms), var(--card-delay, 0ms), 0ms, 0ms;
-}
-
-.lifters-card.is-visible:active {
-  transform: translate3d(0, 0, 0) scale(0.995);
-}
-
-.lifters-card.is-before {
-  opacity: 0;
-  transform: translate3d(0, -38px, 0) scale(0.985);
-  filter: blur(5px);
-}
-
-.lifters-card.is-after {
-  opacity: 0;
-  transform: translate3d(0, 46px, 0) scale(0.965);
-  filter: blur(8px);
-}
-
-.lifters-card-image {
-  object-position: var(--img-x, 50%) var(--img-y, 50%);
-  pointer-events: none;
-  animation: liftersScreenshotPan var(--img-pan-duration, 5.8s) cubic-bezier(0.45, 0, 0.2, 1) infinite;
-  animation-play-state: paused;
-}
-
-.lifters-card-bottom-edge-mask {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  z-index: 2;
-  height: 5px;
-  pointer-events: none;
-  background: #0a0a0a;
-  transform: translateZ(0);
-}
-
-.lifters-card:hover .lifters-card-image {
-  animation-play-state: running;
-}
-
-.lifters-card.is-pan-active .lifters-card-image {
-  animation-play-state: running;
-}
-
-@keyframes liftersScreenshotPan {
-  0%, 100% {
-    object-position: var(--img-x, 50%) var(--img-y, 50%);
+/* Wide screens: the open step turns lime and joins the panel holding its screen. */
+@media (min-width: 960px) {
+  .lifters__grid {
+    --panel: clamp(358px, 42%, 560px);
+    --device: clamp(290px, 27vw, 380px);
+    --pad: clamp(72px, 7vw, 112px);
+    --slab: clamp(58px, 5.4vw, 80px);
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    min-height: calc(var(--device) * 2.174 + var(--pad) * 2);
+    padding-block: var(--pad);
   }
-  44% {
-    object-position: var(--img-x, 50%) var(--img-pan-a, 56%);
+
+  .lifters__panel {
+    display: block;
+    position: absolute;
+    inset: 0 -50vw 0 calc(100% - var(--panel));
+    background: var(--liftag-primary);
   }
-  78% {
-    object-position: var(--img-x, 50%) var(--img-pan-b, 44%);
+
+  .lifters__intro {
+    width: calc(100% - var(--panel));
+    box-sizing: border-box;
+    padding: 0 40px 0 0;
   }
+
+  .lifters__title {
+    font-size: clamp(60px, 6.7vw, 100px);
+  }
+
+  .lifters__rail {
+    width: calc(100% - var(--panel));
+    margin: clamp(36px, 3.6vw, 56px) 0 0;
+    padding: 0;
+    overflow: visible;
+    color: inherit;
+    background: none;
+  }
+
+  .lifters__steps {
+    display: block;
+    width: auto;
+    min-height: calc(var(--slab) * 5 + 184px);
+    padding: 0;
+  }
+
+  .step {
+    --device: inherit;
+    display: block;
+    width: auto;
+  }
+
+  .step__copy {
+    position: relative;
+    isolation: isolate;
+    transition: color 220ms ease;
+  }
+
+  .step__copy::before,
+  .step__copy::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: -50vw;
+    pointer-events: none;
+  }
+
+  .step__copy::before {
+    inset-block: 0;
+    right: -1px;
+    background: var(--liftag-primary);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 560ms var(--ease-out-expo);
+  }
+
+  .step__copy::after {
+    top: 0;
+    right: 0;
+    height: 1px;
+    background: var(--liftag-rule);
+  }
+
+  .step__label {
+    display: flex;
+    align-items: center;
+    height: var(--slab);
+    font-size: clamp(38px, 4.05vw, 60px);
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .step__label:focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: -5px;
+  }
+
+  .step__fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    transition:
+      grid-template-rows 560ms var(--ease-out-expo),
+      visibility 0s 560ms;
+  }
+
+  .step__body {
+    min-height: 0;
+    margin-left: -6px;
+    padding-left: 6px;
+    overflow: hidden;
+  }
+
+  .step__body p {
+    margin-top: 2px;
+  }
+
+  .step__body > :last-child {
+    margin-bottom: 24px;
+  }
+
+  .step.is-active .step__copy {
+    color: var(--liftag-ink);
+  }
+
+  .step.is-active .step__copy::before {
+    transform: none;
+  }
+
+  .step.is-active .step__label {
+    cursor: default;
+  }
+
+  .step.is-active .step__fold {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  /* Centred in the lime that is actually visible, which runs past the container. */
+  .step__screen {
+    position: absolute;
+    top: 50%;
+    right: calc((var(--panel) - var(--device) - (100vw - 100%) / 2) / 2);
+    width: var(--device);
+    visibility: hidden;
+    transform: translateY(-50%);
+  }
+
+  .step.is-previous .step__screen {
+    z-index: 1;
+    visibility: visible;
+  }
+
+  .step.is-active .step__screen {
+    z-index: 2;
+    visibility: visible;
+  }
+
+  .is-moving .step.is-active .step__screen img {
+    animation: lifters-screen-rise 620ms var(--ease-out-expo);
+  }
+
+  .is-moving.is-upward .step.is-active .step__screen img {
+    animation-name: lifters-screen-drop;
+  }
+}
+
+/* A closed step reaches out of the lime panel towards the pointer. */
+@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
+  .step:not(.is-active) .step__label:hover {
+    color: var(--liftag-primary);
+  }
+
+  .step:not(.is-active) .step__copy:hover::before {
+    transform: scaleX(0.03);
+  }
+}
+
+@keyframes lifters-screen-rise {
+  from { clip-path: inset(100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+@keyframes lifters-screen-drop {
+  from { clip-path: inset(0 0 100%); }
+  to { clip-path: inset(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lifters-card,
-  .lifters-card.is-visible,
-  .lifters-card.is-before,
-  .lifters-card.is-after {
-    opacity: 1;
-    transform: none;
-    filter: none;
-    transition: none;
+  .step__copy,
+  .step__copy::before,
+  .step__fold {
+    transition: none !important;
   }
 
-  .lifters-card::before,
-  .lifters-card-wash {
-    display: none;
-  }
-
-  .lifters-card:hover .lifters-card-image,
-  .lifters-card.is-pan-active .lifters-card-image {
-    animation: none;
-  }
-}
-
-@media (hover: none), (pointer: coarse) {
-  .lifters-card:hover::after {
-    opacity: 1;
-  }
-
-  .lifters-card.is-pan-active::after {
-    opacity: 0.18;
-  }
-
-  .lifters-card:hover .lifters-card-image {
-    animation-play-state: paused;
-  }
-
-  .lifters-card.is-pan-active .lifters-card-image {
-    animation-play-state: running;
+  .step__screen img {
+    animation: none !important;
   }
 }
 </style>

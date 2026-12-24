@@ -52,7 +52,7 @@ export const en: PricingCopy = {
     { term: 'Last verified', value: '{checked}' },
   ],
   includedLead:
-    "Free tiers usually mean a trial, a routine cap, or a chart that stops three months back. LIFTAG's does not. This is the product, not a sample of it:",
+    'From your first set to your hundredth workout, you can log every rep and keep your full history.',
   included: [
     'Set logging: weight, reps, duration, rest target, optional RPE.',
     'Rest timer that starts when you save a set.',
@@ -65,16 +65,16 @@ export const en: PricingCopy = {
     'NFC tap and QR scan on machines at partner gyms.',
   ],
   includedTail:
-    'Details on the tag half of that list live on NFC and QR gym tags, and the lifts themselves are public in the exercise library.',
+    'If your gym has no tags, pick the exercise from the library and start logging.',
   willNotLead:
-    'LIFTAG premium is real as an intention and unpriced as a fact. There is no live paid SKU on the App Store or on Google Play, which means any figure on this page would be a guess dressed up as a price. So here is the honest version:',
+    'We plan to offer optional paid features that help you interpret your training data.',
   willNot: [
-    'Core tracking is free forever. That is a commitment, not a promotion.',
-    'Premium intelligence is planned as an optional layer on top of it.',
-    'There is no published price, no announced date, and no trial to expire.',
+    'Core workout tracking will stay free.',
+    'There’s no trial that turns into a subscription.',
+    'We haven’t announced a price or a launch date.',
   ],
   willNotTail:
-    'If you are choosing a tracker partly on what it will cost you in a year, that uncertainty is a fair thing to weigh against us. It is also why this page carries a verification date instead of a marketing one.',
+    'Today, you can use LIFTAG on iOS and Android without buying a plan.',
   compareLead:
     "Competitor figures are read off each vendor's own US App Store listing, opened on {checked}. Store pricing moves, varies by region, and varies by account, so the source column is the part that matters.",
   tableLabel: 'LIFTAG, Hevy, and Strong pricing compared',
@@ -170,7 +170,7 @@ export const sk: PricingCopy = {
     { term: 'Naposledy overené', value: '{checked}' },
   ],
   includedLead:
-    'Bezplatné verzie často znamenajú skúšobné obdobie, limit rutín alebo graf, ktorý končí pred tromi mesiacmi. LIFTAG taká nie je. Toto je celý produkt, nie iba jeho ukážka:',
+    'Od prvej série až po stý tréning si môžeš zapísať každé opakovanie a kedykoľvek sa vrátiť k celej histórii.',
   included: [
     'Zaznamenávanie série: hmotnosť, opakovania, trvanie, cieľ odpočinku a voliteľné RPE.',
     'Časovač odpočinku, ktorý sa spustí po uložení série.',
@@ -183,16 +183,16 @@ export const sk: PricingCopy = {
     'NFC ťuknutie a QR sken na strojoch v partnerských fitkách.',
   ],
   includedTail:
-    'Podrobnosti o štítkoch nájdeš na stránke o NFC a QR štítkoch pre fitká a samotné cviky sú verejne dostupné v knižnici cvikov.',
+    'Ak tvoje fitko nemá štítky, vyber si cvik z knižnice a začni zapisovať.',
   willNotLead:
-    'Prémiové funkcie LIFTAG sú zámer, no ich cena je fakticky nestanovená. V App Store ani Google Play nie je aktívny platený produkt, takže akékoľvek číslo na tejto stránke by bol iba odhad vydávaný za cenu. Toto je poctivá verzia:',
+    'Plánujeme voliteľné platené funkcie, ktoré ti pomôžu lepšie porozumieť údajom z tréningov.',
   willNot: [
-    'Základné zaznamenávanie je navždy zadarmo. Je to záväzok, nie akcia.',
-    'Prémiová inteligencia je plánovaná ako voliteľná vrstva.',
-    'Neexistuje zverejnená cena, oznámený dátum ani skúšobné obdobie, ktoré by vypršalo.',
+    'Základné zapisovanie tréningov zostane zadarmo.',
+    'Žiadne skúšobné obdobie sa ti nezmení na predplatné.',
+    'Cenu ani dátum spustenia sme zatiaľ neoznámili.',
   ],
   willNotTail:
-    'Ak si tracker vyberáš aj podľa toho, koľko ťa bude stáť o rok, táto neistota je férový faktor. Preto stránka uvádza dátum overenia, nie marketingový dátum.',
+    'Dnes môžeš LIFTAG používať na iOS aj Androide bez predplatného.',
   compareLead:
     'Údaje konkurencie sme prečítali z vlastných amerických záznamov v App Store, otvorených {checked}. Ceny sa menia podľa regiónu a účtu, preto je najdôležitejší stĺpec so zdrojom.',
   tableLabel: 'Porovnanie cien LIFTAG, Hevy a Strong',

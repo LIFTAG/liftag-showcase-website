@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * Catalog tile mirroring the app's machine-exercise grid: 3:2 photo,
- * name + muscle footer, and a lazy desktop hover preview when video exists.
+ * Catalog plate: a 4:3 photo with the name and muscle captioned below, and a
+ * lazy desktop hover preview when video exists.
  */
 import type Hls from 'hls.js'
 import { CATALOG_VIDEOS_ENABLED } from '~/utils/catalogVideo'
@@ -16,6 +16,8 @@ const props = defineProps<{
   label?: string | null
   hasVideo?: boolean
   previewVideoUrl?: string | null
+  /** Above-the-fold lead photo: fetch it now instead of lazily. */
+  priority?: boolean
 }>()
 
 const { locale } = useSiteLocale()
@@ -144,7 +146,8 @@ onBeforeUnmount(() => {
         v-if="imageUrl"
         :src="imageUrl"
         :alt="name"
-        loading="lazy"
+        :loading="priority ? 'eager' : 'lazy'"
+        :fetchpriority="priority ? 'high' : undefined"
         decoding="async"
       >
       <span v-else class="ex-tile__placeholder" aria-hidden="true">{{ name.slice(0, 1) }}</span>
@@ -183,32 +186,52 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* A plate and its caption, not a card: the studio photos carry their own black
+   ground, so a box around them only adds a second edge. */
 .ex-tile {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--liftag-border-strong);
-  border-radius: var(--liftag-r-lg);
-  background: var(--liftag-secondary);
+  min-width: 0;
+  color: var(--liftag-chalk);
   text-decoration: none;
   cursor: pointer;
-  transition: border-color 240ms cubic-bezier(0.16, 1, 0.3, 1), transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.ex-tile:hover {
-  border-color: rgba(204, 255, 0, 0.45);
-  transform: translateY(-2px);
+.ex-tile:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--liftag-primary);
+  outline-offset: 4px;
 }
 
+/* 4:3 trims the empty sides of the 16:9 originals, so the lifter or the
+   machine reads larger at the same tile width. */
 .ex-tile__media {
   position: relative;
   display: block;
-  aspect-ratio: 3 / 2;
+  flex: 0 0 auto;
+  aspect-ratio: 4 / 3;
   overflow: hidden;
-  background: var(--liftag-surface-dark);
+  border-radius: 4px;
+  background: #000;
+}
+
+.ex-tile__media::after {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  height: 4px;
+  background: var(--liftag-primary);
+  content: '';
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .ex-tile__media img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -216,8 +239,19 @@ onBeforeUnmount(() => {
   transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.ex-tile:hover .ex-tile__media img {
-  transform: scale(1.04);
+.ex-tile:focus-visible .ex-tile__media::after {
+  transform: scaleX(1);
+}
+
+/* Touch browsers hold :hover after a tap. */
+@media (hover: hover) {
+  .ex-tile:hover .ex-tile__media::after {
+    transform: scaleX(1);
+  }
+
+  .ex-tile:hover .ex-tile__media img {
+    transform: scale(1.03);
+  }
 }
 
 .ex-tile__preview {
@@ -243,85 +277,89 @@ onBeforeUnmount(() => {
 }
 
 .ex-tile__placeholder {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  width: 100%;
-  height: 100%;
-  color: rgba(204, 255, 0, 0.34);
-  font-family: var(--liftag-font-headline);
-  font-size: 44px;
-  font-style: italic;
-  font-weight: 700;
+  color: color-mix(in oklab, var(--liftag-chalk) 34%, transparent);
+  font-family: var(--liftag-font-display);
+  font-size: 56px;
+  font-stretch: 76%;
+  font-weight: 900;
 }
 
 .ex-tile__play {
   position: absolute;
   right: 10px;
-  bottom: 10px;
+  bottom: 12px;
   z-index: 2;
   display: grid;
   place-items: center;
   width: 28px;
   height: 28px;
   padding-left: 2px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.62);
-  border: 1px solid rgba(204, 255, 0, 0.5);
-  color: var(--liftag-primary);
-  transition: opacity 160ms ease, transform 160ms ease;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--liftag-ink) 78%, transparent);
+  color: var(--liftag-chalk);
+  transition: opacity 160ms ease;
 }
 
 .ex-tile.is-previewing .ex-tile__play {
   opacity: 0;
-  transform: scale(0.82);
 }
 
 .ex-tile__body {
-  position: relative;
   display: grid;
-  gap: 3px;
-  padding: 12px 14px 13px;
-}
-
-.ex-tile__body::before {
-  position: absolute;
-  top: -36px;
-  right: 0;
-  left: 0;
-  height: 38px;
-  pointer-events: none;
-  background: linear-gradient(
-    180deg,
-    rgba(7, 8, 6, 0),
-    rgba(7, 8, 6, 0.72) 56%,
-    var(--liftag-secondary) 100%
-  );
-  content: '';
+  gap: 2px;
+  padding: 12px 0 0;
 }
 
 .ex-tile__name {
-  color: #fff;
-  font-family: var(--liftag-font-headline);
-  font-size: 15px;
-  font-weight: 600;
+  font-family: var(--liftag-font-body);
+  font-size: 17px;
+  font-weight: 700;
   line-height: 1.25;
+  overflow-wrap: break-word;
 }
 
 .ex-tile__label {
-  color: var(--liftag-fg-tertiary);
-  font-family: var(--liftag-font-mono);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  color: color-mix(in oklab, var(--liftag-chalk) 66%, transparent);
+  font-family: var(--liftag-font-body);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+@media (max-width: 768px) {
+  .ex-tile__body {
+    padding-top: 9px;
+  }
+
+  .ex-tile__name {
+    font-size: 15px;
+  }
+
+  .ex-tile__label {
+    font-size: 13px;
+  }
+
+  .ex-tile__play {
+    right: 6px;
+    bottom: 6px;
+    width: 26px;
+    height: 26px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ex-tile,
+  .ex-tile__media::after,
   .ex-tile__media img,
   .ex-tile__preview,
   .ex-tile__play {
     transition: none;
+  }
+
+  .ex-tile:hover .ex-tile__media img {
+    transform: none;
   }
 }
 </style>

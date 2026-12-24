@@ -301,8 +301,8 @@ function getScrollProgress() {
 
   const rect = section.getBoundingClientRect()
   const viewportH = useStableViewportHeight() || window.innerHeight
-  const available = Math.max(1, rect.height - viewportH)
   const stickyH = stickyRef.value?.offsetHeight ?? viewportH
+  const available = Math.max(1, rect.height - stickyH)
   const pinned = rect.top <= 2 && rect.bottom >= stickyH - 2
   // Non-reactive: a Vue ref here re-renders the section and Vue's :style
   // bindings overwrite the rAF icon transforms for a frame (or permanently
@@ -677,7 +677,6 @@ function updateAnimatedStyles(now = performance.now()) {
   const merge = mergeProgress(scrollP)
   const logoIntro = reduceMotion ? 1 : logoIntroProgress(scrollP)
   const exit = reduceMotion ? 0 : smoothstep((scrollP - 0.975) / 0.025)
-  const copyEyebrowExit = reduceMotion ? 0 : smoothstep((scrollP - 0.952) / 0.04)
   const copyTitleExit = reduceMotion ? 0 : smoothstep((scrollP - 0.958) / 0.036)
   const copyTextExit = reduceMotion ? 0 : smoothstep((scrollP - 0.964) / 0.03)
   const stageExit = reduceMotion ? 0 : smoothstep((scrollP - 0.986) / 0.014)
@@ -689,7 +688,6 @@ function updateAnimatedStyles(now = performance.now()) {
     const mergeCss = Math.round(merge * 200) / 200
     const finaleCss = Math.round(logoIntro * 200) / 200
     const exitCss = Math.round(exit * 200) / 200
-    const copyEyebrowExitCss = Math.round(copyEyebrowExit * 200) / 200
     const copyTitleExitCss = Math.round(copyTitleExit * 200) / 200
     const copyTextExitCss = Math.round(copyTextExit * 200) / 200
     const stageExitCss = Math.round(stageExit * 200) / 200
@@ -705,12 +703,11 @@ function updateAnimatedStyles(now = performance.now()) {
       lastFinaleCss = finaleCss
     }
 
-    const exitVarsKey = `${exitCss}|${copyEyebrowExitCss}|${copyTitleExitCss}|${copyTextExitCss}|${stageExitCss}|${bgExitCss}`
+    const exitVarsKey = `${exitCss}|${copyTitleExitCss}|${copyTextExitCss}|${stageExitCss}|${bgExitCss}`
     if (exitVarsKey !== lastExitVarsKey) {
       section.style.setProperty('--merge-exit-p', String(exitCss))
       section.style.setProperty('--merge-exit-y', `${exitCss * -220}px`)
       section.style.setProperty('--merge-exit-scale', String(1 - exitCss * 0.02))
-      section.style.setProperty('--merge-copy-eyebrow-exit', String(copyEyebrowExitCss))
       section.style.setProperty('--merge-copy-title-exit', String(copyTitleExitCss))
       section.style.setProperty('--merge-copy-text-exit', String(copyTextExitCss))
       section.style.setProperty('--merge-stage-exit', String(stageExitCss))
@@ -734,7 +731,7 @@ function tick(now: number) {
   pointerY = lerp(pointerY, targetPointerY, 0.16)
   updateAnimatedStyles(now)
 
-  rafId = requestAnimationFrame(tick)
+  if (!reduceMotion) rafId = requestAnimationFrame(tick)
 }
 
 // Vue :style must not own transform/opacity/z-index. Those are written
@@ -835,9 +832,6 @@ onBeforeUnmount(() => {
   >
     <div ref="stickyRef" class="app-merge-sticky">
       <div class="merge-background" aria-hidden="true">
-        <div class="merge-background-grid"></div>
-        <div class="merge-background-pulse pulse-one"></div>
-        <div class="merge-background-pulse pulse-two"></div>
         <MergeParticles
           :key="isMobileParticles ? 'merge-particles-m' : 'merge-particles-d'"
           :count="isMobileParticles ? 140 : 320"
@@ -861,10 +855,9 @@ onBeforeUnmount(() => {
 
       <div class="container app-merge-layout">
         <div class="merge-copy">
-          <Eyebrow class="merge-copy-eyebrow">{{ t('marketing.merge.eyebrow') }}</Eyebrow>
-          <SectionTitle class="merge-copy-title" :max="560">
+          <h2 class="display merge-copy-title">
             {{ t('marketing.merge.title') }}
-          </SectionTitle>
+          </h2>
           <p class="merge-copy-text reveal">
             {{ t('marketing.merge.lead') }}
           </p>
@@ -974,15 +967,14 @@ onBeforeUnmount(() => {
   --merge-exit-p: 0;
   --merge-exit-y: 0px;
   --merge-exit-scale: 1;
-  --merge-copy-eyebrow-exit: 0;
   --merge-copy-title-exit: 0;
   --merge-copy-text-exit: 0;
   --merge-stage-exit: 0;
   --merge-bg-exit: 0;
   position: relative;
-  min-height: 540vh;
-  background: #000;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  min-height: var(--liftag-stable-vh-300);
+  background: var(--liftag-ink);
+  border-top: 1px solid var(--liftag-rule);
 }
 
 .app-merge-sticky {
@@ -1012,45 +1004,9 @@ onBeforeUnmount(() => {
   pointer-events: none;
   isolation: isolate;
   opacity: calc(1 - var(--merge-bg-exit) * 0.7);
-  background:
-    radial-gradient(520px circle at 66% 48%, rgba(204, 255, 0, calc(0.04 + var(--merge-p) * 0.08)), transparent 64%),
-    radial-gradient(720px circle at 72% 50%, rgba(204, 255, 0, calc(0.05 + var(--merge-p) * 0.12)), transparent 68%),
-    radial-gradient(580px circle at 20% 65%, rgba(255, 45, 85, 0.045), transparent 70%);
+  background: radial-gradient(closest-side at 66% 48%, oklch(70% 0.06 147 / 12%), transparent);
   transform: translate3d(0, calc(var(--merge-exit-y) * 0.24), 0);
   will-change: opacity, transform;
-}
-
-.merge-background-grid {
-  position: absolute;
-  inset: -20%;
-  opacity: calc(0.22 + var(--merge-p) * 0.16);
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: 72px 72px;
-  mask-image: radial-gradient(circle at 65% 50%, #000 0%, transparent 68%);
-  transform: perspective(900px) rotateX(62deg) translateY(calc(var(--merge-p) * -70px));
-}
-
-.merge-background-pulse {
-  position: absolute;
-  top: 50%;
-  left: 66%;
-  width: 520px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 1px solid rgba(204, 255, 0, 0.18);
-  box-shadow:
-    0 0 30px rgba(204, 255, 0, 0.08),
-    inset 0 0 30px rgba(204, 255, 0, 0.04);
-  transform: translate(-50%, -50%) scale(calc(0.85 + var(--merge-p) * 0.35));
-  opacity: calc(0.24 + var(--merge-p) * 0.48);
-}
-
-.pulse-two {
-  width: 760px;
-  opacity: calc(0.12 + var(--merge-p) * 0.26);
-  transform: translate(-50%, -50%) scale(calc(0.72 + var(--merge-p) * 0.45));
 }
 
 .app-merge-layout {
@@ -1070,30 +1026,25 @@ onBeforeUnmount(() => {
   max-width: 620px;
 }
 
-.app-merge-section .merge-copy-eyebrow,
 .app-merge-section .merge-copy-title,
 .app-merge-section .merge-copy-text,
 .app-merge-section .merge-stage {
   will-change: opacity, transform;
 }
 
-.app-merge-section .merge-copy-eyebrow {
-  opacity: calc(1 - var(--merge-copy-eyebrow-exit));
-  transform: translate3d(0, calc(var(--merge-copy-eyebrow-exit) * -22px), 0);
-}
-
 .app-merge-section .merge-copy-title {
+  font-size: clamp(42px, 5.3vw, 80px);
+  max-width: 13ch;
   opacity: calc(1 - var(--merge-copy-title-exit));
   transform: translate3d(0, calc(var(--merge-copy-title-exit) * -34px), 0);
 }
 
 .app-merge-section .merge-copy-text {
-  max-width: 520px;
+  max-width: 38ch;
   margin: 28px 0 0;
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 17px;
-  font-weight: 300;
-  line-height: 1.6;
+  color: var(--liftag-fg-mid);
+  font-size: clamp(17px, 1.35vw, 21px);
+  line-height: 1.5;
   opacity: calc(1 - var(--merge-copy-text-exit));
   transform: translate3d(0, calc(var(--merge-copy-text-exit) * -26px), 0);
 }
@@ -1279,12 +1230,12 @@ onBeforeUnmount(() => {
   display: block;
   margin-top: 5px;
   font-family: var(--liftag-font-mono);
-  font-size: 7.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  line-height: 1.1;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  line-height: 1.2;
   text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.45);
+  color: var(--liftag-fg-mid);
 }
 
 .liftag-target {
@@ -1387,7 +1338,7 @@ onBeforeUnmount(() => {
 
 @media (max-width: 980px) {
   .app-merge-section {
-    min-height: var(--liftag-stable-vh-470);
+    min-height: max(1750px, var(--liftag-stable-vh-220));
   }
 
   .app-merge-sticky {
@@ -1415,14 +1366,11 @@ onBeforeUnmount(() => {
     min-height: 500px;
   }
 
-  .merge-background-pulse {
-    left: 50%;
-  }
 }
 
 @media (max-width: 620px) {
   .app-merge-section {
-    min-height: var(--liftag-stable-vh-380);
+    min-height: var(--liftag-stable-vh-220);
   }
 
   .app-merge-sticky {
@@ -1499,10 +1447,6 @@ onBeforeUnmount(() => {
   .app-merge-layout {
     padding-top: 16px;
   }
-
-  .app-merge-section .merge-copy-eyebrow {
-    display: none !important;
-  }
 }
 
 @media (max-width: 620px) and (max-height: 600px) {
@@ -1531,4 +1475,17 @@ onBeforeUnmount(() => {
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .app-merge-section { min-height: 0; }
+  .app-merge-sticky {
+    position: relative;
+    height: auto;
+    min-height: 0;
+    padding-block: clamp(60px, 6vw, 104px);
+  }
+  .app-merge-section .merge-stage {
+    height: 310px;
+    min-height: 0;
+  }
+}
 </style>

@@ -8,7 +8,7 @@ defineProps<{
 
 <template>
   <div class="cat-split" :class="{ 'is-leading': leading }" role="presentation">
-    <h2 class="protocol cat-split__label">{{ label }}</h2>
+    <h2 class="display cat-split__label">{{ label }}</h2>
     <span class="cat-split__count">{{ count }}</span>
   </div>
 </template>
@@ -17,32 +17,27 @@ defineProps<{
 .cat-split {
   display: flex;
   grid-column: 1 / -1;
-  gap: 16px;
+  gap: 12px;
   align-items: baseline;
-  justify-content: space-between;
-  margin: 8px 0 2px;
-  padding: 18px 2px 6px;
-  border-top: 1px solid rgba(204, 255, 0, 0.22);
+  margin: 24px 0 0;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--liftag-rule);
 }
 
 .cat-split.is-leading {
   margin-top: 0;
-  padding-top: 4px;
+  padding-top: 0;
   border-top: 0;
 }
 
 .cat-split__label {
-  margin: 0;
-  color: var(--liftag-fg-tertiary);
-  font-size: 10px;
-  letter-spacing: 0.22em;
+  font-size: clamp(24px, 2.4vw, 32px);
 }
 
 .cat-split__count {
-  color: rgba(204, 255, 0, 0.58);
-  font-family: var(--liftag-font-mono);
-  font-size: 10px;
+  color: color-mix(in oklab, var(--liftag-chalk) 66%, transparent);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
-  letter-spacing: 0.14em;
 }
 </style>

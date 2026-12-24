@@ -1,5 +1,30 @@
 import { expect, test } from '@playwright/test'
 
+test('one trial set follows the lifter through history and the download pass', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const hero = page.getByRole('region', { name: 'Explore LIFTAG' })
+  await hero.getByRole('button', { name: 'Try a set' }).click()
+  const demo = hero.getByRole('group', { name: 'Try logging a set' })
+  await demo.getByRole('button', { name: 'Add 2.5 kg' }).click()
+  await demo.getByRole('button', { name: 'Add one rep' }).click()
+  await demo.getByRole('button', { name: 'Log set' }).click()
+
+  const history = page.locator('#how')
+  await history.scrollIntoViewIfNeeded()
+  await expect(history.locator('.today')).toContainText('52.5 kg × 9')
+  await expect(history.getByRole('status')).toContainText('472.5 kg')
+  const pass = page.locator('.final-cta-section')
+  await pass.scrollIntoViewIfNeeded()
+  await expect(pass.locator('figure')).toContainText('52.5 kg × 9')
+  await expect(pass.locator('figure')).toContainText('472.5 kg')
+  await expect(pass.getByRole('link')).toHaveAttribute('href', '/get?lang=en')
+
+  await history.getByRole('button', { name: 'Reset demo' }).click()
+  await expect(pass.locator('figure')).toContainText('50 kg × 8')
+  await expect(hero.getByRole('button', { name: 'Try a set' })).toBeVisible()
+})
+
 test('the 3D logger carries the set into the result and resets', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   const hero = page.getByRole('region', { name: 'Explore LIFTAG' })

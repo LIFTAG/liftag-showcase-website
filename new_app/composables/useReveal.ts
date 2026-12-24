@@ -1,4 +1,4 @@
-// Auto-add `.in` to elements that have `.reveal` once they enter the viewport.
+// A data attribute keeps Vue’s server classes intact when a section is revealed before hydration.
 export function useReveal(threshold = 0.12) {
   if (!import.meta.client) return
   onMounted(() => {
@@ -7,7 +7,7 @@ export function useReveal(threshold = 0.12) {
       (entries) => {
         entries.forEach((e) => {
           if (e.isIntersecting) {
-            e.target.classList.add('in')
+            e.target.setAttribute('data-revealed', '')
             io.unobserve(e.target)
           }
         })

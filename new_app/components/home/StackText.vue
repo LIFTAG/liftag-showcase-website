@@ -16,7 +16,7 @@ defineProps<{ lines: FittedLine[] }>()
         <span
           :key="line.text"
           class="stack-text__ink"
-          :style="{ '--wdth': line.width, marginLeft: `${line.inset.toFixed(4)}em` }"
+          :style="{ '--wdth': line.width, '--fit-scale': line.scale, marginLeft: `${line.inset.toFixed(4)}em` }"
         >{{ line.text }}</span>
       </Transition>{{ ' ' }}
     </span>
@@ -24,17 +24,10 @@ defineProps<{ lines: FittedLine[] }>()
 </template>
 
 <style scoped>
-@font-face {
-  font-family: Anybody;
-  font-weight: 900;
-  font-stretch: 50% 150%;
-  font-display: swap;
-  src: url('/assets/fonts/anybody.woff2') format('woff2');
-}
 .stack-text {
   container-type: inline-size;
   margin: 0;
-  font-family: Anybody, var(--liftag-font-nav);
+  font-family: var(--liftag-font-display);
   font-weight: 900;
   font-style: normal;
   text-transform: uppercase;

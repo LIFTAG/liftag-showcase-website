@@ -3,7 +3,7 @@ export const en = {
     lift: {
       title: 'For lifters.',
       accent: 'By lifters.',
-      lead: 'Scan a machine’s tag to see your last set. Log the next one and track your progress.',
+      lead: 'LIFTAG is your gym log. Scan the tag on a machine, see your last set and log the next.',
       label: 'Lift',
     },
     scan: {
@@ -15,7 +15,7 @@ export const en = {
     log: {
       title: 'Make every',
       accent: 'rep count.',
-      lead: 'Try it on the phone. Change the weight or reps, then log your set to see how you did.',
+      lead: 'Try it: change the weight or reps, log the set and compare it with last time.',
       label: 'Log',
     },
     progress: {
@@ -58,7 +58,7 @@ export const sk = {
     lift: {
       title: 'Pre nás,',
       accent: 'čo cvičíme.',
-      lead: 'Naskenuj stroj a pozri si, koľko si zdvihol minule. Zapíš si sériu a sleduj, ako silnieš.',
+      lead: 'Tvoj tréningový denník. Naskenuj štítok na stroji, pozri si minulú sériu a zapíš novú.',
       label: 'Tréning',
     },
     scan: {
@@ -70,7 +70,7 @@ export const sk = {
     log: {
       title: 'Každá séria',
       accent: 'sa počíta.',
-      lead: 'Vyskúšaj si zápis série. Na telefóne uprav váhu a počet opakovaní a ulož si sériu.',
+      lead: 'Vyskúšaj si to: uprav váhu alebo opakovania, zapíš sériu a porovnaj ju s minulou.',
       label: 'Zápis',
     },
     progress: {

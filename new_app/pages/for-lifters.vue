@@ -60,18 +60,31 @@ useLiftagStructuredData(() => [
 
 <style scoped>
 .lifters-library p {
-  max-width: 760px;
+  max-width: 24em;
   margin: 0;
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 17px;
-  font-weight: 300;
-  line-height: 1.65;
+  font-size: clamp(26px, 3.3vw, 50px);
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  line-height: 1.22;
+  text-wrap: pretty;
 }
 
 .lifters-library a {
-  color: var(--liftag-primary);
+  color: inherit;
   text-decoration: underline;
-  text-decoration-color: rgba(204, 255, 0, 0.4);
-  text-underline-offset: 3px;
+  text-decoration-color: var(--liftag-primary);
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.18em;
+}
+
+.lifters-library a:focus-visible {
+  outline: 2px solid var(--liftag-chalk);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .lifters-library a:hover {
+    color: var(--liftag-primary);
+  }
 }
 </style>

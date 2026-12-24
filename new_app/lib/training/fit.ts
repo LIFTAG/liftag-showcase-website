@@ -45,6 +45,8 @@ export function fitWidth(text: string, target: number, tracking = 0) {
 
 export interface FittedLine {
   text: string
+  /** Horizontal scale for engines painting the default cut at every width. */
+  scale: number
   /** `wdth` value. */
   width: number
   /** Font size as a fraction of the block width. */
@@ -66,6 +68,7 @@ export function fitStack(lines: readonly string[], options: { floor?: number, ma
   const size = Math.min(maxSize, ...upper.map(line => 1 / inkWidth(line, floor, tracking)))
   return upper.map((text, i) => {
     const width = fitWidth(text, 1 / size, tracking)
-    return { text: lines[i]!, width: Math.round(width * 10) / 10, size, inset: -leftBearing(text, width) }
+    const scale = inkWidth(text, width, tracking) / (inkWidth(text, 100, tracking) || 1)
+    return { text: lines[i]!, width: Math.round(width * 10) / 10, size, inset: -leftBearing(text, width), scale }
   })
 }

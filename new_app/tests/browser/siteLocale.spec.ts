@@ -253,10 +253,12 @@ test('localized marketing and comparison pages fit desktop and mobile', async ({
         language === 'sk' ? 'Pre nás, čo cvičíme.' : 'For lifters. By lifters.',
       )
       await expect(hero.getByRole('link')).toHaveAttribute('href', '/get?lang=' + language)
-      await expect(hero.locator('.training-accent')).toHaveCSS('color', 'rgb(204, 255, 0)')
+      const lines = hero.locator('h1 .stack-text__line')
+      await expect(lines).toHaveCount(2)
+      await expect(lines.last()).toHaveCSS('color', 'rgb(204, 255, 0)')
       await expect(hero.getByRole('button', { name: language === 'sk' ? 'Skús si sériu' : 'Try a set' })).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
-      const bounds = await hero.locator('h1 span').evaluateAll(lines =>
+      const bounds = await lines.evaluateAll(lines =>
         lines.map(line => {
           const { left, right } = line.getBoundingClientRect()
           return left >= 0 && right <= innerWidth

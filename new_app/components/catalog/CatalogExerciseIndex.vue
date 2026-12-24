@@ -204,6 +204,10 @@ useLiftagSeo(() => ({
   followLinks: true,
   ...(isSk ? { lang: 'sk', locale: 'sk_SK' } : {}),
 }))
+// The unfiltered first page opens with its most popular lift at a larger size.
+// Filters and searches keep an even grid, so results do not resize while typing.
+const hasLead = computed(() => page.value === 1 && !query.value && !muscleFilter.value)
+const bandPhoto = computed(() => index.value?.machines.find(machine => machine.photoUrl)?.photoUrl ?? null)
 const filterMuscleName = computed(() => {
   if (!muscleFilter.value) return ''
   return categoryNames.value.get(muscleFilter.value) ?? muscleFilter.value
@@ -285,124 +289,140 @@ useLiftagStructuredData(() => [
   <div ref="rootEl" class="ex-index" :class="{ 'is-search-open': searchOpen }">
     <main>
       <header class="ex-hero container">
-        <p class="protocol ex-eyebrow">{{ chrome.indexEyebrow }}</p>
-        <h1 class="display ex-title">{{ chrome.indexTitleLine1 }}<br><span class="lime">{{ chrome.indexTitleLime }}</span></h1>
-        <p class="ex-lead">
-          {{ chrome.indexLead }}
-        </p>
+        <div>
+          <p class="ex-eyebrow">{{ chrome.indexEyebrow }}</p>
+          <h1 class="display ex-title">{{ chrome.indexTitleLine1 }}<br><span class="lime">{{ chrome.indexTitleLime }}</span></h1>
+        </div>
+        <div class="ex-hero__note">
+          <p class="ex-lead">
+            {{ chrome.indexLead }}
+          </p>
 
-        <p v-if="index" class="ex-stats">
-          <span>{{ chrome.statExercises(index.exercises.length) }}</span>
-          <span class="ex-stats-dot" aria-hidden="true">·</span>
-          <NuxtLink :to="siteLocalePath('/machines', locale)" class="ex-stats-link">{{ chrome.statMachines(index.machines.length) }}</NuxtLink>
-          <span class="ex-stats-dot" aria-hidden="true">·</span>
-          <span>{{ chrome.statMuscles(index.categories.filter(c => c.slug !== 'cardio').length) }}</span>
-        </p>
-
+          <p v-if="index" class="ex-stats">
+            <span>{{ chrome.statExercises(index.exercises.length) }}</span>
+            <span class="ex-stats-dot" aria-hidden="true">·</span>
+            <NuxtLink :to="siteLocalePath('/machines', locale)" class="ex-stats-link">{{ chrome.statMachines(index.machines.length) }}</NuxtLink>
+            <span class="ex-stats-dot" aria-hidden="true">·</span>
+            <span>{{ chrome.statMuscles(index.categories.filter(c => c.slug !== 'cardio').length) }}</span>
+          </p>
+        </div>
       </header>
 
-      <div class="ex-search-anchor">
-        <div class="ex-search-shell">
-          <div class="container ex-search-tools">
-            <div class="ex-search-row">
-              <CatalogSearch
-                v-model="query"
-                :placeholder="chrome.searchPlaceholder"
-                :ariaLabel="chrome.searchAria"
-                :clear-aria-label="chrome.clearSearchAria"
-                class="ex-search"
-                @focus="activateSearch"
-                @blur="deactivateSearch"
-              />
-              <button
-                v-if="searchOpen"
-                type="button"
-                class="ex-search-cancel"
-                @click="closeSearch"
-              >
-                {{ chrome.cancel }}
-              </button>
-            </div>
+      <div class="container ex-library">
+        <div class="ex-search-anchor">
+          <div class="ex-search-shell">
+            <div class="container ex-search-tools">
+              <div class="ex-search-row">
+                <CatalogSearch
+                  v-model="query"
+                  :placeholder="chrome.searchPlaceholder"
+                  :ariaLabel="chrome.searchAria"
+                  :clear-aria-label="chrome.clearSearchAria"
+                  class="ex-search"
+                  @focus="activateSearch"
+                  @blur="deactivateSearch"
+                />
+                <button
+                  v-if="searchOpen"
+                  type="button"
+                  class="ex-search-cancel"
+                  @click="closeSearch"
+                >
+                  {{ chrome.cancel }}
+                </button>
+              </div>
 
-            <nav v-if="categories.length" class="ex-chips" :aria-label="chrome.browseMusclesAria">
-              <PillChip
-                :to="chipTo()"
-                class="ex-chip"
-                :active="!isSk || !muscleFilter"
-              >
-                {{ chrome.all }}
-              </PillChip>
-              <PillChip
-                v-for="category in categories"
-                :key="category.slug"
-                :to="chipTo(category.slug)"
-                class="ex-chip"
-                :active="isSk && muscleFilter === category.slug"
-              >
-                {{ categoryNames.get(category.slug) }}
-                <span class="ex-chip__count">{{ categoryCounts.get(category.slug) ?? 0 }}</span>
-              </PillChip>
-            </nav>
+              <nav v-if="categories.length" class="ex-chips" :aria-label="chrome.browseMusclesAria">
+                <NuxtLink
+                  :to="chipTo()"
+                  class="ex-chip"
+                  :class="{ 'is-active': !isSk || !muscleFilter }"
+                  :aria-current="!isSk || !muscleFilter ? 'page' : undefined"
+                >
+                  {{ chrome.all }}
+                </NuxtLink>
+                <NuxtLink
+                  v-for="category in categories"
+                  :key="category.slug"
+                  :to="chipTo(category.slug)"
+                  class="ex-chip"
+                  :class="{ 'is-active': isSk && muscleFilter === category.slug }"
+                  :aria-current="isSk && muscleFilter === category.slug ? 'page' : undefined"
+                >
+                  {{ categoryNames.get(category.slug) }}
+                  <span class="ex-chip__count">{{ categoryCounts.get(category.slug) ?? 0 }}</span>
+                </NuxtLink>
+              </nav>
+            </div>
           </div>
         </div>
+
+        <section
+          class="container ex-results"
+          :aria-label="chrome.resultsAria"
+          @touchmove.passive="onResultsTouchMove"
+        >
+          <div v-if="error" class="ex-empty">
+            <p>{{ chrome.loadError }}</p>
+            <button type="button" class="btn-ghost" @click="() => refresh()"><HoloPill />{{ chrome.tryAgain }}</button>
+          </div>
+
+          <div v-else-if="index && filtered.length === 0" class="ex-empty">
+            <p>{{ chrome.noMatchLead }} <strong v-if="query">“{{ query }}”</strong><template v-else>{{ chrome.thisFilter }}</template>.</p>
+            <button type="button" class="btn-ghost" @click="query = ''"><HoloPill />{{ chrome.clearSearch }}</button>
+          </div>
+
+          <template v-else>
+            <div class="ex-grid" :class="{ 'has-lead': hasLead }">
+              <CatalogExerciseTile
+                v-for="(exercise, position) in sliced.visiblePrimary"
+                :key="exercise.id"
+                :to="exercisePath(exercise.slug, locale)"
+                :name="exercise.name"
+                :image-url="exercise.imageUrl"
+                :label="exercise.primaryCategory ? categoryNames.get(exercise.primaryCategory) : null"
+                :has-video="exercise.hasVideo"
+                :preview-video-url="exercise.previewVideoUrl"
+                :priority="hasLead && position === 0"
+              />
+              <CatalogMuscleSplit
+                v-if="sliced.showSplit"
+                :label="chrome.alsoTrains(filterMuscleName)"
+                :count="grouped.secondary.length"
+                :leading="sliced.visiblePrimary.length === 0"
+              />
+              <CatalogExerciseTile
+                v-for="exercise in sliced.visibleSecondary"
+                :key="exercise.id"
+                :to="exercisePath(exercise.slug, locale)"
+                :name="exercise.name"
+                :image-url="exercise.imageUrl"
+                :label="exercise.primaryCategory ? categoryNames.get(exercise.primaryCategory) : null"
+                :has-video="exercise.hasVideo"
+                :preview-video-url="exercise.previewVideoUrl"
+              />
+            </div>
+            <CatalogPagination :next-path="nextPath" :previous-path="previousPath" :remaining="Math.max(0, filtered.length - end)" :locale="locale" @more="showMore" />
+          </template>
+        </section>
       </div>
 
-      <section
-        class="container ex-results"
-        :aria-label="chrome.resultsAria"
-        @touchmove.passive="onResultsTouchMove"
-      >
-        <div v-if="error" class="ex-empty">
-          <p>{{ chrome.loadError }}</p>
-          <button type="button" class="btn-ghost" @click="() => refresh()"><HoloPill />{{ chrome.tryAgain }}</button>
-        </div>
-
-        <div v-else-if="index && filtered.length === 0" class="ex-empty">
-          <p>{{ chrome.noMatchLead }} <strong v-if="query">“{{ query }}”</strong><template v-else>{{ chrome.thisFilter }}</template>.</p>
-          <button type="button" class="btn-ghost" @click="query = ''"><HoloPill />{{ chrome.clearSearch }}</button>
-        </div>
-
-        <template v-else>
-          <div class="ex-grid">
-            <CatalogExerciseTile
-              v-for="exercise in sliced.visiblePrimary"
-              :key="exercise.id"
-              :to="exercisePath(exercise.slug, locale)"
-              :name="exercise.name"
-              :image-url="exercise.imageUrl"
-              :label="exercise.primaryCategory ? categoryNames.get(exercise.primaryCategory) : null"
-              :has-video="exercise.hasVideo"
-              :preview-video-url="exercise.previewVideoUrl"
-            />
-            <CatalogMuscleSplit
-              v-if="sliced.showSplit"
-              :label="chrome.alsoTrains(filterMuscleName)"
-              :count="grouped.secondary.length"
-              :leading="sliced.visiblePrimary.length === 0"
-            />
-            <CatalogExerciseTile
-              v-for="exercise in sliced.visibleSecondary"
-              :key="exercise.id"
-              :to="exercisePath(exercise.slug, locale)"
-              :name="exercise.name"
-              :image-url="exercise.imageUrl"
-              :label="exercise.primaryCategory ? categoryNames.get(exercise.primaryCategory) : null"
-              :has-video="exercise.hasVideo"
-              :preview-video-url="exercise.previewVideoUrl"
-            />
-          </div>
-          <CatalogPagination :next-path="nextPath" :previous-path="previousPath" :remaining="Math.max(0, filtered.length - end)" :locale="locale" @more="showMore" />
-        </template>
-      </section>
-
-      <section class="container ex-machines-band">
-        <div class="ex-machines-band__inner">
-          <div>
-            <p class="protocol ex-machines-band__eyebrow">{{ chrome.exerciseBandEyebrow }}</p>
+      <section class="ex-machines-band">
+        <div class="container ex-machines-band__inner">
+          <div class="ex-machines-band__text">
+            <p class="ex-machines-band__eyebrow">{{ chrome.exerciseBandEyebrow }}</p>
             <h2 class="display ex-machines-band__title">{{ chrome.exerciseBandLead }}<span class="lime">{{ chrome.exerciseBandLime }}</span></h2>
             <p class="ex-machines-band__copy">{{ chrome.exerciseBandCopy }}</p>
+            <NuxtLink :to="siteLocalePath('/machines', locale)" class="btn-primary ex-machines-band__cta">{{ chrome.exerciseBandCta }}</NuxtLink>
           </div>
-          <NuxtLink :to="siteLocalePath('/machines', locale)" class="btn-primary ex-machines-band__cta">{{ chrome.exerciseBandCta }}</NuxtLink>
+          <img
+            v-if="bandPhoto"
+            class="ex-machines-band__photo"
+            :src="bandPhoto"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          >
         </div>
       </section>
     </main>
@@ -413,38 +433,78 @@ useLiftagStructuredData(() => [
 
 <style scoped>
 .ex-index {
+  --dim: color-mix(in oklab, var(--liftag-chalk) 70%, transparent);
+  /* SiteNav's resting height. Static on purpose: --liftag-nav-h is measured,
+     and padding must not move when it is published. */
+  --nav-clear: calc(73px + var(--liftag-safe-top));
   min-height: var(--liftag-stable-vh);
-  background:
-    radial-gradient(circle at 84% 12%, rgba(204, 255, 0, 0.1), transparent 34%),
-    radial-gradient(circle at 12% 70%, rgba(255, 45, 85, 0.04), transparent 36%),
-    #000;
-  color: #fff;
+  background: var(--liftag-ink);
+  color: var(--liftag-chalk);
 }
 
 .ex-hero {
-  padding: 150px 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 24px 48px;
+  align-items: end;
+  padding-top: calc(var(--nav-clear) + clamp(32px, 4.4vw, 64px));
+  padding-bottom: 32px;
 }
 
 .ex-eyebrow {
-  margin: 0 0 18px;
-  color: var(--liftag-primary);
-  animation: ex-index-rise 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  margin: 0 0 14px;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .ex-title {
-  margin: 0;
-  font-size: clamp(48px, 7.4vw, 104px);
-  animation: ex-index-title 760ms cubic-bezier(0.16, 1, 0.3, 1) 50ms both;
+  font-size: clamp(56px, 7vw, 100px);
 }
 
 .ex-lead {
-  max-width: 54ch;
-  margin: 22px 0 0;
-  color: rgba(255, 255, 255, 0.64);
-  font-size: 17px;
-  font-weight: 300;
-  line-height: 1.65;
-  animation: ex-index-rise 600ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+  max-width: 52ch;
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.55;
+}
+
+.ex-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  align-items: center;
+  margin: 14px 0 0;
+  color: var(--dim);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.ex-stats > :not(.ex-stats-dot) {
+  white-space: nowrap;
+}
+
+.ex-stats-link {
+  color: var(--liftag-chalk);
+  text-decoration: underline;
+  text-decoration-color: var(--liftag-primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.ex-stats-link:hover {
+  color: var(--liftag-primary);
+}
+
+/* Below the rail breakpoint the wrapper dissolves, so the search bar stays a
+   direct layout child of <main>: that is what lets it pin for the whole results
+   scroll on a phone and lets the full-screen search mode lay <main> out as a
+   flex column. */
+.ex-library {
+  display: contents;
 }
 
 .ex-search-tools {
@@ -465,225 +525,261 @@ useLiftagStructuredData(() => [
 /* Rendered only while the full-screen search mode is open (phone only). */
 .ex-search-cancel {
   flex: 0 0 auto;
-  padding: 10px 4px 10px 12px;
+  min-height: 44px;
+  padding: 0 0 0 12px;
   border: none;
   background: transparent;
   color: var(--liftag-primary);
-  font-family: var(--liftag-font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.ex-search-anchor {
-  /* Opacity only: a transform here would break the phone sticky pin. */
-  animation: ex-index-fade 500ms cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
-}
-
-.ex-stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 8px;
-  margin: 22px 0 0;
-  color: var(--liftag-fg-tertiary);
-  font-family: var(--liftag-font-mono);
-  font-size: 10px;
+  font-family: var(--liftag-font-body);
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  animation: ex-index-rise 600ms cubic-bezier(0.16, 1, 0.3, 1) 170ms both;
-}
-
-.ex-stats > :not(.ex-stats-dot) {
-  white-space: nowrap;
-}
-
-.ex-stats-dot {
-  color: var(--liftag-fg-dim);
-}
-
-.ex-stats-link {
-  color: var(--liftag-primary);
-  text-decoration: none;
-}
-
-.ex-stats-link:hover {
-  text-decoration: underline;
+  cursor: pointer;
 }
 
 .ex-chips {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 4px;
   padding-top: 12px;
-  padding-bottom: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
 }
 
-.ex-chips::-webkit-scrollbar {
-  display: none;
+.ex-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 4px;
+  color: var(--liftag-chalk);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-/* Tighter than PillChip's icon gap: the count reads as part of the label. */
-.ex-chips .ex-chip {
-  gap: 3px;
+.ex-chip:hover {
+  background: color-mix(in oklab, var(--liftag-chalk) 12%, transparent);
+}
+
+.ex-chip:focus-visible {
+  outline: 2px solid var(--liftag-primary);
+  outline-offset: -2px;
+}
+
+.ex-chip.is-active {
+  background: var(--liftag-primary);
+  color: var(--liftag-ink);
+}
+
+.ex-chip.is-active:focus-visible {
+  outline-color: var(--liftag-ink);
+  outline-offset: -5px;
 }
 
 .ex-chip__count {
-  color: var(--liftag-fg-dim);
-  font-size: 8.5px;
+  color: var(--dim);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
 }
 
 .ex-chip.is-active .ex-chip__count {
-  color: rgba(204, 255, 0, 0.7);
+  color: inherit;
 }
 
 .ex-results {
-  padding-top: 26px;
-  padding-bottom: 40px;
-  animation: ex-index-fade 640ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
+  padding-top: 24px;
+  padding-bottom: 72px;
 }
 
 .ex-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.ex-more {
-  display: flex;
-  justify-content: center;
-  padding-top: 34px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px 20px;
 }
 
 .ex-empty {
   display: grid;
-  gap: 18px;
-  justify-items: center;
-  padding: 70px 0;
-  color: var(--liftag-fg-muted);
-  text-align: center;
+  gap: 20px;
+  justify-items: start;
+  padding: 40px 0 72px;
 }
 
 .ex-empty p {
   margin: 0;
-  font-size: 17px;
-  font-weight: 300;
+  font-size: 20px;
+  line-height: 1.5;
 }
 
+/* Chalk is the reading surface; the photo keeps its own black ground on it. */
 .ex-machines-band {
-  padding-bottom: 24px;
+  background: var(--liftag-chalk);
+  color: var(--liftag-ink);
 }
 
 .ex-machines-band__inner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px 56px;
   align-items: center;
-  justify-content: space-between;
-  padding: 40px 44px;
-  border: 1px solid var(--liftag-border-strong);
-  border-radius: var(--liftag-r-2xl);
-  background:
-    radial-gradient(circle at 90% 0%, rgba(204, 255, 0, 0.09), transparent 42%),
-    var(--liftag-surface-dark);
+  padding-top: 64px;
+  padding-bottom: 64px;
+}
+
+.ex-machines-band__text {
+  display: grid;
+  justify-items: start;
 }
 
 .ex-machines-band__eyebrow {
-  margin: 0 0 12px;
-  color: var(--liftag-primary);
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .ex-machines-band__title {
-  margin: 0;
-  font-size: clamp(26px, 3.4vw, 42px);
+  font-size: clamp(38px, 4.6vw, 64px);
+}
+
+/* Lime text has no contrast on chalk, so here it works as a highlighter. */
+.ex-machines-band__title .lime {
+  padding: 0 0.12em;
+  background: var(--liftag-primary);
+  color: var(--liftag-ink);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .ex-machines-band__copy {
   max-width: 46ch;
-  margin: 14px 0 0;
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 15px;
-  font-weight: 300;
-  line-height: 1.6;
+  margin: 20px 0 28px;
+  font-size: 18px;
+  line-height: 1.55;
 }
 
 .ex-machines-band__cta {
+  background: var(--liftag-ink);
+  color: var(--liftag-chalk);
   text-decoration: none;
 }
 
+.ex-machines-band__cta:focus-visible {
+  outline: 2px solid var(--liftag-ink);
+  outline-offset: 3px;
+}
+
+.ex-machines-band__photo {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 4px;
+  object-fit: cover;
+}
+
+/* The most popular lift opens the unfiltered library at four cells. One lead
+   plus the other 47 on a page fills 17 rows of three with no hole at the end. */
 @media (min-width: 769px) {
-  .ex-hero,
+  .ex-grid.has-lead :deep(.ex-tile:first-child) {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+
+  .ex-grid.has-lead :deep(.ex-tile:first-child .ex-tile__media) {
+    flex: 1 0 auto;
+  }
+
+  .ex-grid.has-lead :deep(.ex-tile:first-child .ex-tile__name) {
+    font-family: var(--liftag-font-display);
+    font-size: clamp(32px, 3.4vw, 46px);
+    font-stretch: 76%;
+    font-weight: 900;
+    line-height: 1.08;
+  }
+
+  .ex-grid.has-lead :deep(.ex-tile:first-child .ex-tile__label) {
+    font-size: 16px;
+  }
+}
+
+/* Index rail: search and muscles stay beside the photos for the whole scroll. */
+@media (min-width: 1100px) {
+  .ex-library {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    column-gap: 44px;
+    align-items: start;
+  }
+
+  .ex-search-anchor {
+    position: sticky;
+    top: calc(var(--liftag-nav-h) + 20px);
+    max-height: calc(100vh - var(--liftag-nav-h) - 40px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--liftag-rule) transparent;
+  }
+
   .ex-search-tools,
-  .ex-results,
-  .ex-machines-band {
-    width: calc(100% - 64px);
-    max-width: 1240px;
+  .ex-results {
+    width: auto;
+    max-width: none;
+    margin: 0;
     padding-right: 0;
     padding-left: 0;
   }
 
-  /* Wrap once the row no longer fits (Adductors pushed it past 1240px).
-     Same treatment as /machines so All and Cardio stay fully visible. */
+  .ex-search-tools,
+  .ex-results {
+    padding-top: 0;
+  }
+
+  .ex-search-tools {
+    padding-bottom: 0;
+  }
+
   .ex-chips {
-    flex-wrap: wrap;
-    gap: 8px;
-    overflow-x: visible;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+    padding-top: 14px;
   }
 
-  .ex-chip__count {
-    font-size: 12px;
-  }
-}
-
-@media (max-width: 1080px) {
-  .ex-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .ex-chip {
+    justify-content: space-between;
+    min-height: 37px;
   }
 }
 
 @media (max-width: 900px) {
   .ex-hero {
-    padding-top: calc(var(--liftag-safe-top) + 80px);
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 768px) {
   .ex-hero {
-    padding:
-      calc(var(--liftag-safe-top) + 84px)
-      max(16px, var(--liftag-safe-right))
-      10px
-      max(16px, var(--liftag-safe-left));
+    gap: 14px;
+    padding-top: calc(var(--nav-clear) + 20px);
+    padding-bottom: 12px;
   }
 
   .ex-eyebrow {
-    margin-bottom: 12px;
-    font-size: 10px;
-    letter-spacing: 0.14em;
+    margin-bottom: 10px;
+    font-size: 13px;
   }
 
   .ex-title {
-    font-size: clamp(40px, 10.5vw, 56px);
+    font-size: clamp(44px, 14vw, 72px);
   }
 
   .ex-lead {
-    margin-top: 14px;
-    font-size: 15px;
+    font-size: 16px;
   }
 
-  /* The tinted radial wash the desktop page carries is what made the opaque
-     search bar read as a grey band against it on a phone: an OLED-black page
-     with a near-black strip pinned across it shows every point of difference.
-     Flat black on both, so the pinned row is invisible until it has content
-     scrolling under it. */
-  .ex-index {
-    background: #000;
+  .ex-stats {
+    margin-top: 10px;
+    font-size: 14px;
   }
 
   /* Browsing state: the search workspace stays in normal flow and pins below
@@ -701,17 +797,16 @@ useLiftagStructuredData(() => [
     z-index: 30;
   }
 
+  /* Same flat ink as the page, so the pinned row is invisible until it has
+     content scrolling under it. */
   .ex-search-shell {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-    background: #000;
+    border-bottom: 1px solid var(--liftag-rule);
+    background: var(--liftag-ink);
   }
 
   .ex-search-tools {
-    padding:
-      8px
-      max(16px, var(--liftag-safe-right))
-      7px
-      max(16px, var(--liftag-safe-left));
+    padding-top: 8px;
+    padding-bottom: 6px;
   }
 
   .ex-search {
@@ -723,14 +818,60 @@ useLiftagStructuredData(() => [
     padding-bottom: 12px;
   }
 
-  .ex-search :deep(.cat-search__icon) {
-    margin-left: 14px;
+  .ex-search :deep(.cat-search__clear) {
+    width: 44px;
+    height: 44px;
+    margin-right: 0;
   }
 
-  .ex-search :deep(.cat-search__clear) {
-    width: 36px;
-    height: 36px;
-    margin-right: 4px;
+  /* The muscle row scrolls edge to edge; its padding restores the gutter. */
+  .ex-chips {
+    --gutter-left: max(16px, var(--liftag-safe-left));
+    --gutter-right: max(16px, var(--liftag-safe-right));
+    flex-wrap: nowrap;
+    gap: 2px;
+    margin-right: calc(var(--gutter-right) * -1);
+    margin-left: calc(var(--gutter-left) * -1);
+    padding: 6px var(--gutter-right) 0 var(--gutter-left);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .ex-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ex-chip {
+    gap: 6px;
+    min-height: 40px;
+    font-size: 15px;
+  }
+
+  .ex-chip__count {
+    font-size: 13px;
+  }
+
+  .ex-results {
+    padding-top: 16px;
+    padding-bottom: 40px;
+  }
+
+  .ex-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 12px;
+  }
+
+  .ex-machines-band__inner {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+
+  .ex-machines-band__copy {
+    margin: 14px 0 22px;
+    font-size: 16px;
   }
 
   /* Full-screen search mode: the whole <main> becomes a fixed flex column
@@ -744,11 +885,13 @@ useLiftagStructuredData(() => [
     z-index: 120;
     display: flex;
     flex-direction: column;
-    background: #000;
+    background: var(--liftag-ink);
     animation: exSearchModeIn 200ms ease-out;
   }
 
-  .ex-index.is-search-open .ex-hero {
+  .ex-index.is-search-open .ex-hero,
+  .ex-index.is-search-open .ex-machines-band,
+  .ex-index.is-search-open :deep(.app-cta) {
     display: none;
   }
 
@@ -763,10 +906,9 @@ useLiftagStructuredData(() => [
     padding-top: calc(var(--liftag-safe-top) + 10px);
   }
 
-  /* !important mirrors the browsing-state .ex-results paddings above, which
-     need it against .container. --ex-kb-inset is the software keyboard's
-     height, written from discrete visualViewport open/close resizes, so the
-     tail of the list stays reachable while typing. */
+  /* --ex-kb-inset is the software keyboard's height, written from discrete
+     visualViewport open/close resizes, so the tail of the list stays reachable
+     while typing. */
   .ex-index.is-search-open .ex-results {
     flex: 1 1 auto;
     align-self: stretch;
@@ -775,46 +917,11 @@ useLiftagStructuredData(() => [
     min-height: 0;
     margin-right: 0;
     margin-left: 0;
-    padding-bottom: calc(20px + var(--liftag-safe-bottom) + var(--ex-kb-inset, 0px)) !important;
+    padding-top: 0;
+    padding-bottom: calc(20px + var(--liftag-safe-bottom) + var(--ex-kb-inset, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-  }
-
-  .ex-index.is-search-open .ex-search-shell {
-    border-bottom-color: rgba(204, 255, 0, 0.18);
-    box-shadow: 0 10px 24px rgba(4, 5, 3, 0.3);
-  }
-
-  .ex-index.is-search-open :deep(.app-cta) {
-    display: none;
-  }
-
-  .ex-index.is-search-open .ex-machines-band {
-    display: none;
-  }
-
-  .ex-stats {
-    margin-top: 16px;
-  }
-
-  .ex-chips {
-    flex-wrap: nowrap;
-    gap: 6px;
-    margin: 0 -1px;
-    padding: 7px 1px 0;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-  }
-
-  .ex-results {
-    padding-top: 8px !important;
-    padding-bottom: 20px !important;
-  }
-
-  .ex-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
   }
 
   .ex-index.is-search-open .ex-grid {
@@ -822,100 +929,65 @@ useLiftagStructuredData(() => [
     grid-template-columns: minmax(0, 1fr);
     justify-items: stretch;
     gap: 0;
-    border-top: 1px solid var(--liftag-border-soft);
   }
 
   .ex-index.is-search-open .ex-grid :deep(.ex-tile) {
     display: grid;
-    grid-template-columns: 84px minmax(0, 1fr) 16px;
-    gap: 12px;
+    grid-template-columns: 96px minmax(0, 1fr) 14px;
+    gap: 14px;
     align-items: center;
     width: 100%;
     min-width: 0;
-    min-height: 76px;
-    padding: 6px 2px;
-    overflow: visible;
-    border: 0;
-    border-bottom: 1px solid var(--liftag-border-soft);
-    border-radius: 0;
-    background: transparent;
-  }
-
-  .ex-index.is-search-open .ex-grid :deep(.ex-tile:hover) {
-    border-bottom-color: var(--liftag-border-soft);
-    transform: none;
+    padding: 8px 2px 8px 0;
+    border-bottom: 1px solid var(--liftag-rule);
   }
 
   .ex-index.is-search-open .ex-grid :deep(.ex-tile:active) {
-    background: rgba(204, 255, 0, 0.055);
+    background: color-mix(in oklab, var(--liftag-chalk) 8%, transparent);
   }
 
   .ex-index.is-search-open .ex-grid :deep(.ex-tile::after) {
-    width: 7px;
-    height: 7px;
-    border-top: 1px solid var(--liftag-fg-dim);
-    border-right: 1px solid var(--liftag-fg-dim);
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid var(--dim);
+    border-right: 2px solid var(--dim);
     content: '';
     transform: rotate(45deg);
   }
 
   .ex-index.is-search-open .ex-grid :deep(.ex-tile__media) {
-    width: 84px;
-    height: 64px;
+    width: 96px;
+    height: 72px;
     aspect-ratio: auto;
-    border-radius: 9px;
   }
 
   .ex-index.is-search-open .ex-grid :deep(.ex-tile__body) {
     min-width: 0;
-    gap: 4px;
     padding: 0;
   }
 
-  .ex-index.is-search-open .ex-grid :deep(.ex-tile__body::before) {
-    content: none;
-  }
-
   .ex-index.is-search-open .ex-grid :deep(.ex-tile__name) {
-    overflow: hidden;
-    font-size: 14px;
-    line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 16px;
   }
 
   .ex-index.is-search-open .ex-grid :deep(.ex-tile__label) {
     overflow: hidden;
-    font-size: 9px;
+    font-size: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .ex-index.is-search-open .ex-grid :deep(.ex-tile__play) {
-    right: 6px;
-    bottom: 6px;
-    width: 24px;
-    height: 24px;
+    right: 4px;
+    bottom: 4px;
+    width: 22px;
+    height: 22px;
   }
 
   .ex-index.is-search-open .ex-grid :deep(.cat-split) {
     margin: 0;
-    padding: 14px 2px 10px;
-    background: rgba(204, 255, 0, 0.035);
-    border-top-color: rgba(204, 255, 0, 0.16);
-    border-bottom: 1px solid var(--liftag-border-soft);
-  }
-
-  .ex-index.is-search-open .ex-grid :deep(.cat-split.is-leading) {
+    padding: 24px 0 10px;
     border-top: 0;
-  }
-
-  .ex-machines-band {
-    padding-bottom: 0;
-  }
-
-  .ex-machines-band__inner {
-    padding: 24px 18px;
   }
 }
 
@@ -933,43 +1005,8 @@ useLiftagStructuredData(() => [
   }
 }
 
-@keyframes ex-index-title {
-  from {
-    opacity: 0;
-    clip-path: inset(0 0 108% 0);
-    transform: translate3d(0, 18px, 0);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0);
-    transform: none;
-  }
-}
-
-@keyframes ex-index-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes ex-index-fade {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .ex-index.is-search-open main,
-  .ex-eyebrow,
-  .ex-title,
-  .ex-lead,
-  .ex-stats,
-  .ex-search-anchor,
-  .ex-results {
+  .ex-index.is-search-open main {
     animation: none;
   }
 }

@@ -60,13 +60,18 @@ test('six named chapters fill the locked window', () => {
   assert.equal(DASHBOARD_CHAPTERS[DASHBOARD_COACH_CHAPTER].act, 'coach')
 })
 
-test('the trainers hash offset is the first coach chapter', () => {
-  const sectionHeight = 5600
+test('the trainers hash shows the first coach recording after the handoff', () => {
+  const sectionHeight = 4400
   const viewportHeight = 1000
   const offset = trainerHandoffOffset(sectionHeight, viewportHeight)
 
   assert.equal(offset, DASHBOARD_TRAINERS_AT * (sectionHeight - viewportHeight))
-  assert.equal(DASHBOARD_TRAINERS_AT, dashboardChapterStart(DASHBOARD_COACH_CHAPTER))
+  for (const runway of [1251, 2379, 3400]) {
+    const position = Math.floor(trainerHandoffOffset(runway + viewportHeight, viewportHeight))
+    const state = mapDashboardJourney(position / runway)
+    assert.equal(state.chapter, DASHBOARD_COACH_CHAPTER)
+    assert.equal(state.blend, 1)
+  }
   assert.ok(isTrainersHash('#trainers'))
   assert.equal(isTrainersHash('#dashboard'), false)
 })

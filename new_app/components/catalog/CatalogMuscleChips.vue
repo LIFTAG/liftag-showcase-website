@@ -4,14 +4,12 @@ import type { CatalogLocale } from '~/utils/catalogLocale'
 import { catalogChrome } from '~/utils/catalogCopy'
 
 /**
- * Muscle chips with the app's treatment: primary muscle lime-tinted,
- * secondaries muted. Default links go to the muscle hub; SK pages pass toFor.
+ * Muscles worked, as links. With a primary muscle the list doubles as the key
+ * to the anatomy figure. Default links go to the muscle hub; SK pages pass toFor.
  */
 const props = withDefaults(defineProps<{
   primary?: Pick<CatalogCategoryRef, 'slug' | 'name'> | null
   secondary?: Pick<CatalogCategoryRef, 'slug' | 'name'>[]
-  /** App Focus-header chips: smaller, no uppercase mono. */
-  compact?: boolean
   ariaLabel?: string
   nameFor?: (slug: string, fallback: string) => string
   toFor?: (slug: string) => string
@@ -31,7 +29,7 @@ function chipTo(slug: string): string {
 <template>
   <ul
     class="muscle-chips"
-    :class="{ 'muscle-chips--compact': props.compact }"
+    :class="{ 'has-primary': primary }"
     :aria-label="props.ariaLabel ?? chrome.musclesAria"
   >
     <li v-if="primary">
@@ -51,7 +49,7 @@ function chipTo(slug: string): string {
 .muscle-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 0 20px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -59,64 +57,43 @@ function chipTo(slug: string): string {
 
 .muscle-chip {
   display: inline-flex;
+  gap: 8px;
   align-items: center;
-  padding: 7px 14px;
-  border: 1px solid var(--liftag-border);
-  border-radius: 999px;
-  background: var(--liftag-secondary);
-  color: var(--liftag-fg-muted);
-  font-family: var(--liftag-font-mono);
-  font-size: 11px;
+  min-height: 36px;
+  color: var(--liftag-chalk);
+  font-family: var(--liftag-font-body);
+  font-size: 17px;
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-decoration: none;
-  text-transform: uppercase;
-  transition: border-color 200ms ease, color 200ms ease;
+  line-height: 1.3;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in oklab, var(--liftag-chalk) 34%, transparent);
+  text-underline-offset: 5px;
 }
 
 .muscle-chip:hover {
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #fff;
+  text-decoration-color: var(--liftag-primary);
+  text-decoration-thickness: 2px;
 }
 
-.muscle-chip--primary {
-  border-color: rgba(204, 255, 0, 0.4);
-  background: var(--liftag-primary-dim);
-  color: var(--liftag-primary);
+.muscle-chip:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--liftag-primary);
+  outline-offset: 2px;
 }
 
-.muscle-chip--primary:hover {
-  border-color: var(--liftag-primary);
-  color: var(--liftag-primary);
+/* Swatches repeat the fills of the anatomy figure (PRIMARY_COLOR and
+   SECONDARY_COLOR in utils/exerciseAnatomy), so the list is its key. Without a
+   primary muscle there is nothing to tell apart, and they stay off. */
+.has-primary .muscle-chip::before {
+  flex: 0 0 auto;
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  background: #5e7814;
+  content: '';
 }
 
-.muscle-chips--compact {
-  gap: 6px;
-}
-
-.muscle-chips--compact .muscle-chip {
-  padding: 2px 8px;
-  border: none;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.1);
-  color: var(--liftag-fg-tertiary);
-  font-family: var(--liftag-font-body);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.muscle-chips--compact .muscle-chip--primary {
-  background: rgba(204, 255, 0, 0.19);
-  color: var(--liftag-primary);
-}
-
-.muscle-chips--compact .muscle-chip:hover {
-  color: #fff;
-}
-
-.muscle-chips--compact .muscle-chip--primary:hover {
-  color: var(--liftag-primary);
+.has-primary .muscle-chip--primary::before {
+  background: var(--liftag-primary);
 }
 </style>

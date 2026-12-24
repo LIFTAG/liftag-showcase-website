@@ -101,9 +101,7 @@
   line-gap-override: 0%;
 }
 
-/* Big Shoulders: the desktop nav's condensed caps. Only the 700 cut ships,
-   with the opsz axis left variable so 15px labels get the text-size drawing
-   rather than the display one. swap for the same caron reason as above. */
+/* Condensed fallback for WebKit builds without variable-width rendering. */
 @font-face {
   font-family: 'Big Shoulders';
   font-style: normal;
@@ -145,52 +143,20 @@
   line-gap-override: 0%;
 }
 
-/* Full-page animated film grain. Sits above everything (pointer-events: none)
-   at ~5% opacity: it masks gradient banding in the neon glows on pure black
-   and gives the page a physical texture. Lives in global CSS so the homepage
-   can paint it from a static div without hydrating a Vue SFC. */
-.film-grain {
-  position: fixed;
-  inset: -180px;
-  z-index: 99998;
-  pointer-events: none;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/><feComponentTransfer><feFuncA type='linear' slope='0.55'/></feComponentTransfer></filter><rect width='220' height='220' filter='url(%23n)'/></svg>");
-  background-repeat: repeat;
-  background-size: 220px 220px;
-  animation: filmGrainShift 1.6s steps(1) infinite;
-  will-change: transform;
+@font-face {
+  font-family: Anybody;
+  font-weight: 900;
+  font-stretch: 50% 150%;
+  font-display: swap;
+  src: url('/assets/fonts/anybody.woff2') format('woff2');
 }
 
-@keyframes filmGrainShift {
-  0% { transform: translate3d(0, 0, 0); }
-  12.5% { transform: translate3d(-88px, 44px, 0); }
-  25% { transform: translate3d(132px, -66px, 0); }
-  37.5% { transform: translate3d(-44px, -132px, 0); }
-  50% { transform: translate3d(176px, 88px, 0); }
-  62.5% { transform: translate3d(-176px, 154px, 0); }
-  75% { transform: translate3d(66px, -44px, 0); }
-  87.5% { transform: translate3d(-132px, -88px, 0); }
-  100% { transform: translate3d(0, 0, 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .film-grain {
-    animation: none;
-    will-change: auto;
-  }
-}
-
-@media (max-width: 768px) {
-  .film-grain {
-    display: none;
-  }
-}
-
-@media print {
-  .film-grain {
-    display: none;
-  }
+@font-face {
+  font-family: Archivo;
+  font-weight: 400 700;
+  font-stretch: 100% 125%;
+  font-display: swap;
+  src: url('/assets/fonts/archivo.woff2') format('woff2');
 }
 
 :root {
@@ -203,7 +169,10 @@
   --liftag-red-neon-glow: rgba(255, 45, 85, 0.4);
 
   /* Surfaces */
-  --liftag-bg: #000000;
+  --liftag-ink: oklch(16% 0.008 210);
+  --liftag-chalk: oklch(98% 0.008 100);
+  --liftag-rule: oklch(98% 0.008 100 / 18%);
+  --liftag-bg: var(--liftag-ink);
   --liftag-neutral: #0E0E0E;
   --liftag-secondary: #1A1A1A;
   --liftag-surface-card: #262626;
@@ -211,7 +180,7 @@
   --liftag-border: #333333;
 
   /* Text */
-  --liftag-fg: #FFFFFF;
+  --liftag-fg: var(--liftag-chalk);
   --liftag-fg-on-primary: #0E0E0E;
   --liftag-fg-muted: #ADAAAA;
   --liftag-fg-tertiary: #A1A1A1;
@@ -317,7 +286,8 @@
      stack so font-display: swap does not shove the hero title (CLS 0.28
      on the last mobile lab run). */
   --liftag-font-headline: 'Space Grotesk', 'Space Grotesk Fallback', system-ui, sans-serif;
-  --liftag-font-body: 'Inter', 'Inter Fallback', system-ui, -apple-system, sans-serif;
+  --liftag-font-display: Anybody, var(--liftag-font-nav);
+  --liftag-font-body: Archivo, 'Inter Fallback', system-ui, -apple-system, sans-serif;
   --liftag-font-mono: 'JetBrains Mono', 'JetBrains Mono Fallback', 'SF Mono', ui-monospace, monospace;
   /* Desktop nav labels and CTAs only. */
   --liftag-font-nav: 'Big Shoulders', 'Big Shoulders Fallback', 'Big Shoulders Fallback Arial', system-ui, sans-serif;
@@ -340,6 +310,21 @@
   --liftag-stable-vh-380: 380vh;
   --liftag-stable-vh-470: 470vh;
   --liftag-stable-vh-560: 560vh;
+}
+
+/* Non-Apple WebKit can lay out a condensed variable font but paint its
+   default-width glyphs on top of each other. Use the fixed condensed cut
+   for headings and scale the three precisely measured titles from 100%. */
+@supports (-webkit-nbsp-mode: space) and (not (font: -apple-system-body)) {
+  :root { --liftag-font-display: var(--liftag-font-nav); }
+  :is(.stack-text__ink, #press-title span, .pricing .hero-title-word) {
+    font-family: Anybody, var(--liftag-font-nav);
+    font-stretch: normal;
+    font-variation-settings: normal !important;
+    transform-origin: left center;
+    scale: var(--fit-scale) 1;
+  }
+  :is(#press-title, .pricing .hero-title) { overflow: clip; overflow-clip-margin: 6px; }
 }
 
 @supports (height: 100lvh) {
@@ -365,8 +350,8 @@
 html,
 body {
   margin: 0;
-  background: #000;
-  color: #fff;
+  background: var(--liftag-ink);
+  color: var(--liftag-chalk);
   font-family: var(--liftag-font-body);
   -webkit-font-smoothing: antialiased;
   /* Stops rubber-band / glow overscroll past the first and last pixels.
@@ -451,23 +436,25 @@ button :is(svg, img, canvas, video, iframe, picture),
 }
 
 .display {
-  font-family: var(--liftag-font-headline);
-  font-weight: 700;
-  font-style: italic;
+  font-family: var(--liftag-font-display);
+  font-weight: 900;
+  font-stretch: 76%;
+  font-style: normal;
   text-transform: uppercase;
-  letter-spacing: -0.04em;
-  line-height: 0.92;
+  letter-spacing: -0.015em;
+  line-height: 0.96;
+  overflow-wrap: anywhere;
   margin: 0;
   text-wrap: balance;
 }
 
-/* Capital carons (Ž, Č, Š, Ď…) sit above the cap height. The default 0.92
+/* Capital carons (Ž, Č, Š, Ď…) sit above the cap height. The default 0.96
    line-height packs two display lines so tightly that the mark collides
    with the line above; SK/CS pages need the extra leading. */
 html[lang="sk"] .display,
 html[lang="cs"] .display {
   line-height: 1.12;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 .lime {
@@ -493,7 +480,7 @@ html[lang="cs"] .display {
   text-transform: uppercase;
   text-decoration: none;
   cursor: pointer;
-  box-shadow: 0 0 36px rgba(204, 255, 0, 0.45), inset 0 -1px 0 rgba(0, 0, 0, 0.2);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.2);
   transition:
     transform 250ms cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 250ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -505,7 +492,7 @@ html[lang="cs"] .display {
 @media (hover: hover) and (pointer: fine) {
   .btn-primary:hover {
     transform: translateY(-2px);
-    box-shadow: 0 8px 50px rgba(204, 255, 0, 0.6);
+    box-shadow: 0 5px 16px rgba(204, 255, 0, 0.14);
   }
 }
 .btn-ghost {
@@ -665,10 +652,10 @@ section {
 /* The horizontal gutters double as cutout clearance: in landscape on a notched
    phone the safe-area inset exceeds the design gutter, so max() widens it. */
 .container {
-  max-width: 1240px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding-right: max(32px, var(--liftag-safe-right));
-  padding-left: max(32px, var(--liftag-safe-left));
+  padding-right: max(min(5.65vw, 82px), var(--liftag-safe-right));
+  padding-left: max(min(5.65vw, 82px), var(--liftag-safe-left));
 }
 
 /* ── Section atoms ── */
@@ -739,9 +726,13 @@ section {
   transform: translateY(30px);
   transition: opacity 800ms cubic-bezier(0.16, 1, 0.3, 1), transform 800ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-.reveal.in {
+.reveal[data-revealed] {
   opacity: 1;
   transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
 }
 
 /* ── Character index ──
@@ -952,14 +943,14 @@ section {
    seated onto a sleeve rather than a fade.
 
    Markup contract: `.plate-title.reveal` on the heading, one `.plate-wipe`
-   span wrapping its text. It rides the shared `.reveal` -> `.in` observer.
+   span wrapping its text. It rides the shared `.reveal` -> `[data-revealed]` observer.
    Colour: any ancestor may set --plate-rule / --plate-rule-glow; lime is the
    fallback at the point of use so the override inherits normally. */
 .plate-title {
   position: relative;
 }
 /* The wipe is the entrance, so the generic .reveal drift is stripped: the
-   opacity gate still fires on .in, it just snaps instead of easing. */
+   opacity gate still fires on reveal, it just snaps instead of easing. */
 .plate-title.reveal {
   transform: none;
   transition-duration: 0ms;
@@ -982,7 +973,7 @@ section {
   --plate-collar: 18px;
 }
 
-.plate-title.reveal:not(.in) .plate-wipe {
+.plate-title.reveal:not([data-revealed]) .plate-wipe {
   clip-path: inset(
     calc(100% + var(--plate-bleed-b))
     calc(var(--plate-bleed-x) * -1)
@@ -991,7 +982,7 @@ section {
   );
 }
 
-.plate-title.reveal.in .plate-wipe {
+.plate-title.reveal[data-revealed] .plate-wipe {
   animation: plate-wipe-open 600ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -1032,7 +1023,7 @@ section {
   filter: drop-shadow(0 0 6px var(--plate-rule-glow, rgba(204, 255, 0, 0.28)));
 }
 
-.plate-title.reveal.in .plate-wipe::after {
+.plate-title.reveal[data-revealed] .plate-wipe::after {
   animation:
     plate-rail-drive 600ms cubic-bezier(0.16, 1, 0.3, 1) forwards,
     plate-rail-clear 140ms linear 460ms forwards;
@@ -1081,16 +1072,10 @@ section {
   }
 }
 
-/* Red-neon copy blocks drive the rail in their own accent. */
-.trainers-section,
-.coach-copy {
-  --plate-rule: var(--liftag-red-neon);
-  --plate-rule-glow: rgba(255, 45, 85, 0.32);
-}
 
 @media (prefers-reduced-motion: reduce) {
-  .plate-title.reveal:not(.in) .plate-wipe,
-  .plate-title.reveal.in .plate-wipe {
+  .plate-title.reveal:not([data-revealed]) .plate-wipe,
+  .plate-title.reveal[data-revealed] .plate-wipe {
     clip-path: none;
     transform: none;
     animation: none;
@@ -1098,22 +1083,6 @@ section {
   .plate-wipe::after {
     content: none;
   }
-}
-
-/* Marquee */
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-.marquee-track {
-  display: flex;
-  gap: 80px;
-  width: max-content;
-  animation: marquee 40s linear infinite;
 }
 
 @keyframes scanline {
@@ -1481,26 +1450,6 @@ section {
     grid-column: span 1 !important;
     grid-row: span 1 !important;
   }
-  .progress-triCol {
-    grid-template-columns: 1fr !important;
-  }
-  .progress-chips-left,
-  .progress-chips-right {
-    display: none !important;
-  }
-  .footer-grid {
-    grid-template-columns: 1fr !important;
-    gap: 32px !important;
-  }
-  .display {
-    font-size: clamp(44px, 12vw, 72px) !important;
-    line-height: 0.98 !important;
-    letter-spacing: 0 !important;
-  }
-  html[lang="sk"] .display,
-  html[lang="cs"] .display {
-    line-height: 1.12 !important;
-  }
   .phone {
     width: 220px !important;
     border-radius: 32px !important;
@@ -1509,200 +1458,18 @@ section {
       0 20px 50px rgba(0, 0, 0, 0.7),
       0 0 30px rgba(204, 255, 0, 0.12) !important;
   }
-  .gyms-3col {
-    grid-template-columns: 1fr !important;
-  }
-  /* Keep the foil tag visible: the overlapping machine card is what
-     broke the stacked layout, not the sticker itself. */
-  .gyms-qr {
-    display: flex !important;
-    justify-content: center;
-    height: auto !important;
-    margin-bottom: 8px;
-    padding: 20px 8px 28px;
-  }
-  .gyms-machine-motion {
-    display: none !important;
-  }
-  .gyms-qr-sticker-motion {
-    position: relative !important;
-    top: auto !important;
-    left: auto !important;
-  }
-  .gyms-numbers {
-    grid-template-columns: 1fr !important;
-  }
-  .gyms-numbers > *:not(:last-child) {
-    border-right: none !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
-  }
-  .trainers-3col {
-    grid-template-columns: 1fr !important;
-  }
-  .trainers-tabs-right {
-    display: none !important;
-  }
-  .metrics-strip {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
-  .metrics-strip > *:nth-child(2) {
-    border-right: none !important;
-  }
-  .metrics-strip > *:nth-child(3) {
-    border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
-  }
-  .metrics-strip > *:nth-child(4) {
-    border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
-    border-right: none !important;
-  }
-  .marquee-track {
-    gap: 40px !important;
-  }
-  .cta-quotes {
-    flex-direction: column !important;
-    align-items: center !important;
-  }
-  /* Discovery uses compact app sections rather than marketing section spacing. */
-  section:not(.discovery-root section) {
-    padding-top: 80px !important;
-    padding-bottom: 80px !important;
-    overflow-x: clip !important;
-  }
-
-  /* Two-column section headers (Lifters, Trainers, Gyms) → stack on mobile */
   .section-header-2col {
     grid-template-columns: 1fr !important;
     gap: 24px !important;
     margin-bottom: 56px !important;
   }
-
-  /* 4-cell metric strips (Lifters numbers, Progress bottom strip) */
-  .metrics-strip-4 {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 16px !important;
-  }
-  .metrics-strip-4 > *:nth-child(2) {
-    border-right: none !important;
-  }
-  .metrics-strip-4 > *:nth-child(3),
-  .metrics-strip-4 > *:nth-child(4) {
-    border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
-  }
-  .metrics-strip-4 > *:nth-child(4) {
-    border-right: none !important;
-  }
-
-  /* GymsSection - center phone column shrink + clip overflow */
-  .gyms-phones-center {
-    height: 440px !important;
-    transform: scale(0.85) !important;
-    transform-origin: top center !important;
-  }
-
-  /* TrainersSection mobile horizontal tab strip - visible only on mobile */
-  .trainers-mobile-tabs {
-    display: flex !important;
-  }
-
-  /* HowItWorks - compact static cards on mobile */
-  .hiw-glass-pane {
-    max-width: min(88vw, 360px) !important;
-    padding: 26px 18px 24px !important;
-  }
-  .hiw-chart-card {
-    width: 100% !important;
-    max-width: 260px !important;
-  }
-  .hiw-panel {
-    padding: 0 18px !important;
-  }
-  .hiw-header {
-    top: auto !important;
-    left: auto !important;
-  }
-
-  /* Roadmap - slightly tighter padding */
-  .rm-section-padding {
-    padding: 80px 0 !important;
-  }
-
-  /* Scan: ScanSection.vue owns the mobile 2-col (floating phone + steps).
-     Do not hide `.scan-phone-area` here — a `display: none` landmine is what
-     made the phone vanish after the NFC token landed. */
-  .scan-grid-2col {
-    grid-template-columns: 1fr !important;
-    gap: 0 !important;
-    margin-top: 32px !important;
-  }
-  /* Inline screen preview inside each step card - visible only on mobile */
-  .scan-step-screen {
-    display: block !important;
-  }
-  /* Both scan steps stay fully visible on mobile. ScanSection owns the
-     floating phone beside them; do not dim or shift the inactive row. */
-  .scan-step-row {
-    opacity: 1 !important;
-    transform: none !important;
-    transition: none !important;
-    cursor: default !important;
-  }
-  .scan-step-row * {
-    cursor: default !important;
-  }
-  /* Hide the animated left-bar progress indicator - it only makes sense
-     alongside the desktop cycling phone. */
-  .scan-step-row.is-active::before,
-  .scan-step-row.is-exiting::before {
-    display: none !important;
-  }
-
-  /* Trainers: phone+chips column moves above the copy column on mobile.
-     Tab pills are above both, so reading order is:
-     pills → phone+chips → copy → CTAs. No sticky (it overlapped content). */
-  .trainers-3col > :nth-child(2) {
-    order: -1 !important;
-  }
-
-  /* Progress: only the centre phone column is visible on mobile -
-     centre it horizontally inside the grid cell. */
-  .progress-triCol > :nth-child(2) {
-    justify-self: center !important;
-  }
-}
-
-/* Default (desktop): inline scan-step screen previews are hidden */
-.scan-step-screen {
-  display: none;
-}
-
-/* Default (desktop): mobile-only tab strip is hidden */
-.trainers-mobile-tabs {
-  display: none;
 }
 
 /* Extra-narrow screens (≤420px) - squeeze more */
 @media (max-width: 420px) {
-  .display {
-    font-size: clamp(34px, 10.5vw, 52px) !important;
-  }
   .phone {
     width: 200px !important;
     border-radius: 32px !important;
-  }
-  .scan-phone-area {
-    height: 420px !important;
-  }
-  .gyms-phones-center {
-    height: 380px !important;
-    transform: scale(0.75) !important;
-  }
-  .hiw-phone-frame {
-    width: 140px !important;
-    height: 160px !important;
-  }
-  .hiw-log-card {
-    width: 100% !important;
-    max-width: 240px !important;
   }
   .hero-phones {
     height: 420px !important;
@@ -1714,9 +1481,6 @@ section {
 /* Tighter touch targets - bump small interactive bits to ≥44px on mobile.
    Targets the few obvious offenders without sweeping every button. */
 @media (max-width: 768px) {
-  .lifters-card {
-    min-height: 320px !important;
-  }
   .nav-mobile-toggle {
     min-width: 44px !important;
     min-height: 44px !important;

@@ -51,42 +51,32 @@ useLiftagStructuredData(() => [
 </template>
 
 <style scoped>
-.gym-compare-eyebrow {
-  color: var(--liftag-primary);
-  margin: 0 0 18px;
+.gym-compare {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  column-gap: clamp(40px, 6vw, 104px);
+}
+
+.gym-compare > * {
+  grid-column: 1 / -1;
 }
 
 .gym-compare-title {
-  margin: 0;
-  font-family: var(--liftag-font-headline);
-  font-size: clamp(32px, 4.4vw, 56px);
-  font-style: italic;
-  text-transform: uppercase;
-  line-height: 0.98;
+  grid-column: 1;
 }
 
 .gym-compare-lead {
-  max-width: 760px;
-  margin: 16px 0 36px;
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 17px;
-  font-weight: 300;
-  line-height: 1.65;
+  grid-column: 2;
+  align-self: end;
 }
 
 .gym-compare-more {
-  display: inline-block;
-  margin-top: 22px;
-  color: var(--liftag-primary);
-  font-family: var(--liftag-font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-decoration: none;
-  text-transform: uppercase;
+  justify-self: start;
 }
 
-.gym-compare-more:hover {
-  color: #fff;
+@media (max-width: 900px) {
+  .gym-compare {
+    display: block;
+  }
 }
 </style>

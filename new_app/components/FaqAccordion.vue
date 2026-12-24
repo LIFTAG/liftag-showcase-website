@@ -98,167 +98,64 @@ watch(openFaq, () => {
 
 <style scoped>
 .faq-accordion {
-  display: grid;
-  gap: 10px;
   min-width: 0;
+  border-top: 1px solid var(--liftag-rule);
 }
-
 .faq-item {
-  border: 1px solid var(--liftag-border-strong);
-  border-radius: var(--liftag-r-sm);
-  background: rgba(11, 18, 21, 0.72);
-  overflow: hidden;
-  transition:
-    border-color 240ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 240ms cubic-bezier(0.16, 1, 0.3, 1),
-    background-color 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  border-bottom: 1px solid var(--liftag-rule);
 }
-
-.faq-item:hover {
-  border-color: rgba(255, 255, 255, 0.16);
-}
-
-.faq-item.is-open {
-  border-color: rgba(204, 255, 0, 0.38);
-  background: rgba(16, 22, 12, 0.88);
-  box-shadow:
-    0 0 0 1px rgba(204, 255, 0, 0.08),
-    0 0 28px rgba(204, 255, 0, 0.08);
-}
-
-.faq-item.is-open:hover {
-  border-color: rgba(204, 255, 0, 0.5);
-}
-
 .faq-q {
-  width: 100%;
-  min-height: 72px;
   display: flex;
+  width: 100%;
+  gap: clamp(14px, 1.8vw, 26px);
   align-items: center;
-  gap: 16px;
-  padding: 20px 22px;
+  text-align: left;
+  min-height: 68px;
+  padding: clamp(18px, 2vw, 28px) 0;
   border: none;
   background: transparent;
-  color: #fff;
   cursor: pointer;
-  text-align: left;
+  font: 550 clamp(17px, 1.55vw, 23px)/1.28 var(--liftag-font-body);
+  color: var(--liftag-chalk);
+  letter-spacing: -.025em;
+  transition: color .25s;
 }
-
 .faq-q:focus-visible {
-  outline: 2px solid rgba(204, 255, 0, 0.82);
-  outline-offset: -2px;
+  outline: 2px solid var(--liftag-primary);
+  outline-offset: 3px;
 }
-
 .faq-index {
-  flex-shrink: 0;
-  width: 2.4ch;
-  color: rgba(255, 255, 255, 0.34);
-  font-family: var(--liftag-font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  font-style: normal;
-  letter-spacing: 0.08em;
-  transition: color 240ms cubic-bezier(0.16, 1, 0.3, 1);
+  flex: none;
+  color: var(--liftag-fg-tertiary);
+  font: 500 13px/1 var(--liftag-font-mono);
 }
-
-.faq-item.is-open .faq-index {
-  color: var(--liftag-primary);
-}
-
-.faq-q-text {
-  flex: 1;
-  min-width: 0;
-  color: #fff;
-  font-family: var(--liftag-font-headline);
-  font-size: clamp(16px, 1.7vw, 19px);
-  font-weight: 700;
-  font-style: italic;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  text-transform: uppercase;
-}
-
+.faq-q-text { flex: 1; text-wrap: pretty; }
 .faq-plus {
-  flex-shrink: 0;
-  width: 22px;
-  color: var(--liftag-primary);
-  font-family: var(--liftag-font-mono);
-  font-size: 22px;
-  font-style: normal;
-  font-weight: 400;
-  line-height: 1;
-  text-align: center;
-  transition: transform 380ms cubic-bezier(0.16, 1, 0.3, 1);
+  flex: none;
+  font: 400 28px/1 var(--liftag-font-body);
+  transition: transform .32s var(--ease-out-quint);
 }
-
-.faq-item.is-open .faq-plus {
-  transform: rotate(45deg);
-}
-
+.is-open .faq-index, .is-open .faq-plus { color: var(--liftag-primary); }
+.is-open .faq-plus { transform: rotate(45deg); }
 .faq-a {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 380ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: grid-template-rows .36s var(--ease-out-quint);
 }
-
-.faq-item.is-open .faq-a {
-  grid-template-rows: 1fr;
-}
-
-.faq-a-inner {
-  min-height: 0;
-  overflow: hidden;
-}
-
+.is-open .faq-a { grid-template-rows: 1fr; }
+.faq-a-inner { min-height: 0; overflow: hidden; }
 .faq-a p {
-  max-width: 62ch;
+  max-width: 64ch;
   margin: 0;
-  padding: 0 22px 22px 66px;
-  color: rgba(255, 255, 255, 0.62);
-  font-size: 16px;
-  font-weight: 300;
-  line-height: 1.65;
-  opacity: 0;
-  transform: translateY(8px);
-  transition:
-    opacity 280ms cubic-bezier(0.16, 1, 0.3, 1) 40ms,
-    transform 280ms cubic-bezier(0.16, 1, 0.3, 1) 40ms;
+  padding: 0 24px 26px calc(16px + clamp(14px, 1.8vw, 26px));
+  color: var(--liftag-fg-mid);
+  font: 400 clamp(16px, 1.17vw, 18px)/1.55 var(--liftag-font-body);
+  text-wrap: pretty;
 }
-
-.faq-item.is-open .faq-a p {
-  opacity: 1;
-  transform: translateY(0);
+@media (hover: hover) {
+  .faq-q:hover { color: var(--liftag-primary); }
 }
-
-@media (max-width: 860px) {
-  .faq-a p {
-    padding-left: 22px;
-  }
-}
-
-@media (max-width: 620px) {
-  .faq-q {
-    min-height: 64px;
-    padding: 16px 16px;
-    gap: 12px;
-  }
-
-  .faq-a p {
-    padding: 0 16px 18px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .faq-item,
-  .faq-index,
-  .faq-plus,
-  .faq-a,
-  .faq-a p {
-    transition: none;
-  }
-
-  .faq-a p {
-    transform: none;
-  }
+  .faq-q, .faq-a, .faq-plus { transition: none; }
 }
 </style>

@@ -22,10 +22,28 @@ const emit = defineEmits<{ more: [] }>()
 <style scoped>
 .catalog-pagination {
   display: flex;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 16px;
-  padding-top: 34px;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 1px solid var(--liftag-rule);
 }
-.catalog-pagination a { text-decoration: none; }
+
+.catalog-pagination a {
+  text-decoration: none;
+}
+
+@media (max-width: 768px) {
+  .catalog-pagination {
+    margin-top: 28px;
+    padding-top: 20px;
+  }
+
+  .catalog-pagination a {
+    flex: 1 1 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
 </style>

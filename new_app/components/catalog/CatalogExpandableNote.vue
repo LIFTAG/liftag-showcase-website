@@ -128,20 +128,18 @@ onBeforeUnmount(() => {
 .catalog-note__toggle {
   display: none;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-height: 44px;
-  margin: 4px 0 -8px;
+  margin: 2px 0 -8px;
   padding: 6px 0;
   border: 0;
-  border-radius: var(--liftag-r-sm);
+  border-radius: 4px;
   background: transparent;
   color: var(--liftag-primary);
-  font-family: var(--liftag-font-mono);
-  font-size: 10px;
+  font-family: var(--liftag-font-body);
+  font-size: 15px;
   font-weight: 700;
-  letter-spacing: 0.12em;
   line-height: 1;
-  text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
 }

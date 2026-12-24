@@ -83,22 +83,28 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
   position: relative;
   display: flex;
   align-items: center;
+  /* A flex item in every host: without this the input's default width sets a floor. */
+  min-width: 0;
   max-width: 560px;
-  border: 1px solid var(--liftag-border);
-  border-radius: var(--liftag-r-pill);
-  background: rgba(14, 14, 14, 0.86);
-  transition: border-color 200ms ease, box-shadow 200ms ease;
+  border: 1px solid color-mix(in oklab, var(--liftag-chalk) 46%, transparent);
+  border-radius: 4px;
+  background: var(--liftag-ink);
+  transition: border-color 160ms ease;
+}
+
+.cat-search:hover {
+  border-color: color-mix(in oklab, var(--liftag-chalk) 72%, transparent);
 }
 
 .cat-search:focus-within {
-  border-color: rgba(204, 255, 0, 0.55);
-  box-shadow: 0 0 0 1px rgba(204, 255, 0, 0.2), 0 0 28px rgba(204, 255, 0, 0.08);
+  border-color: var(--liftag-primary);
+  box-shadow: inset 0 0 0 1px var(--liftag-primary);
 }
 
 .cat-search__icon {
   flex: 0 0 auto;
-  margin-left: 18px;
-  color: var(--liftag-fg-tertiary);
+  margin-left: 14px;
+  color: color-mix(in oklab, var(--liftag-chalk) 66%, transparent);
 }
 
 .cat-search:focus-within .cat-search__icon {
@@ -108,21 +114,24 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 .cat-search__input {
   flex: 1 1 auto;
   min-width: 0;
-  padding: 15px 14px;
+  padding: 13px 12px;
   border: none;
   background: transparent;
-  color: #fff;
+  color: var(--liftag-chalk);
   font-family: var(--liftag-font-body);
   font-size: 16px;
+  text-overflow: ellipsis;
   caret-color: var(--liftag-primary);
 }
 
+/* The field's own border carries the focus state. */
 .cat-search__input:focus {
   outline: none;
 }
 
 .cat-search__input::placeholder {
-  color: var(--liftag-fg-dim);
+  color: color-mix(in oklab, var(--liftag-chalk) 60%, transparent);
+  opacity: 1;
 }
 
 .cat-search__input::-webkit-search-cancel-button {
@@ -131,37 +140,52 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
 .cat-search__kbd {
   flex: 0 0 auto;
-  margin-right: 16px;
-  padding: 3px 9px;
-  border: 1px solid var(--liftag-border);
-  border-radius: 6px;
-  color: var(--liftag-fg-dim);
-  font-family: var(--liftag-font-mono);
-  font-size: 11px;
+  margin-right: 12px;
+  padding: 2px 8px;
+  border: 1px solid var(--liftag-rule);
+  border-radius: 4px;
+  color: color-mix(in oklab, var(--liftag-chalk) 66%, transparent);
+  font-family: var(--liftag-font-body);
+  font-size: 13px;
+}
+
+.cat-search:focus-within .cat-search__kbd {
+  visibility: hidden;
 }
 
 .cat-search__clear {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
-  margin-right: 12px;
+  width: 32px;
+  height: 32px;
+  margin-right: 8px;
   padding: 0;
   border: none;
-  border-radius: 999px;
-  background: var(--liftag-surface-card);
-  color: var(--liftag-fg-mid);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--liftag-chalk);
   cursor: pointer;
 }
 
 .cat-search__clear:hover {
-  color: #fff;
+  background: color-mix(in oklab, var(--liftag-chalk) 14%, transparent);
+}
+
+.cat-search__clear:focus-visible {
+  outline: 2px solid var(--liftag-primary);
+  outline-offset: -2px;
 }
 
 @media (max-width: 720px) {
   .cat-search__kbd {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-search {
+    transition: none;
   }
 }
 </style>

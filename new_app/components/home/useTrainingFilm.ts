@@ -59,10 +59,14 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
       last = 0
       return
     }
-    const dt = last ? Math.min((now - last) / 1000, .08) : 0
+    // Keep scene changes and the phone controls on the same clock as the
+    // text, even when WebGL drops frames. Only cap the autoplay clock so
+    // that a stalled frame can't skip a chapter before it can be read.
+    const dt = last ? Math.max(0, (now - last) / 1000) : 0
+    const playbackDt = Math.min(dt, .08)
     last = now
     const running = !paused.value && !reduced.value
-    if (running && !dragging.value) time += dt
+    if (running && !dragging.value) time += playbackDt
     // Pausing the timeline keeps the current pose, but the visitor can
     // still look around it. Stop drawing once the pointer motion settles.
     let tilting = false
@@ -89,7 +93,7 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
     interactive.value = scene.value === 2 && !dragging.value && travel === 1
     const dwell = scene.value === 2 ? 8 : 4.3
     if (running && travel === 1 && !dragging.value) {
-      elapsed += dt
+      elapsed += playbackDt
       if (elapsed >= dwell) go(destination + 1, 'auto')
     }
     if (running) timeline.value?.style.setProperty('--played', String(elapsed / dwell))
@@ -201,7 +205,11 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
     hold.value = reduced.value ? 'pause' : null
     observer = new ResizeObserver(resize)
     observer.observe(canvas.value!)
-    watch([inView, weight, reps], wake)
+    watch(inView, active => {
+      last = 0
+      if (active) wake()
+    })
+    watch([weight, reps], wake)
     try {
       const sticker = new Image()
       sticker.src = stickerUrl
@@ -238,5 +246,5 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
     studio?.dispose()
   })
 
-  return { scene, near, live, reduced, dragging, interactive, instructionActive, instructionAuto, paused, pause, play, select, step, down, move, release }
+  return { scene, live, reduced, dragging, interactive, instructionActive, instructionAuto, paused, pause, play, select, step, down, move, release }
 }

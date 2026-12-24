@@ -16,6 +16,7 @@ const scrolled = ref(false)
 const open = ref(false)
 const isMobileNav = ref(false)
 const navRoot = ref<HTMLElement | null>(null)
+const mobileToggle = ref<HTMLButtonElement | null>(null)
 const route = useRoute()
 const { locale, basePath, href } = useSiteLocale()
 const { t } = useI18n({ useScope: 'local', messages: { en, sk } })
@@ -57,7 +58,7 @@ const audienceLinks = computed<AudienceLink[]>(() => [
 ])
 
 // Desktop order: the audience menu keeps the slot the three section links held,
-// between the catalog pages and the rest. The entry stagger counts it as one.
+// between the catalog pages and the rest.
 const AUDIENCE_SLOT = 2
 const leadLinks = computed(() => pageLinks.value.slice(0, AUDIENCE_SLOT))
 const trailLinks = computed(() => pageLinks.value.slice(AUDIENCE_SLOT))
@@ -202,14 +203,14 @@ function publishNavHeight() {
 // layout viewport. `position: fixed` resolves against the layout viewport, so
 // without this offset the bar sits above the visible area for as long as the
 // keyboard is open - it looks like the nav vanished the moment the caret lands
-// in a field. The bar spends it as top padding rather than as `top`, so the
-// glass still covers the strip it is clearing (see the .site-nav padding rule).
+// in a field. The bar spends it as top padding rather than as `top`, so its
+// surface still covers the strip it is clearing (see the .site-nav padding rule).
 // (The catalog's search bar used to consume this var for its sticky
 // top as well; it now opens a scroll-locked full-screen search mode instead,
 // so the nav is the only consumer left.)
 //
-// Two dampers, both there because this bar carries a backdrop blur and any
-// correction to its position is plainly visible:
+// Two dampers, both there because any correction to the bar's position is
+// plainly visible:
 //
 // - The offset is only chased while something has actually taken a large bite
 //   out of the visible area. Phone browsers report small transient offsets
@@ -258,12 +259,11 @@ function publishVisualViewportTop(immediate: boolean) {
   }, OFFSET_SETTLE_DELAY_MS)
 }
 
-// The open drawer covers the viewport with a 70% black tint under a 20px
-// backdrop blur, and the browser re-runs that blur for every frame its backdrop
-// paints. Anything still animating underneath is therefore paying twice while
-// being completely invisible. Publishing the state lets the hero park its
-// motion for the duration: `data-liftag-nav-open` drives the CSS-only pieces,
-// the event reaches the Three.js phones that CSS cannot pause.
+// The open drawer is an opaque plate over the whole viewport, so anything still
+// animating underneath is paying for frames nobody can see. Publishing the state
+// lets the hero park its motion for the duration: `data-liftag-nav-open` drives
+// the CSS-only pieces, the event reaches the Three.js phones that CSS cannot
+// pause.
 function publishNavOpen(isOpen: boolean) {
   if (!import.meta.client) return
 
@@ -276,7 +276,19 @@ function publishNavOpen(isOpen: boolean) {
   }))
 }
 
-watch(open, publishNavOpen)
+// The language menu is a popover above the drawer; Escape belongs to it first.
+function closeOnEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || document.querySelector(':popover-open')) return
+  open.value = false
+  mobileToggle.value?.focus()
+}
+
+watch(open, (isOpen, _, onCleanup) => {
+  publishNavOpen(isOpen)
+  if (!isOpen) return
+  document.addEventListener('keydown', closeOnEscape)
+  onCleanup(() => document.removeEventListener('keydown', closeOnEscape))
+})
 
 // Scrollable distance for the progress hairline, cached. Reading
 // documentElement.scrollHeight forces a synchronous layout, and this ran on
@@ -285,6 +297,9 @@ watch(open, publishNavOpen)
 // the ResizeObserver below already runs after layout, so measuring there is
 // free where measuring mid-scroll was not.
 let scrollMax = 0
+
+// Matches the max-width: 1199px block that hands the links to the drawer.
+const DESKTOP_NAV_MIN_PX = 1200
 let docResizeObserver: ResizeObserver | null = null
 
 function measureScrollMax() {
@@ -325,6 +340,9 @@ onMounted(() => {
   }
 
   _onResize = () => {
+    // The hamburger is gone at desktop widths, so an open drawer would have no
+    // way to close after a rotation or a window resize.
+    if (open.value && window.innerWidth >= DESKTOP_NAV_MIN_PX) open.value = false
     measureScrollMax()
     updateScrolled()
   }
@@ -392,11 +410,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- Sticky header, pinned to the top edge of the layout viewport it is fixed
-       to. The offset that keeps its contents inside the visible area
-       (--liftag-vv-top) is carried by the top padding in the stylesheet rather
-       than by `top`, so the blurred surface always starts at y=0 - see the
-       padding rule for why that distinction matters. -->
+  <!-- Pinned to the top edge of the layout viewport. The offset that keeps its
+       contents inside the visible area (--liftag-vv-top) is carried by the top
+       padding in the stylesheet rather than by `top`, so the bar's surface
+       always starts at y=0 - see the padding rule for why that matters. -->
   <header
     ref="navRoot"
     class="site-nav"
@@ -407,54 +424,34 @@ onBeforeUnmount(() => {
       'is-deferred': props.deferred,
       'is-deferred-in': props.deferred && props.visible,
     }"
-    :style="{
-      position: 'fixed',
-      top: 0,
-      left: 0,
-      right: 0,
-      zIndex: 100,
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    }"
   >
-    <span class="nav-entry-beam" aria-hidden="true"></span>
     <span class="nav-scroll-progress" aria-hidden="true"></span>
 
-    <!-- Logo -->
     <a :href="href('/')" class="nav-logo">
-      <span class="nav-logo__mark">
-        <img
-          src="/assets/logo.svg"
-          width="28"
-          height="28"
-          class="nav-logo__img"
-          :alt="t('shell.nav.logoAlt')"
-        />
-      </span>
+      <img
+        src="/assets/logo.svg"
+        width="30"
+        height="30"
+        class="nav-logo__img"
+        :alt="t('shell.nav.logoAlt')"
+      />
       <span class="nav-logo__wordmark">LIFTAG</span>
     </a>
 
-    <!-- Desktop nav links. Labels index on hover through IndexedText, which
-         splits them client side only; aria-label carries the accessible name so
-         the split run and its parked duplicates are never read out. -->
     <nav class="nav-desktop nav-center-links">
       <a
-        v-for="(link, index) in leadLinks"
+        v-for="link in leadLinks"
         :key="link.id"
         :href="link.href"
-        class="nav-link ti-host"
+        class="nav-link"
         :class="{ 'is-active': link.current }"
         :aria-current="link.current"
-        :aria-label="link.label"
-        :style="{ '--nav-i': index }"
-      ><IndexedText :text="link.label" /></a>
+      >{{ link.label }}</a>
 
       <div
         ref="audienceRoot"
         class="nav-audience"
         :class="{ 'is-open': audienceOpen }"
-        :style="{ '--nav-i': AUDIENCE_SLOT }"
         @pointerenter="onAudiencePointerEnter"
         @pointerleave="onAudiencePointerLeave"
         @focusout="onAudienceFocusOut"
@@ -463,13 +460,12 @@ onBeforeUnmount(() => {
         <button
           ref="audienceTrigger"
           type="button"
-          class="nav-link nav-audience__trigger ti-host"
-          :aria-label="t('shell.nav.audience')"
+          class="nav-link nav-audience__trigger"
           :aria-expanded="audienceOpen"
           :aria-controls="audiencePanelId"
           @click="toggleAudience"
         >
-          <IndexedText :text="t('shell.nav.audience')" />
+          {{ t('shell.nav.audience') }}
           <svg class="nav-audience__chevron" viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true">
             <path d="m4 6 4 4 4-4" />
           </svg>
@@ -482,14 +478,14 @@ onBeforeUnmount(() => {
             v-for="audience in audienceLinks"
             :key="audience.id"
             :href="audience.href"
-            class="nav-audience__item ti-host"
+            class="nav-audience__item"
             :aria-label="audience.label"
             :aria-describedby="`${audiencePanelId}-${audience.id}`"
             @click="onAudienceClick(audience.id, audience.href, $event)"
           >
-            <span class="nav-audience__title"><IndexedText :text="audience.label" /></span>
+            <span class="nav-audience__title">{{ audience.label }}</span>
             <span :id="`${audiencePanelId}-${audience.id}`" class="nav-audience__hint">{{ audience.hint }}</span>
-            <svg class="nav-audience__arrow" viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden="true">
+            <svg class="nav-audience__arrow" viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
               <path d="M3 8h10M9 4l4 4-4 4" />
             </svg>
           </a>
@@ -497,32 +493,26 @@ onBeforeUnmount(() => {
       </div>
 
       <a
-        v-for="(link, index) in trailLinks"
+        v-for="link in trailLinks"
         :key="link.id"
         :href="link.href"
-        class="nav-link ti-host"
+        class="nav-link"
         :class="{ 'is-active': link.current }"
         :aria-current="link.current"
-        :aria-label="link.label"
-        :style="{ '--nav-i': AUDIENCE_SLOT + 1 + index }"
-      ><IndexedText :text="link.label" /></a>
+      >{{ link.label }}</a>
     </nav>
 
-    <!-- Right side: language, dashboard, primary CTA, hamburger -->
     <div class="nav-actions">
       <!-- Personalized UI hydrates separately from cached marketing pages. -->
       <ClientOnly>
         <SiteLanguageSelect @select="open = false" />
         <template #fallback><span class="nav-language-placeholder" aria-hidden="true" /></template>
       </ClientOnly>
-      <!-- Desktop CTA -->
       <a
         href="https://app.liftag.fit/login"
         rel="nofollow"
-        class="btn-ghost nav-desktop nav-dashboard-cta"
-      >
-        <HoloPill />{{ t('shell.nav.dashboard') }}
-      </a>
+        class="nav-link nav-desktop nav-dashboard-cta"
+      >{{ t('shell.nav.dashboard') }}</a>
       <span data-magnetic class="nav-desktop nav-app-cta-wrap">
         <NuxtLink
           :to="href('/get')"
@@ -533,8 +523,8 @@ onBeforeUnmount(() => {
         </NuxtLink>
       </span>
 
-      <!-- Mobile hamburger: same 600ms stroke-dash morph as Tenus. -->
       <button
+        ref="mobileToggle"
         type="button"
         class="nav-mobile-toggle"
         @click="open = !open"
@@ -542,7 +532,7 @@ onBeforeUnmount(() => {
         :aria-expanded="open"
         aria-controls="mobile-navigation"
       >
-        <svg width="24" height="24" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 100 100" fill="none" aria-hidden="true">
           <path class="line line1" d="M20 29h60s14.499-.183 14.533 37.711c.01 11.27-3.567 14.96-9.274 14.958C79.552 81.668 75 74.999 75 74.999L25 25" />
           <path class="line line2" d="M20 50h60" />
           <path class="line line3" d="M20 71h60s14.499.183 14.533-37.711c.01-11.27-3.567-14.96-9.274-14.958-5.707.001-10.259 6.67-10.259 6.67L25 75" />
@@ -563,7 +553,7 @@ onBeforeUnmount(() => {
         v-for="link in pageLinks"
         :key="link.id"
         :href="link.href"
-        class="nav-drawer-link"
+        class="display nav-drawer-link"
         :class="{ 'is-active': link.current }"
         :aria-current="link.current"
         @click="open = false"
@@ -580,200 +570,156 @@ onBeforeUnmount(() => {
       >
         <span class="nav-drawer-audience__title">{{ audience.label }}</span>
         <span class="nav-drawer-audience__hint">{{ audience.hint }}</span>
-        <svg class="nav-drawer-audience__arrow" viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
-          <path d="M3 8h10M9 4l4 4-4 4" />
-        </svg>
       </a>
     </nav>
-    <a
-      href="https://app.liftag.fit/login"
-      rel="nofollow"
-      class="nav-dashboard-mobile"
-      @click="open = false"
-    >
-      {{ t('shell.nav.dashboard') }}
-    </a>
-    <div class="nav-store-buttons">
-      <GetAppBtn :label="t('shell.nav.getApp')" />
+    <div class="nav-drawer-actions">
+      <a
+        href="https://app.liftag.fit/login"
+        rel="nofollow"
+        class="nav-dashboard-mobile"
+        @click="open = false"
+      >{{ t('shell.nav.dashboard') }}</a>
+      <NuxtLink
+        :to="href('/get')"
+        class="btn-primary nav-app-cta nav-drawer-get"
+        @click="open = false"
+      >
+        {{ t('shell.nav.getApp') }}
+      </NuxtLink>
     </div>
   </div>
 </template>
 
 <style scoped>
-/* Keep the top of the training scene clear of the nav's light sweep. */
-.site-nav.is-home:not(.is-scrolled, .is-open)::before,
-.site-nav.is-home:not(.is-scrolled, .is-open)::after,
-.site-nav.is-home:not(.is-scrolled, .is-open) .nav-entry-beam,
-.site-nav.is-home:not(.is-scrolled, .is-open) .nav-app-cta::before,
-.site-nav.is-home:not(.is-scrolled, .is-open) .nav-logo__mark::before {
-  display: none;
+/* The bar shares the hero's --gutter and its breakpoint, so the wordmark stands
+   on the headline's left edge and the primary action ends on the right one. */
+.site-nav,
+.nav-mobile-drawer {
+  --nav-gutter: 20px;
+  --nav-left: max(var(--nav-gutter), var(--liftag-safe-left));
+  --nav-right: max(var(--nav-gutter), var(--liftag-safe-right));
+  --nav-dim: color-mix(in srgb, var(--liftag-chalk) 76%, transparent);
+  --nav-ease: cubic-bezier(0.16, 1, 0.3, 1);
 }
-.site-nav.is-home:not(.is-scrolled, .is-open) .nav-app-cta { box-shadow: none; }
-.site-nav.is-home:not(.is-scrolled, .is-open) .nav-logo__img { filter: none; }
-@media (min-width: 1200px) {
-  .site-nav.is-home {
-    padding-inline: max(4vw, var(--liftag-safe-left)) max(4vw, var(--liftag-safe-right));
+@media (min-width: 761px) {
+  .site-nav,
+  .nav-mobile-drawer {
+    --nav-gutter: 5.65vw;
   }
-  .site-nav.is-home .nav-logo { gap: 5px; }
-  .site-nav.is-home .nav-logo__img { width: 35px; height: 35px; }
-  .site-nav.is-home .nav-logo__wordmark { font-size: 25px; }
 }
-/* The scrolled/open surface lives here rather than in the `:style` binding on
-   the element: an inline background outranks any stylesheet rule, so a
-   translucent glass background declared here would silently lose to it and the
-   bar would keep rendering as opaque black no matter what backdrop-filter says.
 
-   `backwards`, not `both`: navShellIn's 100% keyframe is visually identical to
-   the element's resting state, but `both` kept it applied forever, permanently
-   pinning `clip-path: inset(0 0 0 0 round 0)` on the header. clip-path on the
-   same element as backdrop-filter breaks the blur in WebKit and Chromium. */
+/* 14 + 44 + 15 = 73px, the height --liftag-nav-h falls back to before SiteNav
+   has measured itself.
+
+   --liftag-vv-top is a term in the top padding rather than the element's `top`.
+   It is how far the visible area has been pushed down inside the layout viewport
+   this bar is fixed to, so offsetting the box by it would leave that strip of
+   page uncovered above the bar. Growing the padding keeps the box anchored at
+   y=0, so the surface runs unbroken from the top of the layout viewport while
+   the contents still land where they can be seen. */
+.site-nav {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 100;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding:
+    calc(14px + var(--liftag-safe-top) + var(--liftag-vv-top))
+    var(--nav-right)
+    15px
+    var(--nav-left);
+  color: var(--liftag-chalk);
+  font-family: var(--liftag-font-body);
+  font-size: 15px;
+  font-weight: 600;
+  transition: background-color 200ms ease-out;
+}
+.site-nav.is-scrolled,
+.site-nav.is-open {
+  background-color: var(--liftag-ink);
+}
+
+/* The rule the bar stands on. Over a hero it spans the page margins; once the
+   bar has a surface it runs edge to edge. */
+.site-nav::after {
+  content: '';
+  position: absolute;
+  right: var(--nav-right);
+  bottom: 0;
+  left: var(--nav-left);
+  height: 1px;
+  background: var(--liftag-rule);
+  pointer-events: none;
+}
+.site-nav.is-scrolled::after,
+.site-nav.is-open::after {
+  right: 0;
+  left: 0;
+}
+
+/* The home hero is dark by design. Everywhere else the first pixels can be a
+   photo, so the labels get some ink behind them until the surface arrives. */
+.site-nav:not(.is-home, .is-scrolled, .is-open)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(color-mix(in srgb, var(--liftag-ink) 70%, transparent), transparent);
+  pointer-events: none;
+}
+
+/* Only the home page gets an entrance. Every other link in the bar is a full
+   page load, and a header that re-enters each time reads as a flicker.
+   `backwards`, not `both`, so no transform outlives the animation. */
+.site-nav.is-home {
+  animation: navIn 640ms var(--nav-ease) backwards;
+}
+@keyframes navIn {
+  from { opacity: 0; transform: translate3d(0, -14px, 0); }
+}
+
 .site-nav.is-deferred {
   animation: none;
   opacity: 0;
-  transform: translate3d(0, -16px, 0);
+  transform: translate3d(0, -14px, 0);
   pointer-events: none;
   transition:
-    opacity 800ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 800ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 640ms var(--nav-ease),
+    transform 640ms var(--nav-ease),
+    background-color 200ms ease-out;
 }
 .site-nav.is-deferred.is-deferred-in {
   opacity: 1;
   transform: none;
   pointer-events: auto;
 }
-@media (prefers-reduced-motion: reduce) {
-  .site-nav.is-deferred {
-    transition-duration: 0.01ms;
-  }
-}
 
-/* Clipped sideways only, so the entry sweep cannot spill past the viewport
-   edge while the "Who it's for" panel is free to hang below the bar. `clip`,
-   unlike `hidden`, does not turn the other axis into a scroller. Engines
-   without it fall back to visible: the bar is fixed, and a fixed box never
-   extends the page's scrollable area, so the sweep still cannot add a
-   horizontal scrollbar. */
-.site-nav {
-  overflow: visible;
-  overflow-x: clip;
-  /* Padding lives here rather than in the inline :style above, because inline
-     styles outrank scoped CSS and would pin it flat at 14px 32px. The bar
-     spans the full width so its background bleeds behind the cutout; only the
-     padding keeps the logo, links and CTA out from under it.
-
-     --liftag-vv-top is a term in the top padding rather than the element's
-     `top` for a related reason. It is how far the visible area has been pushed
-     down inside the layout viewport this bar is fixed to, so offsetting the box
-     by it leaves that strip of page uncovered: the tint and the blur start
-     below it, and the raw page stays sharp above it. On any screen whose first
-     pixel is a photo - every catalog detail page - that reads as a hard seam
-     between the frosted bar and the untouched image beside the browser's own
-     URL chrome. Growing the padding keeps the box anchored at y=0, so the glass
-     runs continuously from the top of the layout viewport to the bar's lower
-     edge while the contents still land where they can be seen. */
-  padding:
-    calc(14px + var(--liftag-safe-top) + var(--liftag-vv-top))
-    max(32px, var(--liftag-safe-right))
-    14px
-    max(32px, var(--liftag-safe-left));
-  animation: navShellIn 860ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
-  background: transparent;
-  border-bottom: 1px solid transparent;
-  transition:
-    background-color .35s cubic-bezier(0.16, 1, 0.3, 1),
-    border-color .35s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-/* backdrop-filter is deliberately absent from the transition above: none ->
-   blur() interpolates discretely in every engine, so listing it buys nothing,
-   and giving the base state a blur(0px) just to make it interpolable would keep
-   a backdrop layer alive across the whole hero for no visible gain. */
-.site-nav.is-scrolled,
-.site-nav.is-open {
-  background: rgba(0, 0, 0, 0.55);
-  border-bottom-color: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(16px) saturate(140%);
-}
-
-.site-nav::before,
-.site-nav::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-}
-
-.site-nav::before {
-  inset: 0;
-  z-index: 0;
-  background:
-    linear-gradient(90deg, transparent 0%, rgba(204, 255, 0, 0.1) 46%, rgba(255, 255, 255, 0.14) 50%, rgba(204, 255, 0, 0.08) 54%, transparent 100%);
-  transform: translateX(-120%);
-  animation: navLightSweep 1180ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
-}
-
-.site-nav::after {
-  left: max(32px, var(--liftag-safe-left));
-  right: max(32px, var(--liftag-safe-right));
-  bottom: 0;
-  z-index: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(204, 255, 0, 0.78), rgba(255, 255, 255, 0.35), transparent);
-  transform: scaleX(0);
-  transform-origin: center;
-  animation: navLineIn 900ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
-}
-
-.nav-entry-beam {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  z-index: 0;
-  width: min(420px, 42vw);
-  height: 72px;
-  pointer-events: none;
-  background: radial-gradient(ellipse at center bottom, rgba(204, 255, 0, 0.18), transparent 66%);
-  opacity: 0;
-  transform: translateX(-50%) scaleX(0.42);
-  animation: navBeamBloom 980ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
-}
-
-.nav-logo,
-.nav-center-links,
-.nav-actions,
-.nav-mobile-toggle {
-  position: relative;
-  z-index: 2;
-}
-
-/* Page scroll progress hairline pinned to the nav's bottom edge. Driven by
-   the native CSS scroll timeline where supported, otherwise by --nav-scroll-p
-   written from the existing rAF scroll handler. Scroll-proportional motion,
-   so it intentionally stays active under prefers-reduced-motion. */
+/* Page scroll progress, drawn on the bar's rule. Driven by the native CSS scroll
+   timeline where supported, otherwise by --nav-scroll-p written from the
+   existing rAF scroll handler. Scroll-proportional motion, so it intentionally
+   stays active under prefers-reduced-motion. */
 .nav-scroll-progress {
   position: absolute;
-  left: 0;
   right: 0;
   bottom: 0;
+  left: 0;
   z-index: 1;
   height: 2px;
+  background: var(--liftag-primary);
+  opacity: 0;
   pointer-events: none;
-  background: linear-gradient(90deg, rgba(204, 255, 0, 0.55), var(--liftag-primary) 82%, #ffffff);
-  box-shadow: 0 0 12px rgba(204, 255, 0, 0.45);
   transform: scaleX(var(--nav-scroll-p, 0));
   transform-origin: left center;
-  opacity: 0;
-  transition: opacity 300ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 200ms ease-out;
 }
-
-.site-nav.is-scrolled .nav-scroll-progress {
+.site-nav.is-scrolled:not(.is-open) .nav-scroll-progress {
   opacity: 1;
 }
-
 @keyframes navScrollProgressFill {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
-
 @supports (animation-timeline: scroll()) {
   .nav-scroll-progress {
     animation: navScrollProgressFill linear both;
@@ -781,921 +727,500 @@ onBeforeUnmount(() => {
   }
 }
 
+/* The lockup from the LIFTAG tag and the hero's dumbbell cap: mark, then
+   upright Space Grotesk. */
 .nav-logo {
+  grid-column: 1;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.nav-logo__wordmark {
+  font-family: var(--liftag-font-headline);
+  font-weight: 700;
+  font-size: 23px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+/* One label style for pages, the audience trigger and the dashboard link. Hover
+   draws a chalk rule under the label; lime is kept for the page you are on. */
+.nav-center-links {
+  grid-column: 2;
   display: flex;
   align-items: center;
-  gap: 10px;
-  text-decoration: none;
-  opacity: 0;
-  transform: translate3d(-18px, -10px, 0) rotate(-3deg);
-  animation: navLogoIn 780ms cubic-bezier(0.16, 1, 0.3, 1) 220ms both;
+  gap: clamp(20px, 1.95vw, 36px);
+  margin-inline: 24px;
 }
-
-.nav-logo__mark {
-  position: relative;
-  display: grid;
-  place-items: center;
-}
-
-.nav-logo__mark::before {
-  content: '';
-  position: absolute;
-  inset: -8px;
-  border-radius: 999px;
-  border: 1px solid rgba(204, 255, 0, 0.34);
-  box-shadow: 0 0 18px rgba(204, 255, 0, 0.18);
-  opacity: 0;
-  transform: scale(0.5) rotate(-28deg);
-  animation: navMarkRing 880ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
-}
-
-.nav-logo__img {
-  filter: drop-shadow(0 0 14px rgba(204, 255, 0, 0.5));
-  animation: navMarkSnap 760ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
-}
-
-.nav-logo__wordmark {
-  display: inline-block;
-  padding-right: 0.16em;
-  margin-right: -0.16em;
-  font-family: 'Space Grotesk', system-ui, sans-serif;
-  font-weight: 700;
-  font-style: italic;
-  font-size: 22px;
-  letter-spacing: -0.04em;
-  text-transform: uppercase;
-  color: #fff;
-  clip-path: inset(0 100% 0 0);
-  animation: navWordReveal 680ms cubic-bezier(0.16, 1, 0.3, 1) 390ms both;
-}
-
-.nav-logo,
 .nav-link {
-  cursor: pointer;
-}
-
-/* Condensed industrial caps (Big Shoulders), the lettering of plate stamps and
-   gym signage, set beside the italic wordmark. The bar was tracked mono caps
-   once, and at 0.22em the gap inside "Fitness centers" was as wide as the gap
-   between two links, so multi-word labels read as several links. A condensed
-   face keeps its word space narrow, and tracking stays light enough that the
-   whitespace between items still does the separating.
-
-   Hover indexes the label (IndexedText, the same effect the footer uses): the
-   resting glyph leaves through the top as a lime copy arrives from below. No
-   underline; the swap is the affordance. */
-.nav-link {
-  --ti-rest: var(--nav-link-rest);
-  --nav-link-rest: rgba(255, 255, 255, 0.74);
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  /* The vertical padding is hit area; the row is centred either way. */
-  padding: 6px 0;
+  gap: 5px;
+  height: 44px;
+  padding: 0;
   border: 0;
-  border-radius: 6px;
   background: none;
-  color: var(--nav-link-rest);
-  font-family: var(--liftag-font-nav);
-  font-weight: 700;
-  font-size: 15px;
+  color: var(--nav-dim);
+  font: inherit;
   line-height: 20px;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  letter-spacing: -0.005em;
   white-space: nowrap;
   text-decoration: none;
-  opacity: 0;
-  transform: translate3d(0, -14px, 0) skewX(-9deg);
-  /* Stagger from the link's index rather than a fixed nth-child list, so every
-     link gets a delay no matter how many the nav holds. */
-  animation: navItemIn 700ms cubic-bezier(0.16, 1, 0.3, 1) calc(360ms + var(--nav-i, 0) * 70ms) both;
-  transition: color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+  transition: color 160ms ease-out;
 }
-
-/* The fallback for every label IndexedText leaves whole (touch, reduced
-   motion, before the idle split): a plain colour change. --ti-rest keeps the
-   split glyph that is leaving at its resting colour. */
+.nav-link::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 6px;
+  left: 0;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 260ms var(--nav-ease);
+}
+.nav-link.is-active {
+  color: var(--liftag-chalk);
+}
+.nav-link.is-active::after {
+  background: var(--liftag-primary);
+  transform: none;
+}
+.nav-audience.is-open .nav-link {
+  color: var(--liftag-chalk);
+}
+.nav-audience.is-open .nav-link::after {
+  transform: none;
+}
 @media (hover: hover) and (pointer: fine) {
   .nav-link:hover {
-    color: var(--liftag-primary);
+    color: var(--liftag-chalk);
+  }
+  .nav-link:hover::after {
+    transform: none;
   }
 }
 
-.nav-link:focus-visible {
-  color: var(--liftag-primary);
-  outline: 1px solid rgba(204, 255, 0, 0.55);
+.site-nav :is(a, button):focus-visible,
+.nav-mobile-drawer a:focus-visible {
+  outline: 2px solid var(--liftag-chalk);
   outline-offset: 4px;
 }
 
-/* Current page: a scanner lock. LIFTAG is read by pointing a phone at a tag,
-   so the page you are on is framed the way the app frames a tag it has found -
-   four hairline corner ticks that close in once the link has landed and settle
-   with a small overshoot, over a low pool of lime light. One pseudo-element
-   carries all eight strokes as sized gradients, so the reticle costs no DOM.
-   Nothing loops: after the lock the state is static, and hover only tightens
-   the frame a touch while the character index runs as usual. */
-.nav-link.is-active {
-  --nav-lock-tick: 7px;
-  --nav-lock-stroke: 1.5px;
-  --nav-lock-x: -11px;
-  --nav-lock-y: 1px;
-  --nav-link-rest: var(--liftag-primary);
-  text-shadow: 0 0 14px rgba(204, 255, 0, 0.35);
-}
-
-.nav-link.is-active::before,
-.nav-link.is-active::after {
-  content: '';
-  position: absolute;
-  pointer-events: none;
-}
-
-.nav-link.is-active::before {
-  inset: var(--nav-lock-y) var(--nav-lock-x);
-  --c: var(--liftag-primary);
-  background:
-    linear-gradient(var(--c), var(--c)) top left / var(--nav-lock-tick) var(--nav-lock-stroke),
-    linear-gradient(var(--c), var(--c)) top left / var(--nav-lock-stroke) var(--nav-lock-tick),
-    linear-gradient(var(--c), var(--c)) top right / var(--nav-lock-tick) var(--nav-lock-stroke),
-    linear-gradient(var(--c), var(--c)) top right / var(--nav-lock-stroke) var(--nav-lock-tick),
-    linear-gradient(var(--c), var(--c)) bottom left / var(--nav-lock-tick) var(--nav-lock-stroke),
-    linear-gradient(var(--c), var(--c)) bottom left / var(--nav-lock-stroke) var(--nav-lock-tick),
-    linear-gradient(var(--c), var(--c)) bottom right / var(--nav-lock-tick) var(--nav-lock-stroke),
-    linear-gradient(var(--c), var(--c)) bottom right / var(--nav-lock-stroke) var(--nav-lock-tick);
-  background-repeat: no-repeat;
-  filter: drop-shadow(0 0 4px rgba(204, 255, 0, 0.55));
-  /* Hover tightens through the standalone `scale` property: it stays on the
-     compositor, and unlike `transform` it is not pinned by the lock-on
-     animation's fill. */
-  transition: scale 420ms cubic-bezier(0.16, 1, 0.3, 1);
-  /* Lands after the link's own entry (navItemIn: 360ms + 70ms per index, 700ms). */
-  animation: navLockOn 760ms cubic-bezier(0.34, 1.56, 0.64, 1) calc(820ms + var(--nav-i, 0) * 70ms) both;
-}
-
-.nav-link.is-active::after {
-  inset: -6px -18px;
-  z-index: -1;
-  background: radial-gradient(closest-side, rgba(204, 255, 0, 0.16), rgba(204, 255, 0, 0.05) 55%, transparent);
-  animation: navLockGlow 900ms ease-out calc(900ms + var(--nav-i, 0) * 70ms) both;
-}
-
-.nav-link.is-active:hover::before,
-.nav-link.is-active:focus-visible::before {
-  scale: 0.95 0.86;
-}
-
-@keyframes navLockOn {
-  0% { opacity: 0; transform: scale(1.45, 1.9); }
-  35% { opacity: 1; }
-  /* The reticle blinks once as it seats, like a read confirming. */
-  70% { opacity: 1; }
-  80% { opacity: 0.35; }
-  100% { opacity: 1; transform: scale(1); }
-}
-
-@keyframes navLockGlow {
-  0% { opacity: 0; }
-  40% { opacity: 1; }
-  100% { opacity: 0.7; }
-}
-
-/* "Who it's for". The wrapper takes the entry stagger for its slot, so the
-   trigger inside it must not run its own. */
 .nav-audience {
   position: relative;
   display: flex;
-  opacity: 0;
-  transform: translate3d(0, -14px, 0) skewX(-9deg);
-  animation: navItemIn 700ms cubic-bezier(0.16, 1, 0.3, 1) calc(360ms + var(--nav-i, 0) * 70ms) both;
 }
-
-.nav-audience__trigger {
-  opacity: 1;
-  transform: none;
-  animation: none;
-  cursor: pointer;
-}
-
-.nav-audience.is-open .nav-audience__trigger {
-  --nav-link-rest: #fff;
-}
-
 .nav-audience__chevron {
   flex-shrink: 0;
-  margin-right: -2px;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0.7;
-  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 200ms var(--nav-ease);
 }
-
 .nav-audience.is-open .nav-audience__chevron {
   transform: rotate(180deg);
 }
 
-/* Drops from the trigger to just under the bar's lower edge. The panel sits
-   inside the bar, which is a backdrop root once scrolled, so a backdrop blur
-   here would have nothing of the page to sample: the surface is solid, the
-   same one the language menu uses. */
+/* Hangs off the bar's rule: the trigger is 44px tall in a 73px bar, which puts
+   the rule 14px below it. The panel's text starts on the trigger's left edge. */
 .nav-audience__panel {
-  --nav-panel-gap: 22px;
+  --nav-panel-gap: 14px;
   position: absolute;
   top: calc(100% + var(--nav-panel-gap));
-  left: 50%;
-  z-index: 3;
-  display: grid;
-  gap: 2px;
-  box-sizing: border-box;
-  width: 344px;
-  padding: 6px;
-  border: 1px solid var(--liftag-border-strong);
-  border-radius: 16px;
-  background: var(--liftag-surface-dark);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.04),
-    0 24px 64px rgba(0, 0, 0, 0.55);
+  left: -21px;
+  z-index: 2;
+  width: 372px;
+  border: 1px solid var(--liftag-rule);
+  background: var(--liftag-ink);
   opacity: 0;
   visibility: hidden;
-  transform: translate3d(-50%, -6px, 0);
+  transform: translate3d(0, -6px, 0);
   transition:
-    opacity 140ms ease-out,
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s linear 200ms;
+    opacity 120ms ease-out,
+    transform 180ms var(--nav-ease),
+    visibility 0s linear 180ms;
 }
-
+.nav-audience.is-open .nav-audience__panel {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
 /* Bridges the gap between the trigger and the panel, so a pointer travelling
    down to it never leaves the menu on the way. */
 .nav-audience__panel::before {
   content: '';
   position: absolute;
-  left: 0;
   right: 0;
   bottom: 100%;
-  height: calc(var(--nav-panel-gap) + 4px);
+  left: 0;
+  height: calc(var(--nav-panel-gap) + 2px);
 }
-
-.nav-audience.is-open .nav-audience__panel {
-  opacity: 1;
-  visibility: visible;
-  transform: translate3d(-50%, 0, 0);
-  transition:
-    opacity 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 260ms cubic-bezier(0.16, 1, 0.3, 1),
-    visibility 0s;
-}
-
 .nav-audience__item {
-  --ti-rest: #fff;
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  column-gap: 16px;
-  row-gap: 3px;
-  padding: 12px 14px;
-  border-radius: 11px;
-  color: #fff;
+  gap: 3px 20px;
+  padding: 17px 20px 18px;
+  color: var(--liftag-chalk);
   text-decoration: none;
-  transition: background-color 160ms ease-out;
+  transition: background-color 140ms ease-out;
 }
-
-/* The trigger's caps carry down into its items; the hint under each stays body
-   copy. */
+.nav-audience__item + .nav-audience__item {
+  border-top: 1px solid var(--liftag-rule);
+}
 .nav-audience__title {
-  font-family: var(--liftag-font-nav);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 20px;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
+  font-size: 17px;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
-
 .nav-audience__hint {
   grid-column: 1;
-  color: var(--liftag-fg-soft);
-  font-family: var(--liftag-font-body);
-  font-size: 13px;
+  color: var(--nav-dim);
+  font-size: 14px;
+  font-weight: 400;
   line-height: 1.45;
   text-wrap: pretty;
 }
-
 .nav-audience__arrow {
   grid-column: 2;
   grid-row: 1 / span 2;
-  stroke: var(--liftag-primary);
+  color: var(--nav-dim);
+  stroke: currentColor;
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0;
-  transform: translate3d(-4px, 0, 0);
-  transition:
-    opacity 160ms ease-out,
-    transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: color 140ms ease-out, transform 220ms var(--nav-ease);
 }
-
+.site-nav .nav-audience__item:focus-visible {
+  outline-offset: -4px;
+}
+.nav-audience__item:focus-visible .nav-audience__arrow {
+  color: var(--liftag-chalk);
+}
 @media (hover: hover) and (pointer: fine) {
   .nav-audience__item:hover {
-    background: rgba(255, 255, 255, 0.05);
+    background: color-mix(in srgb, var(--liftag-chalk) 7%, transparent);
   }
-
-  .nav-audience__item:hover .nav-audience__title {
-    color: var(--liftag-primary);
-  }
-
   .nav-audience__item:hover .nav-audience__arrow {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
+    color: var(--liftag-chalk);
+    transform: translate3d(4px, 0, 0);
   }
-}
-
-.nav-audience__item:focus-visible {
-  outline: 1px solid rgba(204, 255, 0, 0.55);
-  outline-offset: -1px;
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.nav-audience__item:focus-visible .nav-audience__title {
-  color: var(--liftag-primary);
-}
-
-.nav-audience__item:focus-visible .nav-audience__arrow {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
-}
-
-.nav-center-links {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 32px;
-  transform: translate(-50%, -50%);
 }
 
 .nav-actions {
+  grid-column: 3;
+  justify-self: end;
   display: flex;
   align-items: center;
-  gap: 12px;
-  opacity: 0;
-  transform: translate3d(22px, -12px, 0);
-  animation: navActionsIn 760ms cubic-bezier(0.16, 1, 0.3, 1) 640ms both;
+  gap: clamp(12px, 1.25vw, 22px);
 }
-
+.nav-language-placeholder {
+  display: block;
+  flex: 0 0 88px;
+  height: 44px;
+}
 .nav-app-cta-wrap {
   display: inline-flex;
 }
 
-/* Both CTAs speak in the links' face rather than the global button atoms'
-   Inter, so the bar reads in one voice. */
-.nav-app-cta,
-.nav-dashboard-cta {
-  font-family: var(--liftag-font-nav);
-  font-weight: 700;
-  font-size: 14px;
-  line-height: 1;
-  letter-spacing: 0.07em;
-}
-
+/* The one filled control in the bar. It restates .btn-primary flat: no glow, no
+   glint, and a press that goes down rather than a hover that floats up. */
 .nav-app-cta {
-  position: relative;
   display: inline-flex;
   align-items: center;
-  overflow: hidden;
-  /* One pixel more than the dashboard pill, which spends it on its border. */
-  padding: 11px 20px;
-  box-shadow: 0 0 24px rgba(204, 255, 0, 0.32);
-  /* Was a <button> until it gained a real destination; as a link it picks up
-     the global anchor underline, which .btn-primary never had to suppress. */
-  text-decoration: none;
+  justify-content: center;
+  height: 40px;
+  padding: 0 clamp(16px, 1.45vw, 24px);
+  background: var(--liftag-primary);
+  color: var(--liftag-ink);
+  box-shadow: none;
+  font: 650 1em/1 var(--liftag-font-body);
+  letter-spacing: -0.01em;
+  text-transform: none;
+  white-space: nowrap;
+  transition: background-color 160ms ease-out, transform 120ms ease-out;
+}
+.nav-app-cta::after {
+  content: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .nav-app-cta:hover {
+    background: var(--liftag-chalk);
+    box-shadow: none;
+    transform: none;
+  }
+}
+.nav-app-cta:active {
+  transform: translateY(1px) scale(0.985);
 }
 
-.nav-app-cta::before {
-  content: '';
-  position: absolute;
-  inset: -1px;
-  pointer-events: none;
-  background: linear-gradient(100deg, transparent 15%, rgba(255, 255, 255, 0.5), transparent 42%);
-  transform: translateX(-150%);
-  animation: navCtaSheen 1100ms cubic-bezier(0.16, 1, 0.3, 1) 900ms both;
-}
-
-.nav-dashboard-cta {
-  padding: 10px 18px;
-  text-decoration: none;
-}
-
+/* The hit area is 44px; the negative margin puts the drawn lines, not the box,
+   on the page margin. */
 .nav-mobile-toggle {
   display: none;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
+  margin-right: -14px;
   padding: 0;
+  border: 0;
   background: transparent;
-  border: none;
+  color: var(--liftag-chalk);
   cursor: pointer;
-  color: #fff;
 }
-
+.site-nav .nav-mobile-toggle:focus-visible {
+  outline-offset: -4px;
+}
 .nav-mobile-toggle .line {
   fill: none;
   stroke: currentColor;
   stroke-width: 7;
-  opacity: 1;
   transition:
-    stroke-dasharray 600ms cubic-bezier(0.4, 0, 0.2, 1),
-    stroke-dashoffset 600ms cubic-bezier(0.4, 0, 0.2, 1);
+    stroke-dasharray 420ms cubic-bezier(0.4, 0, 0.2, 1),
+    stroke-dashoffset 420ms cubic-bezier(0.4, 0, 0.2, 1);
 }
-
-.nav-mobile-toggle .line1 {
-  stroke-dasharray: 60 207;
-}
-
-.nav-mobile-toggle .line2 {
-  stroke-dasharray: 60 60;
-}
-
+.nav-mobile-toggle .line1,
 .nav-mobile-toggle .line3 {
   stroke-dasharray: 60 207;
 }
-
-.site-nav.is-open .nav-mobile-toggle .line1 {
+.nav-mobile-toggle .line2 {
+  stroke-dasharray: 60 60;
+}
+.site-nav.is-open .nav-mobile-toggle .line1,
+.site-nav.is-open .nav-mobile-toggle .line3 {
   stroke-dasharray: 90 207;
   stroke-dashoffset: -134;
 }
-
 .site-nav.is-open .nav-mobile-toggle .line2 {
   stroke-dasharray: 1 60;
   stroke-dashoffset: -30;
 }
 
-.site-nav.is-open .nav-mobile-toggle .line3 {
-  stroke-dasharray: 90 207;
-  stroke-dashoffset: -134;
-}
-
-.nav-mobile-drawer:not(.is-open) :deep(.get-app-btn),
-.nav-mobile-drawer:not(.is-open) :deep(.get-app-btn)::before,
-.nav-mobile-drawer:not(.is-open) :deep(.get-app-btn)::after,
-.nav-mobile-drawer:not(.is-open) :deep(.get-app-btn .get-app-btn__shine) {
-  animation: none;
-}
-
+/* The drawer is the same plate as the bar, continued to the bottom of the
+   screen: pages set large, the audiences under them, and the two actions held at
+   the thumb. */
 .nav-mobile-drawer {
   position: fixed;
-  top: var(--liftag-nav-h, calc(60px + var(--liftag-safe-top) + var(--liftag-vv-top)));
-  left: 0;
-  right: 0;
-  z-index: 99;
-  box-sizing: border-box;
   /* Follow the measured bar, including language controls and safe-area insets. */
-  max-height: calc(var(--liftag-stable-vh) - var(--liftag-nav-h, 60px));
-  padding:
-    20px
-    max(24px, var(--liftag-safe-right))
-    calc(24px + var(--liftag-safe-bottom))
-    max(24px, var(--liftag-safe-left));
+  top: var(--liftag-nav-h, calc(73px + var(--liftag-safe-top) + var(--liftag-vv-top)));
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 99;
+  display: flex;
+  flex-direction: column;
+  padding: 4px var(--nav-right) calc(20px + var(--liftag-safe-bottom)) var(--nav-left);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  /* Heavier tint than the bar (0.55): the drawer covers most of the phone
-     screen and carries 28px display type, so it needs more backing contrast. */
-  background: rgba(0, 0, 0, 0.7);
+  background: var(--liftag-ink);
+  color: var(--liftag-chalk);
+  font-family: var(--liftag-font-body);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
-  transform: translate3d(0, calc(-100% - 2px), 0);
+  transform: translate3d(0, -12px, 0);
   transition:
-    transform 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 180ms ease-out,
-    visibility 0s linear 320ms,
-    backdrop-filter 0s linear 320ms;
-  /* No `contain: paint` here: it makes the drawer its own backdrop root, so the
-     blur below would sample nothing and render as flat tint. The overflow
-     rules on this same block already provide the clipping it was there for. */
+    opacity 140ms ease-out,
+    transform 240ms var(--nav-ease),
+    visibility 0s linear 240ms;
 }
-
-/* The blur lives on .is-open rather than on the base rule, for the same reason
-   it is left off .site-nav's base state (see the note above that rule): a
-   declared backdrop-filter makes this element a backdrop root, and this drawer
-   is fixed, full width, and covers most of the hero. Declaring it only while
-   the drawer is actually shown keeps the closed state out of that path.
-
-   The 320ms delay in the transition above is what keeps this invisible:
-   backdrop-filter interpolates discretely, so `none` flips back in one step
-   once the panel has finished sliding out, rather than dropping the blur under
-   a still-visible panel on the first frame of the close. */
 .nav-mobile-drawer.is-open {
   opacity: 1;
   visibility: visible;
   pointer-events: auto;
-  transform: translate3d(0, 0, 0);
-  backdrop-filter: blur(20px) saturate(140%);
+  transform: none;
   transition-delay: 0s;
-}
-
-.nav-drawer-link {
-  color: #fff;
-  text-decoration: none;
-  font-family: var(--liftag-font-headline);
-  font-weight: 700;
-  font-style: italic;
-  font-size: 28px;
-  letter-spacing: -0.03em;
-  text-transform: uppercase;
-  padding: 14px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  transition: color 200ms ease;
-}
-
-.nav-drawer-link:hover,
-.nav-drawer-link.is-active {
-  color: #CCFF00;
-}
-
-/* The drawer's rows are full width, so the lock reads as a lit edge instead of
-   a reticle: a glowing lime rule on the left with light washing into the row,
-   and the label stepped in to make room for it. */
-.nav-drawer-link.is-active {
-  position: relative;
-  padding-left: 18px;
-  text-shadow: 0 0 22px rgba(204, 255, 0, 0.3);
-  background: linear-gradient(90deg, rgba(204, 255, 0, 0.1), rgba(204, 255, 0, 0.02) 45%, transparent 75%);
-}
-
-.nav-drawer-link.is-active::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 12px;
-  bottom: 12px;
-  width: 2px;
-  background: var(--liftag-primary);
-  box-shadow: 0 0 10px rgba(204, 255, 0, 0.8), 0 0 24px rgba(204, 255, 0, 0.35);
-  transform-origin: center;
-  transform: scaleY(0);
-  transition: transform 520ms cubic-bezier(0.16, 1, 0.3, 1) 180ms;
-}
-
-.nav-mobile-drawer.is-open .nav-drawer-link.is-active::before {
-  transform: scaleY(1);
 }
 
 .nav-drawer-pages {
   display: flex;
   flex-direction: column;
 }
-
-/* The audiences sit under the pages as a quieter group: a label naming what
-   the three have in common, then one row each with the line that says what
-   that side of LIFTAG does. Smaller type than the pages above, so the drawer
-   reads as pages first and audiences second rather than eight equal shouts. */
-.nav-drawer-audience {
+.nav-drawer-link {
   display: flex;
-  flex-direction: column;
-  margin-top: 28px;
-}
-
-.nav-drawer-audience__label {
-  margin: 0 0 4px;
-  color: var(--liftag-fg-dim);
-  font-family: var(--liftag-font-mono);
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-}
-
-.nav-drawer-audience__item {
-  display: grid;
-  grid-template-columns: 1fr auto;
   align-items: center;
-  column-gap: 16px;
-  row-gap: 2px;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--liftag-border-soft);
-  color: #fff;
+  min-height: clamp(52px, 9.2svh, 78px);
+  border-bottom: 1px solid var(--liftag-rule);
+  color: var(--liftag-chalk);
+  font-size: clamp(32px, 10.4vw, 46px);
   text-decoration: none;
+  transition: color 140ms ease-out;
 }
-
-.nav-drawer-audience__title {
-  font-family: var(--liftag-font-headline);
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.015em;
-  transition: color 200ms ease;
+.nav-drawer-link.is-active {
+  border-bottom: 2px solid var(--liftag-primary);
+  color: var(--liftag-primary);
 }
-
-.nav-drawer-audience__hint {
-  grid-column: 1;
-  color: var(--liftag-fg-dim);
-  font-family: var(--liftag-font-body);
-  font-size: 13px;
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-
-.nav-drawer-audience__arrow {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  stroke: var(--liftag-primary);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.nav-drawer-audience__item:hover .nav-drawer-audience__title,
-.nav-drawer-audience__item:focus-visible .nav-drawer-audience__title {
+.nav-drawer-link:active {
   color: var(--liftag-primary);
 }
 
-.nav-dashboard-mobile {
+/* On phones the audiences are three plain links in one row, which keeps the app
+   download on the first screen of the drawer. The label and hints come back
+   where there is a column for them. */
+.nav-drawer-audience {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  max-width: 400px;
-  min-height: 52px;
-  margin-top: 22px;
-  padding: 0 18px;
-  border: 1px solid rgba(204, 255, 0, 0.5);
-  border-radius: 14px;
-  background:
-    linear-gradient(135deg, rgba(204, 255, 0, 0.14), transparent 44%),
-    rgba(7, 10, 8, 0.78);
-  color: #CCFF00;
-  text-decoration: none;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 0 24px rgba(204, 255, 0, 0.12);
+  flex-wrap: wrap;
+  column-gap: 24px;
+  margin-top: 8px;
 }
-
-.nav-store-buttons {
+.nav-drawer-audience__label,
+.nav-drawer-audience__hint {
+  display: none;
+}
+.nav-drawer-audience__item {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 12px;
-  padding-bottom: 2px;
-  max-width: 400px;
-}
-
-.nav-store-buttons :deep(.get-app-btn) {
-  width: 100%;
   justify-content: center;
+  min-height: 48px;
+  color: var(--nav-dim);
+  text-decoration: none;
+  transition: color 140ms ease-out;
+}
+.nav-drawer-audience__title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.nav-drawer-audience__item:active {
+  color: var(--liftag-chalk);
 }
 
-@keyframes navShellIn {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -22px, 0) scaleX(0.92);
-    clip-path: inset(0 46% 100% 46% round 999px);
+.nav-drawer-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 20px;
+}
+.nav-dashboard-mobile,
+.nav-drawer-get {
+  height: 54px;
+  padding: 0 20px;
+  font: 650 16px/1 var(--liftag-font-body);
+  letter-spacing: -0.01em;
+}
+.nav-dashboard-mobile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid color-mix(in srgb, var(--liftag-chalk) 36%, transparent);
+  border-radius: var(--liftag-r-pill);
+  color: var(--liftag-chalk);
+  text-decoration: none;
+  transition: transform 120ms ease-out;
+}
+.nav-dashboard-mobile:active {
+  transform: translateY(1px) scale(0.985);
+}
+.nav-drawer-get {
+  flex: 1 1 auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nav-drawer-link:hover {
+    color: var(--liftag-primary);
   }
-  48% {
-    opacity: 1;
-    clip-path: inset(0 12% 0 12% round 999px);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scaleX(1);
-    clip-path: inset(0 0 0 0 round 0);
-  }
-}
-
-@keyframes navLightSweep {
-  0% { opacity: 0; transform: translateX(-120%); }
-  22% { opacity: 0.9; }
-  100% { opacity: 0; transform: translateX(120%); }
-}
-
-@keyframes navLineIn {
-  0% { opacity: 0; transform: scaleX(0); }
-  58% { opacity: 0.95; }
-  100% { opacity: 0.38; transform: scaleX(1); }
-}
-
-@keyframes navBeamBloom {
-  0% { opacity: 0; transform: translateX(-50%) scaleX(0.42); }
-  45% { opacity: 1; }
-  100% { opacity: 0; transform: translateX(-50%) scaleX(1.25); }
-}
-
-@keyframes navLogoIn {
-  0% { opacity: 0; transform: translate3d(-18px, -10px, 0) rotate(-3deg); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0); }
-}
-
-@keyframes navMarkRing {
-  0% { opacity: 0; transform: scale(0.5) rotate(-28deg); }
-  50% { opacity: 1; }
-  100% { opacity: 0; transform: scale(1.25) rotate(18deg); }
-}
-
-@keyframes navMarkSnap {
-  0% { transform: scale(0.62) rotate(-24deg); }
-  62% { transform: scale(1.12) rotate(5deg); }
-  100% { transform: scale(1) rotate(0); }
-}
-
-@keyframes navWordReveal {
-  0% { clip-path: inset(0 100% 0 0); transform: translateX(-8px); }
-  100% { clip-path: inset(0 -0.16em 0 0); transform: translateX(0); }
-}
-
-@keyframes navItemIn {
-  0% { opacity: 0; transform: translate3d(0, -14px, 0) skewX(-9deg); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0) skewX(0); }
-}
-
-@keyframes navActionsIn {
-  0% { opacity: 0; transform: translate3d(22px, -12px, 0); }
-  100% { opacity: 1; transform: translate3d(0, 0, 0); }
-}
-
-@keyframes navCtaSheen {
-  0% { opacity: 0; transform: translateX(-150%); }
-  25% { opacity: 1; }
-  100% { opacity: 0; transform: translateX(150%); }
-}
-
-/* Below this the centred row would run into the actions, so it becomes the
-   flexible middle of the bar instead. */
-@media (max-width: 1600px) {
-  .nav-logo,
-  .nav-actions {
-    flex: 0 0 auto;
-  }
-
-  .nav-center-links {
-    position: static;
-    flex: 1 1 auto;
-    justify-content: center;
-    min-width: 0;
-    margin: 0 clamp(18px, 2vw, 30px);
-    gap: clamp(22px, 2vw, 30px);
-    transform: none;
-  }
-
-  /* The links close up to ~22px apart; pull the reticle in to clear them. */
-  .nav-link.is-active {
-    --nav-lock-x: -9px;
-    --nav-lock-tick: 6px;
+  .nav-drawer-audience__item:hover {
+    color: var(--liftag-chalk);
   }
 }
 
-.nav-language-placeholder {
-  display: block;
-  flex: 0 0 88px;
-  height: 44px;
+/* Tablets and small laptops: the bar already carries the dashboard and download
+   actions here, so the drawer drops its copies and sets pages beside audiences. */
+@media (min-width: 769px) {
+  .nav-mobile-drawer {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-content: start;
+    column-gap: 7vw;
+    padding-top: 20px;
+  }
+  .nav-drawer-link {
+    font-size: clamp(40px, 5vw, 56px);
+  }
+  .nav-drawer-audience {
+    display: block;
+    margin-top: 0;
+  }
+  .nav-drawer-audience__label {
+    display: block;
+    margin: 18px 0 8px;
+    color: var(--nav-dim);
+    font-size: 15px;
+  }
+  .nav-drawer-audience__item {
+    padding: 18px 0;
+    border-top: 1px solid var(--liftag-rule);
+    color: var(--liftag-chalk);
+  }
+  .nav-drawer-audience__title {
+    font-size: 20px;
+  }
+  .nav-drawer-audience__hint {
+    display: block;
+    margin-top: 3px;
+    color: var(--nav-dim);
+    font-size: 15px;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .nav-drawer-actions {
+    display: none;
+  }
 }
 
-/* Five links and one menu fit a 1200px laptop with room to spare in both
-   languages; the hamburger only takes over below that. */
+/* Five links and one menu fit a 1200px laptop in both languages; the hamburger
+   only takes over below that. Matches DESKTOP_NAV_MIN_PX. */
+@media (min-width: 1200px) {
+  .site-nav {
+    font-size: clamp(14px, 1.04vw, 16px);
+  }
+  .nav-mobile-drawer {
+    display: none;
+  }
+}
 @media (max-width: 1199px) {
   .nav-center-links {
     display: none;
   }
-
   .nav-mobile-toggle {
-    display: flex !important;
+    display: flex;
   }
 }
-
 @media (max-width: 768px) {
-  /* Keep the app download action in the first phone view when the drawer opens. */
-  .nav-drawer-audience {
-    display: none;
-  }
-
-  /* At the top of a phone viewport the hero should meet a completely clear
-     nav. Bring the lime lower edge in with the same state that enables the
-     blurred surface on the first real scroll pixel. */
-  .site-nav::after {
-    opacity: 0;
-    transform: scaleX(0.72);
-    animation: none;
-    transition:
-      opacity 350ms cubic-bezier(0.16, 1, 0.3, 1),
-      transform 350ms cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .site-nav.is-scrolled::after {
-    opacity: 0.38;
-    transform: scaleX(1);
-  }
-
   .nav-actions {
-    animation-delay: 420ms;
-  }
-}
-
-@media (max-width: 390px) {
-  .site-nav {
-    padding-left: max(20px, var(--liftag-safe-left));
-    padding-right: max(20px, var(--liftag-safe-right));
-  }
-
-  .nav-store-buttons {
-    gap: 8px;
-  }
-}
-
-/* Both fallbacks restore the exact opaque values the nav used before the glass
-   pass, so anyone who cannot get the blur keeps the previous design rather than
-   a translucent bar with nothing behind it. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .site-nav.is-scrolled,
-  .site-nav.is-open {
-    background: rgba(0, 0, 0, 0.92);
-  }
-
-  .nav-mobile-drawer {
-    background: rgba(0, 0, 0, 0.98);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .site-nav.is-scrolled,
-  .site-nav.is-open {
-    background: rgba(0, 0, 0, 0.92);
-    backdrop-filter: none;
-  }
-
-  /* .is-open too: it is where the blur is declared, and it out-specifies a bare
-     .nav-mobile-drawer no matter which block comes last. */
-  .nav-mobile-drawer,
-  .nav-mobile-drawer.is-open {
-    background: rgba(0, 0, 0, 0.98);
-    backdrop-filter: none;
+    gap: 2px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-link.is-active::before,
-  .nav-link.is-active::after {
-    animation: none !important;
-    transition: none !important;
+  .site-nav.is-home {
+    animation: none;
   }
-
-  .nav-drawer-link.is-active::before {
-    transition: none !important;
-  }
-
-  .site-nav,
-  .site-nav::before,
-  .site-nav::after,
-  .nav-entry-beam,
-  .nav-logo,
-  .nav-logo__mark::before,
-  .nav-logo__img,
-  .nav-logo__wordmark,
-  .nav-link,
-  .nav-audience,
-  .nav-actions,
-  .nav-app-cta::before {
-    animation: none !important;
-    opacity: 1 !important;
-    transform: none !important;
-    clip-path: none !important;
-    filter: none !important;
-  }
-
-  .nav-mobile-toggle .line,
-  .nav-mobile-drawer {
-    transition-duration: 0.01ms !important;
-  }
-
-  /* The panel still fades, it just does not travel. IndexedText keeps every
-     label whole under this preference, so hover is the colour change alone. */
-  .nav-audience__panel,
-  .nav-audience.is-open .nav-audience__panel {
-    transform: translate3d(-50%, 0, 0);
-  }
-
+  .site-nav.is-deferred,
+  .nav-link::after,
   .nav-audience__chevron,
-  .nav-audience__arrow {
+  .nav-audience__arrow,
+  .nav-app-cta,
+  .nav-dashboard-mobile,
+  .nav-mobile-toggle .line {
     transition: none;
   }
-}
-
-@media (prefers-reduced-motion: reduce) and (max-width: 768px) {
-  .site-nav::after {
-    opacity: 0 !important;
-    transform: scaleX(1) !important;
-    transition: none !important;
-  }
-
-  .site-nav.is-scrolled::after {
-    opacity: 0.38 !important;
+  /* These still fade, they just do not travel. */
+  .nav-audience__panel,
+  .nav-mobile-drawer {
+    transform: none;
   }
 }
 </style>

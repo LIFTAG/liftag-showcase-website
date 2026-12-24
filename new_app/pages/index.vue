@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useReveal } from '~/composables/useReveal'
+import { provideTrainingDemo } from '~/components/home/trainingDemo'
 import { en, sk } from '~/i18n/messages/marketingPages'
 import { en as marketingEn, sk as marketingSk } from '~/i18n/messages/marketing'
 const { t, tm, rt } = useI18n({ useScope: 'local', messages: { en: { ...en, marketing: marketingEn.marketing }, sk: { ...sk, marketing: marketingSk.marketing } } })
@@ -29,32 +30,27 @@ useLiftagStructuredData(() => [
   liftagFAQPage(localizedFaqs.value),
 ])
 
-const heroVisible = shallowRef(true)
+provideTrainingDemo()
 useReveal()
 </script>
 
 <template>
   <div>
-    <div class="film-grain" aria-hidden="true" />
-    <SplashCursor :visible="!heroVisible" />
-    <HomeHero :key="locale" @visible="heroVisible = $event" />
-    <LazyPartnerMarquee :hydrate-on-visible="{ rootMargin: '200px' }" />
-    <!-- 200px is enough to hydrate before a section is on screen, and small
-         enough that a 700px Lighthouse viewport does not pull HowItWorks /
-         Dashboard JS into the TBT window. -->
+    <HomeHero :key="locale" />
+    <HomeAudiences />
     <LazyScanSection :hydrate-on-visible="{ rootMargin: '200px' }" />
     <LazyHowItWorks :hydrate-on-visible="{ rootMargin: '200px' }" />
-    <LazyLiftersSection class="below-fold" :hydrate-on-visible="{ rootMargin: '200px' }" />
+    <LazyLiftersSection :hydrate-on-visible="{ rootMargin: '200px' }" />
     <LazyProgressSection :hydrate-on-visible="{ rootMargin: '200px' }" />
     <LazyAppMergeSection :hydrate-on-visible="{ rootMargin: '200px' }" />
-    <LazyGymsSection class="below-fold" :hydrate-on-visible="{ rootMargin: '200px' }" />
+    <LazyGymsSection :hydrate-on-visible="{ rootMargin: '200px' }" />
     <!-- DashboardSection runs both dashboard acts: the gym MacBook punches in,
          hands the screen over to the coach dashboard, then un-zooms into the
          coach story that TrainersSection picks up. Keep these three adjacent. -->
     <LazyDashboardSection :hydrate-on-visible="{ rootMargin: '200px' }" />
-    <LazyTrainersSection class="below-fold" :hydrate-on-visible="{ rootMargin: '200px' }" />
-    <LazyRoadmap class="below-fold" :hydrate-on-visible="{ rootMargin: '200px' }" />
-    <LazyHomeFaq class="below-fold" :hydrate-on-visible="{ rootMargin: '200px' }" />
-    <LazyFinalCta class="below-fold" :hydrate-on-visible="{ rootMargin: '200px' }" />
+    <LazyTrainersSection :hydrate-on-visible="{ rootMargin: '200px' }" />
+    <LazyRoadmap :hydrate-on-visible="{ rootMargin: '200px' }" />
+    <LazyHomeFaq :hydrate-on-visible="{ rootMargin: '200px' }" />
+    <LazyFinalCta :hydrate-on-visible="{ rootMargin: '200px' }" />
   </div>
 </template>
