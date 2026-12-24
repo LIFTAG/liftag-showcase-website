@@ -39,7 +39,7 @@ useReveal()
     <HomeHero :key="locale" />
     <HomeAudiences />
     <LazyScanSection :hydrate-on-visible="{ rootMargin: '200px' }" />
-    <LazyHowItWorks :hydrate-on-visible="{ rootMargin: '200px' }" />
+    <LazyHowItWorks :hydrate-on-visible="{ rootMargin: '600px' }" />
     <LazyLiftersSection :hydrate-on-visible="{ rootMargin: '200px' }" />
     <LazyProgressSection :hydrate-on-visible="{ rootMargin: '200px' }" />
     <LazyAppMergeSection :hydrate-on-visible="{ rootMargin: '200px' }" />

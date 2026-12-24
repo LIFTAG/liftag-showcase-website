@@ -1,5 +1,5 @@
 import {
-  BufferGeometry, CatmullRomCurve3, ExtrudeGeometry, Float32BufferAttribute, MeshBasicMaterial, PlaneGeometry, Shape, TubeGeometry, Vector3,
+  BufferGeometry, CatmullRomCurve3, ExtrudeGeometry, Float32BufferAttribute, MeshBasicMaterial, Path, PlaneGeometry, Shape, TubeGeometry, Vector3,
   type Group,
 } from 'three'
 import { buildGlints } from './effects'
@@ -10,15 +10,20 @@ export function buildLaurels(parent: Group, m: Finishes) {
   const wreath = group(parent)
   const leaf = new BufferGeometry()
   const vertices = []
+  const indices = []
+  // The halves share no vertices, so the vein stays a hard crease while each
+  // side rolls smoothly from the stalk to the tip.
   for (const sign of [-1, 1]) {
-    for (let i = 0; i < 10; i++) {
-      const a = i / 10
-      const b = (i + 1) / 10
-      const edge = (t: number) => [sign * .145 * Math.sin(Math.PI * t), t, .19 * t * t]
-      const vein = (t: number) => [0, t, .19 * t * t + .079 * Math.sin(Math.PI * t)]
-      vertices.push(...vein(a), ...edge(a), ...vein(b), ...vein(b), ...edge(a), ...edge(b))
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10
+      const z = .19 * t * t
+      const width = Math.sin(Math.PI * t)
+      const j = vertices.length / 3
+      vertices.push(0, t, z + .079 * width, sign * .145 * width, t, z)
+      if (i < 10) indices.push(j, j + 1, j + 2, j + 2, j + 1, j + 3)
     }
   }
+  leaf.setIndex(indices)
   leaf.setAttribute('position', new Float32BufferAttribute(vertices, 3))
   leaf.computeVertexNormals()
   const path = new CatmullRomCurve3([
@@ -57,32 +62,45 @@ export function buildLaurels(parent: Group, m: Finishes) {
 }
 
 // The inside edge follows the outside with a gradual taper into the bowl.
-// Cast both handles from the same die.
+// Loft a full, rounded section between them so that highlights run the whole
+// length of the arm. Cast both handles from the same die.
 function handle() {
-  const shape = new Shape()
-  shape.moveTo(1.11, 1.86)
-  shape.bezierCurveTo(1.42, 1.86, 1.57, 2.10, 1.91, 2.10)
-  shape.bezierCurveTo(2.26, 2.10, 2.32, 1.74, 2.19, 1.36)
-  shape.bezierCurveTo(2.03, .86, 1.63, .63, 1.16, .43)
-  shape.quadraticCurveTo(.87, .31, .57, .16)
-  shape.lineTo(.54, .33)
-  shape.bezierCurveTo(.91, .57, 1.42, .65, 1.73, 1.03)
-  shape.bezierCurveTo(1.99, 1.33, 2.13, 1.95, 1.75, 1.88)
-  shape.bezierCurveTo(1.56, 1.85, 1.35, 1.66, 1.11, 1.66)
-  shape.closePath()
-  const geo = new ExtrudeGeometry(shape, {
-    depth: .126, curveSegments: 22, bevelSegments: 5, bevelSize: .04, bevelThickness: .06,
-  }).translate(0, 0, -.063)
-  // Very slight crown to the casting, so a glint travels along each arc.
-  const { position, normal } = geo.attributes
-  for (let i = 0; i < position.count; i++) {
-    const x = position.getX(i) - 1.28
-    const y = position.getY(i) - 1.05
-    const z = normal.getZ(i)
-    position.setZ(i, position.getZ(i) + .17 * x * y)
-    normal.setXY(i, normal.getX(i) - .17 * y * z, normal.getY(i) - .17 * x * z)
+  const outside = new Path()
+  outside.moveTo(1.11, 1.86)
+  outside.bezierCurveTo(1.42, 1.86, 1.57, 2.10, 1.91, 2.10)
+  outside.bezierCurveTo(2.26, 2.10, 2.32, 1.74, 2.19, 1.36)
+  outside.bezierCurveTo(2.03, .86, 1.63, .63, 1.16, .43)
+  outside.quadraticCurveTo(.87, .31, .57, .16)
+  const inside = new Path()
+  inside.moveTo(1.11, 1.66)
+  inside.bezierCurveTo(1.35, 1.66, 1.56, 1.85, 1.75, 1.88)
+  inside.bezierCurveTo(2.13, 1.95, 1.99, 1.33, 1.73, 1.03)
+  inside.bezierCurveTo(1.42, .65, .91, .57, .54, .33)
+  const length = 52
+  const around = 16
+  const inner = inside.getSpacedPoints(length)
+  const vertices = []
+  const indices = []
+  for (const [i, outer] of outside.getSpacedPoints(length).entries()) {
+    const center = outer.clone().add(inner[i]).multiplyScalar(.5)
+    const across = outer.clone().sub(center)
+    across.setLength(across.length() + .04)
+    for (let j = 0; j < around; j++) {
+      const a = j * Math.PI * 2 / around
+      const x = center.x + across.x * Math.cos(a)
+      const y = center.y + across.y * Math.cos(a)
+      // A slight twist to the casting carries each glint along the arc.
+      vertices.push(x, y, .145 * Math.sin(a) + .17 * (x - 1.28) * (y - 1.05))
+      if (i === length) continue
+      const k = i * around
+      const next = (j + 1) % around
+      indices.push(k + j, k + next, k + j + around, k + j + around, k + next, k + next + around)
+    }
   }
-  geo.normalizeNormals()
+  const geo = new BufferGeometry()
+  geo.setIndex(indices)
+  geo.setAttribute('position', new Float32BufferAttribute(vertices, 3))
+  geo.computeVertexNormals()
   return geo
 }
 
@@ -136,7 +154,22 @@ function plinth(cup: Group, m: Finishes) {
     }
   })
   part(cup, new PlaneGeometry(1.423, 1.423),
-    new MeshBasicMaterial({ map: engraving, alphaTest: .45 }), .79).position.y = -1.818
+    new MeshBasicMaterial({ map: engraving, transparent: true, depthWrite: false }), .79).position.y = -1.818
+  // The block presses a soft shadow into the rubber, and the polished foot
+  // leaves a warm reflection on the black top.
+  function pool(width: number, depth: number, height: number, stops: [number, string][]) {
+    const map = print(128, ctx => {
+      const light = ctx.createRadialGradient(0, 0, 0, 0, 0, 500)
+      for (const [at, color] of stops) light.addColorStop(at, color)
+      ctx.fillStyle = light
+      ctx.fillRect(-500, -500, 1000, 1000)
+    })
+    const mesh = part(cup, new PlaneGeometry(width, depth), new MeshBasicMaterial({ map, transparent: true, depthWrite: false }))
+    mesh.rotation.x = -Math.PI / 2
+    mesh.position.y = height
+  }
+  pool(3.3, 2.9, -2.17, [[0, '#030508'], [.58, '#030508e0'], [.76, '#0305086b'], [1, '#03050800']])
+  pool(1.93, 1.48, -1.415, [[.7, '#ffb347a6'], [.84, '#d9822b52'], [1, '#d9822b00']])
 }
 
 export function buildCup(parent: Group, m: Finishes) {

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { en, sk } from '~/i18n/messages/marketing'
 
-const { t, tm, rt } = useI18n({ useScope: 'local', messages: { en, sk } })
+const { t, tm, rt, n } = useI18n({ useScope: 'local', messages: { en, sk } })
 const load = useLoadFormatter()
 
 // The 13 bench press workouts behind the app's own "Per-session progression"
@@ -23,8 +23,9 @@ const SESSIONS = [
   { day: 77, kg: 80.5 },
   { day: 82, kg: 80.5 },
 ]
+const START = SESSIONS[0]!.kg
 const LAST = SESSIONS.length - 1
-const DAYS = SESSIONS[LAST].day
+const DAYS = SESSIONS[LAST]!.day
 const FLOOR = 60
 const CEILING = 82
 const RUN_STEP_MS = 120
@@ -33,50 +34,86 @@ const xOf = (day: number) => (day / DAYS) * 100
 const yOf = (kg: number) => ((CEILING - kg) / (CEILING - FLOOR)) * 100
 
 const line = SESSIONS.map(({ day, kg }) => `${day},${CEILING - kg}`).join(' ')
-const dots = SESSIONS.map(({ day, kg }) => ({ x: xOf(day), y: yOf(kg) }))
+// Everything lifted above the first session's weight, filled in as you move.
+const gained = `${line} ${DAYS},${CEILING - START} 0,${CEILING - START}`
+const dots = SESSIONS.map(({ day, kg }, i) => {
+  const best = Math.max(START, ...SESSIONS.slice(0, i).map((earlier) => earlier.kg))
+  return { x: xOf(day), y: yOf(kg), up: kg - best }
+})
 
-// Each weight line starts where the lifter first reached it.
-const levels = [60, 65, 70, 75, 80].map((kg) => {
+// What is on the bar: a 20 kg barbell and the plates each side needs, heaviest
+// first. No session here uses the same plate twice on one side.
+const BAR = 20
+const PLATES = [
+  { kg: 25, height: 100, width: 27 },
+  { kg: 20, height: 100, width: 23 },
+  { kg: 5, height: 58, width: 17 },
+  { kg: 2.5, height: 47, width: 13 },
+  { kg: 1.25, height: 38, width: 10 },
+  { kg: 1, height: 34, width: 9 },
+  { kg: 0.25, height: 26, width: 6 },
+]
+
+// Each weight line starts where the lifter first reached it. The lowest one is
+// the first session, which is what the lime area is measured from.
+const levels = [START, 65, 70, 75, 80].map((kg) => {
   const i = SESSIONS.findIndex((session) => session.kg >= kg)
   if (i <= 0) return { kg, y: yOf(kg), x: 0 }
-  const from = SESSIONS[i - 1]
-  const to = SESSIONS[i]
+  const from = SESSIONS[i - 1]!
+  const to = SESSIONS[i]!
   const day = from.day + ((kg - from.kg) / (to.kg - from.kg)) * (to.day - from.day)
   return { kg, y: yOf(kg), x: xOf(day) }
 })
 
 const MONTH_STARTS = [0, 27, 58]
 const months = computed(() =>
-  (tm('marketing.progress.monthsShort') as string[]).map((label, i) => ({ label: rt(label), x: xOf(MONTH_STARTS[i]) })),
+  (tm('marketing.progress.monthsShort') as string[]).map((label, i) => ({ label: rt(label), x: xOf(MONTH_STARTS[i]!) })),
 )
 
 function dateOf(day: number) {
   const date = new Date(Date.UTC(2026, 1, 2 + day))
   const names = tm('marketing.progress.months') as string[]
-  return t('marketing.progress.date', { day: date.getUTCDate(), month: rt(names[date.getUTCMonth() - 1]) })
+  return t('marketing.progress.date', { day: date.getUTCDate(), month: rt(names[date.getUTCMonth() - 1]!) })
 }
 
 const selected = ref(LAST)
-const session = computed(() => SESSIONS[selected.value])
+const session = computed(() => SESSIONS[selected.value]!)
+const side = computed(() => (session.value.kg - BAR) / 2)
+const plates = computed(() => {
+  let left = side.value
+  return PLATES.map((plate) => {
+    const loaded = left >= plate.kg
+    if (loaded) left -= plate.kg
+    return { ...plate, loaded }
+  })
+})
 const reading = computed(() => {
-  const { day, kg } = session.value
-  const best = Math.max(0, ...SESSIONS.slice(0, selected.value).map((earlier) => earlier.kg))
+  const { day } = session.value
+  const { up } = dots[selected.value]!
   const status = selected.value === 0
     ? t('marketing.progress.first')
-    : kg > best
-      ? t('marketing.progress.record', { change: load(kg - best, 'kg') })
+    : up > 0
+      ? t('marketing.progress.record', { change: load(up, 'kg') })
       : t('marketing.progress.matched')
   return t('marketing.progress.reading', { date: dateOf(day), status })
 })
 const gain = computed(() => selected.value === 0
   ? t('marketing.progress.start')
   : t('marketing.progress.since', {
-      change: load(session.value.kg - SESSIONS[0].kg, 'kg'),
+      change: load(session.value.kg - START, 'kg'),
       date: dateOf(0),
     }))
 
+// The sentence reads as an equation: the sets you log, then what LIFTAG returns.
+const worked = computed(() =>
+  t('marketing.progress.worked').split(/(\d[\d.,]*\skg(?:\s×\s\d+)?)/).map((text, i) => ({
+    text,
+    kind: i % 2 === 0 ? null : text.includes('×') ? 'logged' : 'result',
+  })),
+)
+
 const features = computed(() =>
-  (tm('marketing.progressChips') as string[][]).map(([title, detail]) => ({ title: rt(title), detail: rt(detail) })),
+  (tm('marketing.progressChips') as string[][]).map(([title, detail]) => ({ title: rt(title!), detail: rt(detail!) })),
 )
 
 const stage = ref<HTMLElement | null>(null)
@@ -95,19 +132,23 @@ function select(index: number) {
   selected.value = index
 }
 
-function pick(event: PointerEvent) {
+/** Mouse and pen read the chart by hovering. A finger drags or taps, and a
+ *  vertical scroll that starts on the chart leaves the reading alone. */
+function pick(event: MouseEvent) {
   const box = field.value?.getBoundingClientRect()
   if (!box?.width) return
   const day = ((event.clientX - box.left) / box.width) * DAYS
   let nearest = 0
   SESSIONS.forEach((candidate, i) => {
-    if (Math.abs(candidate.day - day) < Math.abs(SESSIONS[nearest].day - day)) nearest = i
+    if (Math.abs(candidate.day - day) < Math.abs(SESSIONS[nearest]!.day - day)) nearest = i
   })
   select(nearest)
 }
 
-function leave(event: PointerEvent) {
-  if (event.pointerType === 'mouse') select(LAST)
+function grab(event: PointerEvent) {
+  if (event.pointerType !== 'mouse') return
+  // Keep following a mouse drag that runs past the end of the bar.
+  stage.value?.setPointerCapture(event.pointerId)
 }
 
 function choose(event: Event) {
@@ -143,12 +184,28 @@ onBeforeUnmount(takeOver)
         <p class="progress__lead">{{ t('marketing.progress.lead') }}</p>
       </div>
 
-      <div class="plot" :style="{ '--x': dots[selected].x, '--y': dots[selected].y }">
+      <div class="plot" :style="{ '--x': dots[selected]!.x, '--y': dots[selected]!.y }">
         <div class="plot__readout">
           <p class="plot__exercise">{{ t('marketing.progress.exercise') }}</p>
           <p class="plot__load">{{ load(session.kg, 'kg') }} <span>kg</span></p>
-          <p class="plot__reading">{{ reading }}</p>
-          <p class="plot__gain">{{ gain }}</p>
+          <div class="plot__status">
+            <p class="plot__reading">{{ reading }}</p>
+            <p class="plot__gain">{{ gain }}</p>
+          </div>
+          <div class="barbell" aria-hidden="true">
+            <div v-for="end in ['left', 'right']" :key="end" class="barbell__end" :class="`barbell__end--${end}`">
+              <span
+                v-for="plate in plates"
+                :key="plate.kg"
+                class="barbell__plate"
+                :class="{ 'is-loaded': plate.loaded }"
+                :style="{ '--w': `${plate.width}px`, '--h': `${plate.height}%` }"
+              ><b v-if="plate.width > 12">{{ n(plate.kg) }}</b></span>
+            </div>
+            <p class="barbell__sum">
+              <span>{{ n(side) }}</span><span>+ {{ n(BAR) }} +</span><span>{{ n(side) }}</span>
+            </p>
+          </div>
         </div>
 
         <input
@@ -167,12 +224,18 @@ onBeforeUnmount(takeOver)
           ref="stage"
           class="plot__stage"
           aria-hidden="true"
-          @pointerdown="pick"
+          @pointerdown="grab"
           @pointermove="pick"
-          @pointerleave="leave"
+          @click="pick"
         >
           <div ref="field" class="plot__field">
-            <div class="plot__band" />
+            <svg
+              class="plot__line plot__line--gained"
+              :viewBox="`0 0 ${DAYS} ${CEILING - FLOOR}`"
+              preserveAspectRatio="none"
+            >
+              <polygon :points="gained" />
+            </svg>
 
             <div
               v-for="level in levels"
@@ -180,7 +243,7 @@ onBeforeUnmount(takeOver)
               class="plot__level"
               :style="{ top: `${level.y}%`, left: `${level.x}%` }"
             >
-              <span>{{ level.kg }} kg</span>
+              <span>{{ load(level.kg, 'kg') }} kg</span>
             </div>
 
             <svg class="plot__line" :viewBox="`0 0 ${DAYS} ${CEILING - FLOOR}`" preserveAspectRatio="none">
@@ -198,9 +261,10 @@ onBeforeUnmount(takeOver)
               v-for="(dot, i) in dots"
               :key="i"
               class="plot__dot"
-              :class="{ 'is-done': i <= selected }"
+              :class="{ 'is-done': i <= selected, 'is-record': dot.up > 0 }"
               :style="{ left: `${dot.x}%`, top: `${dot.y}%` }"
-            />
+            ><b v-if="dot.up > 0">+{{ load(dot.up, 'kg') }}</b></span>
+            <span class="plot__guide" />
             <span class="plot__marker" />
 
             <span
@@ -209,13 +273,22 @@ onBeforeUnmount(takeOver)
               class="plot__month"
               :style="{ left: `${month.x}%` }"
             >{{ month.label }}</span>
+
+            <span class="plot__collar">
+              <svg viewBox="0 0 32 20"><path d="m9 4-6 6 6 6M23 4l6 6-6 6" /></svg>
+            </span>
           </div>
         </div>
       </div>
 
       <div class="progress__detail">
         <div class="progress__facts">
-          <p class="progress__worked">{{ t('marketing.progress.worked') }}</p>
+          <p class="progress__worked">
+            <template v-for="(part, i) in worked" :key="i">
+              <strong v-if="part.kind" :class="`is-${part.kind}`">{{ part.text }}</strong>
+              <template v-else>{{ part.text }}</template>
+            </template>
+          </p>
           <dl class="progress__features">
             <div v-for="feature in features" :key="feature.title">
               <dt>{{ feature.title }}</dt>
@@ -246,13 +319,13 @@ onBeforeUnmount(takeOver)
   --quiet: color-mix(in oklch, var(--liftag-ink) 72%, var(--liftag-chalk));
   --hairline: color-mix(in oklch, var(--liftag-ink) 20%, var(--liftag-chalk));
   overflow: clip;
-  padding-block: clamp(72px, 9vw, 136px) 0;
+  padding-block: clamp(44px, 6svh, 84px) 0;
   color: var(--liftag-ink);
   background: var(--liftag-chalk);
 }
 
 .progress__title {
-  font-size: clamp(38px, 13vw, 88px);
+  font-size: clamp(36px, 11vw, 80px);
 }
 
 .progress__lead {
@@ -264,11 +337,12 @@ onBeforeUnmount(takeOver)
   text-wrap: pretty;
 }
 
-/* Plot: ink line on chalk, with a lime column marking the chosen workout. */
+/* Plot: ink line on chalk. Lime is the weight gained since the first workout. */
 .plot {
-  --axis: 56px;
+  --axis: 52px;
+  --bar: 14px;
   position: relative;
-  margin-top: clamp(48px, 5.6vw, 84px);
+  margin-top: clamp(32px, 4.5svh, 62px);
 }
 
 .plot__exercise {
@@ -278,23 +352,29 @@ onBeforeUnmount(takeOver)
 }
 
 .plot__load {
-  margin: 14px 0 0;
+  margin: 12px 0 0;
   font-family: var(--liftag-font-display);
-  font-size: clamp(104px, 33vw, 190px);
+  font-size: clamp(92px, 30vw, 190px);
   font-weight: 900;
   font-stretch: 76%;
+  font-variant-numeric: tabular-nums;
   line-height: 0.8;
   letter-spacing: -0.02em;
   white-space: nowrap;
 }
 
 .plot__load span {
+  margin-left: -0.25em;
   font-size: 0.3em;
   letter-spacing: 0;
 }
 
+.plot__status {
+  margin-top: 16px;
+}
+
 .plot__reading {
-  margin: 18px 0 0;
+  margin: 0;
   font-size: clamp(16px, 1.25vw, 18px);
   line-height: 1.4;
 }
@@ -306,39 +386,160 @@ onBeforeUnmount(takeOver)
   line-height: 1.35;
 }
 
+/* The same weight as it sits on the bar: plates, a 20 kg barbell, plates. */
+.barbell {
+  --plate: 72px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr minmax(58px, 0.7fr) 1fr;
+  max-width: 420px;
+  margin-top: 22px;
+}
+
+.barbell::before,
+.barbell::after {
+  content: '';
+  position: absolute;
+  border-radius: 2px;
+}
+
+/* Sleeves, then the thinner knurled shaft with its two collars. */
+.barbell::before {
+  inset: calc(var(--plate) / 2 - 5px) 0 auto;
+  height: 10px;
+  background: linear-gradient(#fff9 8%, #fff3 30%, #0000 48%, #000a), #84867d;
+}
+
+.barbell::after {
+  grid-area: 1 / 2;
+  position: relative;
+  align-self: center;
+  height: 18px;
+  background:
+    linear-gradient(90deg, #3b3d38 7px, #0000 7px calc(100% - 7px), #3b3d38 0),
+    linear-gradient(var(--liftag-chalk) 5px, #0000 5px calc(100% - 5px), var(--liftag-chalk) 0),
+    linear-gradient(#fff9 28%, #0000 50%, #000a 74%),
+    repeating-linear-gradient(52deg, #0008 0 1px, #0000 1px 3.5px),
+    repeating-linear-gradient(-52deg, #0008 0 1px, #0000 1px 3.5px),
+    #84867d;
+}
+
+.barbell__end {
+  position: relative;
+  z-index: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  height: var(--plate);
+}
+
+.barbell__end--left {
+  grid-column: 1;
+  flex-direction: row-reverse;
+}
+
+.barbell__end--right {
+  grid-column: 3;
+}
+
+.barbell__plate {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 0;
+  height: var(--h);
+  overflow: hidden;
+  border-radius: 4px;
+  color: var(--liftag-chalk);
+  background:
+    linear-gradient(#ffffff40, #0000 22% 70%, #0008),
+    linear-gradient(90deg, #0008, #0000 22% 78%, #0008),
+    #262a28;
+  opacity: 0;
+  transform: translateX(26px);
+  transition:
+    width 260ms var(--ease-out-quart),
+    opacity 160ms ease,
+    transform 320ms var(--ease-out-quart);
+}
+
+.barbell__end--left .barbell__plate {
+  transform: translateX(-26px);
+}
+
+.barbell__plate.is-loaded {
+  width: var(--w);
+  margin-inline: 0.5px;
+  opacity: 1;
+  transform: none;
+}
+
+/* The two big plates carry the lime ring of the hero dumbbell. */
+.barbell__plate:nth-child(-n + 2) {
+  box-shadow: inset 0 7px #262a28, inset 0 10px var(--liftag-primary), inset 0 -7px #262a28, inset 0 -10px var(--liftag-primary);
+}
+
+.barbell__plate b {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  transform: rotate(-90deg);
+}
+
+.barbell__plate:nth-child(n + 3) b {
+  font-size: 10px;
+}
+
+.barbell__sum {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  margin: 8px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--quiet);
+}
+
+.barbell__sum span:first-child {
+  text-align: right;
+}
+
+.barbell__sum span:last-child {
+  text-align: left;
+}
+
 .plot__stage {
   position: relative;
-  height: clamp(280px, 72vw, 420px);
-  margin-top: 32px;
-  cursor: crosshair;
+  height: clamp(300px, 78vw, 420px);
+  margin-top: 20px;
+  cursor: ew-resize;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .plot__field {
   position: absolute;
-  inset: 0 var(--axis) 40px 0;
+  inset: 0 var(--axis) 60px 0;
   container-type: size;
 }
 
-/* The baseline runs the full width of the page. */
+/* The time axis is a knurled bar across the page, as on the hero's player. */
 .plot__field::after {
   content: '';
   position: absolute;
   inset: 100% -50vw auto;
-  height: 2px;
-  background: var(--liftag-ink);
-}
-
-.plot__band {
-  position: absolute;
-  inset-block: 0;
-  left: 0;
-  width: 6.1%;
-  background: var(--liftag-primary);
-  transform: translateX(calc(var(--x) * 1cqw - 50%));
-  transition: transform 320ms var(--ease-out-quart);
+  height: var(--bar);
+  background:
+    linear-gradient(#fff9 8%, #fff3 30%, #0000 48%, #000a),
+    repeating-linear-gradient(52deg, #0009 0 1px, #0000 1px 3.5px),
+    repeating-linear-gradient(-52deg, #0009 0 1px, #0000 1px 3.5px),
+    #84867d;
 }
 
 .plot__level {
@@ -354,6 +555,7 @@ onBeforeUnmount(takeOver)
   bottom: 5px;
   font-size: 13px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   white-space: nowrap;
 }
@@ -375,21 +577,32 @@ onBeforeUnmount(takeOver)
   vector-effect: non-scaling-stroke;
 }
 
+.plot__line--gained {
+  clip-path: inset(0 calc(100% - var(--x) * 1%) 0 0);
+  transition: clip-path 240ms var(--ease-out-quart);
+}
+
+.plot__line--gained polygon {
+  fill: var(--liftag-primary);
+}
+
 .plot__line--done {
   clip-path: inset(-12px calc(100% - var(--x) * 1%) -12px -12px);
-  transition: clip-path 320ms var(--ease-out-quart);
+  transition: clip-path 240ms var(--ease-out-quart);
 }
 
 .plot__line--done polyline {
   stroke: var(--liftag-ink);
-  stroke-width: 6px;
+  stroke-width: 5px;
 }
 
+/* A new record is a solid dot with its gain, a matched best stays open. */
 .plot__dot {
   position: absolute;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  margin: -5.5px 0 0 -5.5px;
   border: 2px solid color-mix(in oklch, var(--liftag-ink) 45%, var(--liftag-chalk));
   border-radius: 50%;
   background: var(--liftag-chalk);
@@ -399,27 +612,82 @@ onBeforeUnmount(takeOver)
   border-color: var(--liftag-ink);
 }
 
+.plot__dot.is-done.is-record {
+  background: var(--liftag-ink);
+}
+
+.plot__dot b {
+  position: absolute;
+  right: 5px;
+  bottom: 12px;
+  display: none;
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* From the chosen workout down to the collar that moves it. */
+.plot__guide {
+  position: absolute;
+  top: calc(var(--y) * 1%);
+  bottom: 0;
+  left: -1px;
+  width: 2px;
+  background: var(--liftag-ink);
+  transform: translateX(calc(var(--x) * 1cqw));
+  transition: transform 240ms var(--ease-out-quart), top 240ms var(--ease-out-quart);
+}
+
 .plot__marker {
   position: absolute;
   top: 0;
   left: 0;
-  width: 14px;
-  height: 14px;
-  border: 5px solid var(--liftag-ink);
+  box-sizing: border-box;
+  width: 24px;
+  height: 24px;
+  border: 6px solid var(--liftag-ink);
   border-radius: 50%;
-  background: var(--liftag-chalk);
+  background: var(--liftag-primary);
   transform: translate(calc(var(--x) * 1cqw - 50%), calc(var(--y) * 1cqh - 50%));
-  transition: transform 320ms var(--ease-out-quart);
+  transition: transform 240ms var(--ease-out-quart);
 }
 
-.plot__range:focus-visible ~ .plot__stage .plot__marker {
+.plot__collar {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + var(--bar) / 2);
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 40px;
+  border-radius: 9px;
+  color: var(--liftag-primary);
+  background: linear-gradient(#ffffff2e, #0000 18% 82%, #0007), var(--liftag-ink);
+  box-shadow: inset 0 1px #ffffff59, 0 5px 12px #0005;
+  transform: translate(calc(var(--x) * 1cqw - 50%), -50%);
+  transition: transform 240ms var(--ease-out-quart);
+}
+
+.plot__collar svg {
+  width: 32px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.plot__range:focus-visible ~ .plot__stage .plot__collar {
   outline: 3px solid var(--liftag-ink);
   outline-offset: 4px;
 }
 
 .plot__month {
   position: absolute;
-  top: calc(100% + 14px);
+  top: calc(100% + 40px);
   font-size: 14px;
   font-weight: 600;
   line-height: 1;
@@ -441,7 +709,20 @@ onBeforeUnmount(takeOver)
   text-wrap: pretty;
 }
 
+.progress__worked strong {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.progress__worked .is-result {
+  padding: 0 0.18em 0.04em;
+  background: var(--liftag-primary);
+}
+
 .progress__features {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(20px, 3vw, 48px);
   margin: clamp(32px, 3.6vw, 52px) 0 0;
 }
 
@@ -478,15 +759,22 @@ onBeforeUnmount(takeOver)
   box-shadow: 0 0 0 calc(var(--device) * 0.026) var(--liftag-ink);
 }
 
-@media (min-width: 600px) {
-  .progress__features {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: clamp(24px, 3vw, 48px);
-  }
-}
-
 @media (min-width: 960px) {
+  .progress__head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 384px);
+    column-gap: clamp(24px, 3.2vw, 48px);
+    align-items: end;
+  }
+
+  .progress__title {
+    font-size: clamp(52px, min(8.7svh, 6.2vw), 94px);
+  }
+
+  .progress__lead {
+    margin: 0 0 0.4em;
+  }
+
   .plot {
     --axis: 84px;
   }
@@ -497,39 +785,64 @@ onBeforeUnmount(takeOver)
     z-index: 1;
     top: 0;
     left: 0;
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: clamp(12px, 2.6vw, 40px);
     pointer-events: none;
   }
 
+  .plot__status {
+    grid-column: 1 / -1;
+  }
+
   .plot__load {
-    font-size: clamp(132px, 14.2vw, 220px);
+    min-width: 2.2em;
+    font-size: clamp(110px, min(18svh, 12.4vw), 196px);
+  }
+
+  .barbell {
+    --plate: clamp(60px, min(10.5svh, 7.2vw), 104px);
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: start;
+    width: clamp(168px, 17.4vw, 250px);
+    margin: 4px 0 0;
   }
 
   .plot__stage {
-    height: clamp(470px, 41vw, 620px);
+    height: clamp(466px, min(58svh, 48vw), 620px);
     margin-top: 0;
   }
 
   .plot__field {
-    bottom: 44px;
+    bottom: 64px;
   }
 
   .plot__level span {
     font-size: 15px;
   }
 
+  .plot__line--done polyline {
+    stroke-width: 6px;
+  }
+
   .plot__dot {
-    width: 12px;
-    height: 12px;
-    margin: -6px 0 0 -6px;
+    width: 14px;
+    height: 14px;
+    margin: -7px 0 0 -7px;
+  }
+
+  .plot__dot.is-done b {
+    display: block;
   }
 
   .plot__marker {
-    width: 18px;
-    height: 18px;
-    border-width: 7px;
+    width: 30px;
+    height: 30px;
+    border-width: 8px;
   }
 
   .plot__month {
+    top: calc(100% + 42px);
     font-size: 16px;
   }
 
@@ -554,27 +867,13 @@ onBeforeUnmount(takeOver)
   }
 }
 
-@media (min-width: 1100px) {
-  .progress__head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 384px);
-    column-gap: 48px;
-    align-items: end;
-  }
-
-  .progress__title {
-    font-size: clamp(60px, 6.2vw, 94px);
-  }
-
-  .progress__lead {
-    margin: 0 0 0.4em;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .plot__band,
+  .plot__line--gained,
   .plot__line--done,
-  .plot__marker {
+  .plot__guide,
+  .plot__marker,
+  .plot__collar,
+  .barbell__plate {
     transition: none;
   }
 }

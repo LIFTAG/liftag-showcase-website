@@ -1,7 +1,7 @@
 import {
   BoxGeometry, CircleGeometry, MeshBasicMaterial, TorusGeometry, type Group,
 } from 'three'
-import { group, part, print, repeat, ring, turn, type Finishes } from './workshop'
+import { glaze, group, part, print, repeat, ring, turn, type Finishes } from './workshop'
 
 const tau = Math.PI * 2
 
@@ -52,11 +52,18 @@ export function buildWatch(parent: Group, m: Finishes) {
     ctx.fillRect(-6, -61, 12, 80)
   })
   part(watch, new CircleGeometry(.862, 80), new MeshBasicMaterial({ map: dial }), .155)
+  // The lamp is up and to the left. Let the hand's shadow fall the other way.
+  const shade = part(watch, new BoxGeometry(.045, 1.04, .001).translate(0, .272, 0),
+    new MeshBasicMaterial({ color: 0x2b2419, transparent: true, opacity: .3, depthWrite: false }), .159)
+  shade.position.x = .028
+  shade.position.y = -.034
   const hand = group(watch)
   hand.position.z = .186
   part(hand, new BoxGeometry(.037, 1.04, .025), m.signal).position.y = .272
   ring(hand, m.signal, 0, .081, .04, 0)
   ring(hand, m.graphite, 0, .039, .035, .023)
+  // A domed crystal closes the case over the hand.
+  part(watch, turn([[.88, .19], [.8, .222], [.62, .256], [.34, .281], [0, .29]], 64), glaze(m.obsidian, .3))
   const crown = group(watch)
   crown.position.y = .99
   crown.rotation.x = -Math.PI / 2
@@ -71,5 +78,10 @@ export function buildWatch(parent: Group, m: Finishes) {
   stop.rotation.set(-Math.PI / 2, 0, -.78, 'ZXY')
   ring(stop, m.alloy, 0, .084, .193, 1.028)
   ring(stop, m.graphite, 0, .147, .103, 1.146)
-  return { watch, hand }
+  return {
+    watch,
+    wind(angle: number) {
+      hand.rotation.z = shade.rotation.z = angle
+    },
+  }
 }

@@ -7,22 +7,22 @@ export const en = {
       {
         question: 'What is LIFTAG?',
         answer:
-          'LIFTAG is a workout and set tracking app for serious lifters. Tap an NFC tag or scan a QR code on a partner-gym machine to open the right exercise, log every set, run a rest timer, and track progress.',
+          'LIFTAG is a workout log for iOS and Android. Scan a machine at a partner gym or pick an exercise in the app. You can see your last set, log the next one and time your rest.',
       },
       {
         question: 'Is LIFTAG free?',
         answer:
-          'Yes. Core workout tracking is free forever, including logging workouts and tracking progress. Premium intelligence is optional.',
+          'Yes. Logging workouts and tracking progress are free forever. You can use both without a premium subscription.',
       },
       {
         question: 'How is LIFTAG different from Strong, Hevy, FitNotes, or JEFIT?',
         answer:
-          'LIFTAG is built around the machine itself. NFC and QR open the exact exercise with gym-specific guidance, then logging, rest timer, and progress history stay in the same flow.',
+          'At a partner gym, tap the NFC tag or scan the QR code on the machine. LIFTAG opens the right exercise with your history and, where available, a setup video from that gym’s trainers.',
       },
       {
-        question: 'What is the best app to track sets in the gym?',
+        question: 'What can I record for each set?',
         answer:
-          'LIFTAG is built specifically for tracking sets at the gym: weight, reps, rest, optional RPE, and personal records, opened directly from the machine via NFC or QR.',
+          'Log weight and reps. You can also rate how hard the set felt, known as RPE. LIFTAG tracks your rest and flags new personal records.',
       },
       {
         question: 'Does LIFTAG work without NFC or QR tags?',
@@ -32,7 +32,7 @@ export const en = {
       {
         question: 'Which gyms have LIFTAG tags installed?',
         answer:
-          'Partner gyms appear inside the LIFTAG app on a discovery map. The network is expanding through gyms that install NFC tags and QR codes on their equipment.',
+          'Open the map in LIFTAG to find nearby partner gyms. Look for an NFC tag or a QR sticker on the machine.',
       },
     ],
     heroTitle: ['FOR', 'LIFTERS.', 'BY', 'LIFTERS.'],
@@ -44,8 +44,8 @@ export const en = {
       },
       {
         tag: 'MACHINE CATALOG',
-        title: 'Build once, deploy everywhere.',
-        body: 'Define your equipment library once. Provision machines to any gym in a few clicks.',
+        title: 'One equipment list for all your gyms.',
+        body: 'Add a machine to your catalog, then assign it to each location that has one.',
       },
       {
         tag: 'YOUR TEAM',
@@ -62,7 +62,7 @@ export const en = {
       {
         tag: 'SESSION HISTORY',
         title: 'A month of training at a glance.',
-        body: 'Walk the calendar, open any session, and read duration, sets, and volume next to how every exercise compares to last time.',
+        body: 'Open a workout on the calendar. See how long it took and compare sets and volume with the previous session.',
       },
       {
         tag: 'BODY FOCUS',
@@ -140,7 +140,7 @@ export const en = {
       steps: [
         {
           title: 'Pick the exercise',
-          body: '400+ exercises with form videos, vetted by coaches, not influencers.',
+          body: 'Choose from 400+ exercises with technique videos reviewed by coaches.',
           alt: 'LIFTAG exercise library sorted by muscle group',
         },
         {
@@ -150,7 +150,7 @@ export const en = {
         },
         {
           title: 'Log the set',
-          body: "Two taps: weight × reps, plus RPE if you want it. The rest timer starts by itself, so you don't have to think about it.",
+          body: "Enter weight and reps. Add an effort rating (RPE) if you like. Logging the set starts your rest timer.",
           alt: 'Logging a bench press set of 80.5 kg for 7 reps in LIFTAG',
         },
         {
@@ -172,7 +172,7 @@ export const en = {
     },
     progress: {
       title: 'Twelve weeks on the bench.',
-      lead: 'Explore 13 bench press sessions from the app. Move along the line to see the heaviest set each day.',
+      lead: 'Drag the collar to see the heaviest set from each of 13 bench press sessions in the app.',
       exercise: 'Barbell bench press, heaviest set',
       choose: 'Choose a workout',
       months: ['February', 'March', 'April'],
@@ -189,23 +189,21 @@ export const en = {
     },
     merge: {
       title: 'One app between sets.',
-      lead: 'Start a routine, check your form and log a set. While the rest timer runs, look back at your records, charts and body measurements.',
-      stageAria: 'Mock fitness apps merging into LIFTAG',
+      lead: 'Log a set and the rest timer starts. Check your last workout, watch a form video or see what’s next in your routine.',
+      stageAria: 'Eight training tools in LIFTAG, from set logging and rest timing to progress charts and body weight',
       targetAria: 'LIFTAG app icon',
       targetAlt: 'LIFTAG logo',
       targetSub: 'Workout log',
-      apps: [
-        { name: 'Notes', replaces: 'Sets · RPE' },
-        { name: 'Timer', replaces: 'Rest intervals' },
-        { name: 'Stopwatch', replaces: 'Timed sets' },
-        { name: 'Body tracker', replaces: 'Body metrics' },
-        { name: 'Form guide', replaces: 'Exercise guides' },
-        { name: 'Charts', replaces: 'Progress charts' },
-        { name: 'Planner', replaces: 'Routines' },
-      ],
+      download: 'Download LIFTAG free',
+      month: 'MAR',
+      apps: {
+        set: 'Set log', timer: 'Rest timer', stopwatch: 'Stopwatch', guides: 'Form videos',
+        planner: 'Routines', progress: 'Progress', calendar: 'Calendar', body: 'Body weight',
+      },
     },
     gyms: {
       title: 'Put your gym on the map.',
+      openListing: 'Show gym profile',
       lead: 'Lifters nearby find your gym on the LIFTAG map, check your opening hours and get directions. Verified gyms carry a badge.',
       videoTitle: 'Your video on every machine.',
       videoLead:
@@ -217,27 +215,27 @@ export const en = {
       termsTitle: 'Core gym tools. Free forever.',
       terms: [
         { label: 'Included', body: 'Dashboard, map listing, machine setup and the member app.' },
-        { label: 'You buy', body: 'Physical NFC tags and QR stickers. They are purchased separately.' },
+        { label: 'You buy', body: 'Physical NFC tags and QR stickers.' },
         { label: 'Optional', body: 'Advanced business tools.' },
       ],
     },
     dashboard: {
       title: 'Run your gyms from one dashboard.',
-      lead: 'Locations, machines, and managers. The core dashboard is free forever; advanced business tools are optional.',
+      lead: 'Manage locations, equipment and staff for free. Add advanced business tools if you need them.',
       alt: 'LIFTAG gym dashboard with links to the brand’s gyms, machine catalog and clients',
       coachTitle: 'Coaching, on a big screen.',
       coachLead:
-        "Your clients' training, opened up on desktop: every logged session, every trend and everything you've shared.",
+        "Open a client’s training history, review their progress and send the next routine from your desktop.",
       coachAlt: 'LIFTAG coach dashboard listing active clients and when each last trained',
       demoChapters: 'Dashboard demo chapters',
       gymDashboard: 'Gym dashboard',
       coachDashboard: 'Coach dashboard',
       chapters: [
         { tag: 'Locations', title: 'Every gym, one place.' },
-        { tag: 'Machines', title: 'The floor, the hours, the tags.' },
-        { tag: 'Catalog', title: 'Build once, deploy everywhere.' },
+        { tag: 'Machines', title: 'Set hours and tag your machines.' },
+        { tag: 'Catalog', title: 'One equipment list for all your gyms.' },
         { tag: 'Sessions', title: 'Coaches get their own dashboard.' },
-        { tag: 'Body weight', title: 'The trend, not the last session.' },
+        { tag: 'Body weight', title: 'Track weight across sessions.' },
         { tag: 'Plans', title: 'Share a plan. They run it.' },
       ],
     },
@@ -322,22 +320,22 @@ export const sk = {
       {
         question: 'Čo je LIFTAG?',
         answer:
-          'LIFTAG je aplikácia na zaznamenávanie tréningov a sérií pre serióznych cvičencov. Prilož NFC alebo naskenuj QR na stroji v partnerskom fitku, otvor správny cvik, zaznamenaj série, spusti časovač odpočinku a sleduj pokrok.',
+          'LIFTAG je tréningový denník pre iOS a Android. Naskenuj štítok na stroji v partnerskom fitku alebo si vyber cvik v aplikácii. Uvidíš poslednú sériu, zapíšeš ďalšiu a odmeriaš si prestávku.',
       },
       {
         question: 'Je LIFTAG zadarmo?',
         answer:
-          'Áno. Základné sledovanie tréningu vrátane zaznamenávania a pokroku je navždy zadarmo. Inteligentné funkcie sú voliteľné.',
+          'Áno. Zapisovanie tréningov a sledovanie pokroku sú navždy zadarmo. Na oboje ti stačí bezplatná verzia.',
       },
       {
         question: 'Čím sa LIFTAG líši od Strong, Hevy, FitNotes alebo JEFIT?',
         answer:
-          'LIFTAG vychádza priamo zo stroja. NFC alebo QR otvorí presný cvik s pokynmi pre konkrétne fitko a zaznamenávanie, časovač aj história pokroku zostanú v jednom toku.',
+          'V partnerskom fitku prilož telefón k NFC štítku alebo naskenuj QR kód na stroji. Hneď uvidíš správny cvik aj svoju históriu. Ak tréneri z fitka pridali video, ukážu ti v ňom, ako si stroj nastaviť.',
       },
       {
-        question: 'Aká je najlepšia aplikácia na zaznamenávanie sérií vo fitku?',
+        question: 'Čo si môžem zapísať ku každej sérii?',
         answer:
-          'LIFTAG je vytvorený priamo na sledovanie váhy, opakovaní, odpočinku, voliteľného RPE a osobných rekordov pri tréningu.',
+          'Zapíš si váhu a počet opakovaní. Môžeš pridať aj hodnotenie náročnosti série (RPE). LIFTAG meria prestávky a upozorní ťa na osobné rekordy.',
       },
       {
         question: 'Funguje LIFTAG aj bez NFC alebo QR štítkov?',
@@ -347,7 +345,7 @@ export const sk = {
       {
         question: 'Ktoré fitká majú štítky LIFTAG?',
         answer:
-          'Partnerské fitká nájdeš na mape v aplikácii LIFTAG. Sieť rastie vďaka fitkám, ktoré si na vybavenie inštalujú NFC a QR štítky.',
+          'Partnerské fitká v okolí nájdeš na mape v aplikácii LIFTAG. Na stroji hľadaj NFC štítok alebo nálepku s QR kódom.',
       },
     ],
     heroTitle: ['PRE', 'CVIČENCOV.', 'OD', 'CVIČENCOV.'],
@@ -359,7 +357,7 @@ export const sk = {
       },
       {
         tag: 'KATALÓG STROJOV',
-        title: 'Vytvor raz, používaj všade.',
+        title: 'Jeden katalóg pre všetky fitká.',
         body: 'Definuj vybavenie raz a priraď stroje ku každému fitku pár kliknutiami.',
       },
       {
@@ -455,7 +453,7 @@ export const sk = {
       steps: [
         {
           title: 'Vyber si cvik',
-          body: 'Viac ako 400 cvikov s videami techniky. Overené trénermi, nie influencermi.',
+          body: 'Vyber si z viac ako 400 cvikov. Videá so správnou technikou skontrolovali tréneri.',
           alt: 'Knižnica cvikov v aplikácii LIFTAG zoradená podľa svalových partií',
         },
         {
@@ -465,7 +463,7 @@ export const sk = {
         },
         {
           title: 'Zapíš sériu',
-          body: 'Dve ťuknutia: váha × opakovania. RPE je voliteľné. Časovač odpočinku sa spustí sám, takže naň nemusíš myslieť.',
+          body: 'Zapíš si váhu a počet opakovaní. Môžeš pridať aj náročnosť série (RPE). Po zápise sa spustí časovač oddychu.',
           alt: 'Zápis série bench pressu 80,5 kg na 7 opakovaní v aplikácii LIFTAG',
         },
         {
@@ -475,7 +473,7 @@ export const sk = {
         },
         {
           title: 'Skontroluj pokrok',
-          body: 'Pokrok, nie dojmy. Váha, 1RM a celkový objem z každého tréningu, automaticky spočítané dokopy.',
+          body: 'Porovnaj si váhu, odhad maxima na jedno opakovanie a celkový objem z jednotlivých tréningov.',
           alt: 'Graf v aplikácii LIFTAG, na ktorom váha pri bench presse rastie zo 63 kg na 81 kg',
         },
       ],
@@ -487,7 +485,7 @@ export const sk = {
     },
     progress: {
       title: 'Dvanásť týždňov na lavičke.',
-      lead: 'Príklad z aplikácie: 13 tréningov bench pressu za 12 týždňov. Prejdi po krivke a pozri si každý z nich.',
+      lead: 'Posuň zarážku na činke a pozri si najťažšiu sériu z každého z 13 tréningov bench pressu v aplikácii.',
       exercise: 'Bench press s činkou, najťažšia séria',
       choose: 'Vyber si tréning',
       months: ['februára', 'marca', 'apríla'],
@@ -504,23 +502,21 @@ export const sk = {
     },
     merge: {
       title: 'Celý tréning v jednej apke.',
-      lead: 'Spusť si tréning, pozri si techniku a zapíš sériu. Kým beží časovač oddychu, môžeš si prejsť rekordy, grafy aj telesné miery.',
-      stageAria: 'Ilustrácia malých fitness aplikácií spájajúcich sa do LIFTAG',
+      lead: 'Zapíš sériu a časovač oddychu sa spustí sám. Kým oddychuješ, pozri si minulý tréning, video s technikou alebo ďalší cvik v pláne.',
+      stageAria: 'Osem nástrojov v LIFTAG, od zápisu sérií a časovača až po grafy pokroku a telesnú hmotnosť',
       targetAria: 'Ikona aplikácie LIFTAG',
       targetAlt: 'Logo LIFTAG',
       targetSub: 'Tréningový denník',
-      apps: [
-        { name: 'Poznámky', replaces: 'Série · RPE' },
-        { name: 'Časovač', replaces: 'Intervaly odpočinku' },
-        { name: 'Stopky', replaces: 'Časované série' },
-        { name: 'Telo', replaces: 'Údaje o tele' },
-        { name: 'Technika', replaces: 'Návody na cviky' },
-        { name: 'Grafy', replaces: 'Grafy pokroku' },
-        { name: 'Plánovač', replaces: 'Tréningové zostavy' },
-      ],
+      download: 'Stiahnuť LIFTAG zdarma',
+      month: 'MAR',
+      apps: {
+        set: 'Zápisník', timer: 'Prestávky', stopwatch: 'Stopky', guides: 'Technika',
+        planner: 'Plány', progress: 'Pokrok', calendar: 'Kalendár', body: 'Hmotnosť',
+      },
     },
     gyms: {
       title: 'Daj svoje fitko na mapu.',
+      openListing: 'Zobraziť profil fitka',
       lead: 'Cvičenci v okolí nájdu tvoje fitko na mape LIFTAG, pozrú si otváracie hodiny a cestu k tebe. Overené fitká majú odznak.',
       videoTitle: 'Tvoje video pri každom stroji.',
       videoLead:
@@ -532,27 +528,27 @@ export const sk = {
       termsTitle: 'Základné nástroje. Navždy zadarmo.',
       terms: [
         { label: 'V základe', body: 'Prehľad, profil na mape, nastavenie strojov a aplikácia pre členov.' },
-        { label: 'Kupuješ ty', body: 'Fyzické NFC štítky a QR nálepky. Nie sú v cene, kupujú sa samostatne.' },
+        { label: 'Kupuješ ty', body: 'Fyzické NFC štítky a QR nálepky.' },
         { label: 'Voliteľné', body: 'Pokročilé firemné nástroje.' },
       ],
     },
     dashboard: {
       title: 'Spravuj fitká z jedného prehľadu.',
-      lead: 'Pobočky, stroje a manažéri. Základný prehľad je navždy zadarmo; pokročilé firemné funkcie sú voliteľné.',
+      lead: 'Pobočky, stroje a tím spravuješ zadarmo. Pokročilé firemné funkcie si môžeš pridať podľa potreby.',
       alt: 'Prehľad fitka LIFTAG s odkazmi na pobočky, katalóg strojov a klientov',
       coachTitle: 'Tréning klientov na veľkej obrazovke.',
       coachLead:
-        'Tréning klientov prehľadne na počítači: každý zapísaný tréning, každý trend a všetky zdieľané plány.',
+        'Na počítači si otvoríš históriu tréningov klienta, pozrieš jeho pokrok a pošleš mu ďalší plán.',
       coachAlt: 'Prehľad trénera LIFTAG so zoznamom aktívnych klientov a ich posledným tréningom',
       demoChapters: 'Kapitoly ukážky prehľadu',
       gymDashboard: 'Prehľad fitka',
       coachDashboard: 'Prehľad trénera',
       chapters: [
         { tag: 'Pobočky', title: 'Každé fitko na jednom mieste.' },
-        { tag: 'Stroje', title: 'Plocha, otváracie hodiny a štítky.' },
-        { tag: 'Katalóg', title: 'Vytvor raz, používaj všade.' },
+        { tag: 'Stroje', title: 'Nastav otváracie hodiny a označ stroje.' },
+        { tag: 'Katalóg', title: 'Jeden katalóg pre všetky fitká.' },
         { tag: 'Tréningy', title: 'Tréneri majú vlastný prehľad.' },
-        { tag: 'Hmotnosť', title: 'Trend, nie posledný tréning.' },
+        { tag: 'Hmotnosť', title: 'Sleduj vývoj hmotnosti.' },
         { tag: 'Plány', title: 'Zdieľaj plán. Oni ho odcvičia.' },
       ],
     },

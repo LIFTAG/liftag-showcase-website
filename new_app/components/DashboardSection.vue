@@ -29,7 +29,7 @@ const chapterIndex = ref(0)
 const coachActive = ref(false)
 const playbackActive = ref(false)
 const armCoachVideo = ref(false)
-const rightSide = ref(false)
+const clipDone = ref(false)
 
 // Reduced motion releases the pin and stacks the two acts as ordinary blocks,
 // which the one shared WebGL laptop cannot follow, so each act shows a still of
@@ -64,13 +64,16 @@ function stillSrcset(src: string) {
   return `${base}-360.webp 360w, ${base}-560.webp 560w, ${base}-640.webp 640w, ${src} 1440w`
 }
 
-// When each recording has its subject on the right of the screen (a drawer, the
-// exercise list), in footage seconds. Phones show about half the screen's width,
-// so their camera pans across for these.
-const RIGHT_SIDE_FOOTAGE: Record<DashboardAct, [number, number][]> = {
-  gym: [[12.2, 14.5], [41.6, 47.6]],
-  coach: [[12.4, 14.8], [16.8, 21]],
+// Phones show less than half of the screen's width, so their camera follows the
+// subject. Each entry is a stretch of footage in seconds and what the frame's
+// left edge lines up with, as a fraction of the screen's width (1 means as far
+// right as it goes). Between entries the edge sits just past the sidebar.
+const PAST_SIDEBAR = 1 / 6
+const FOOTAGE_FOCUS: Record<DashboardAct, [from: number, to: number, left: number][]> = {
+  gym: [[0, 1.5, 0.1], [12.1, 14.5, 0.41], [41.8, 44.2, 0.44], [44.2, 47.6, 1]],
+  coach: [[9.2, 11.1, 1], [12.5, 14.5, 1], [16.6, 21, 1]],
 }
+const focusLeft = ref(PAST_SIDEBAR)
 
 // Every re-lock restarts the clip clock from zero, so the footage has to restart
 // with it - otherwise a chapter that already ran stays parked on its tail frame
@@ -98,6 +101,15 @@ const chapters = computed(() => (
   (tm('marketing.dashboard.chapters') as Array<{ tag: string, title: string }>)
     .map(item => ({ tag: rt(item.tag), title: rt(item.title) }))
 ))
+
+const railActs = computed(() => [
+  { name: t('marketing.dashboard.gymDashboard'), from: 0, to: DASHBOARD_COACH_CHAPTER },
+  { name: t('marketing.dashboard.coachDashboard'), from: DASHBOARD_COACH_CHAPTER, to: chapters.value.length },
+].map(act => ({
+  ...act,
+  open: chapterIndex.value >= act.from && chapterIndex.value < act.to,
+  chapters: chapters.value.slice(act.from, act.to).map((chapter, i) => ({ tag: chapter.tag, index: act.from + i })),
+})))
 
 function features(key: string) {
   return (tm(key) as Array<{ title: string, body: string }>)
@@ -185,16 +197,26 @@ function tickClip() {
   const elapsed = Math.min(duration, (performance.now() - clipStart) / 1000)
   const at = footage.start + elapsed
   writeClipProgress(elapsed / duration)
-  rightSide.value = RIGHT_SIDE_FOOTAGE[act].some(([from, to]) => at >= from && at <= to)
+  focusLeft.value = FOOTAGE_FOCUS[act].find(([from, to]) => at >= from && at <= to)?.[2] ?? PAST_SIDEBAR
 
   if (elapsed < duration) clipRaf = requestAnimationFrame(tickClip)
+  else clipDone.value = true
+}
+
+function startClip(chapter: number) {
+  clipChapter = chapter
+  clipStart = performance.now()
+  clipDone.value = false
+  writeClipProgress(0)
+  if (!clipRaf) clipRaf = requestAnimationFrame(tickClip)
 }
 
 function stopClip() {
   cancelAnimationFrame(clipRaf)
   clipRaf = 0
   clipChapter = -1
-  rightSide.value = false
+  clipDone.value = false
+  focusLeft.value = PAST_SIDEBAR
   writeClipProgress(0)
 }
 
@@ -207,9 +229,16 @@ function getScrollProgress() {
   return clamp01(-rect.top / runwayPx)
 }
 
-function seekToChapter(index: number) {
+function openChapter(index: number) {
   const section = sectionRef.value
   if (!section) return
+
+  // The chapter already on screen plays again from its start.
+  if (index === clipChapter) {
+    replayKey.value += 1
+    startClip(index)
+  }
+
   const viewportH = useStableViewportHeight() || window.innerHeight
   const rect = section.getBoundingClientRect()
   const available = Math.max(1, rect.height - viewportH)
@@ -271,12 +300,7 @@ function tick() {
   const locked = mapped.zoom > 0.98
   playbackActive.value = locked
   if (locked) {
-    if (mapped.chapter !== clipChapter) {
-      clipChapter = mapped.chapter
-      clipStart = performance.now()
-      writeClipProgress(0)
-    }
-    if (!clipRaf) clipRaf = requestAnimationFrame(tickClip)
+    if (mapped.chapter !== clipChapter) startClip(mapped.chapter)
   } else if (clipChapter !== -1) {
     stopClip()
   }
@@ -385,7 +409,8 @@ onBeforeUnmount(() => {
       <div ref="layerRef" class="dashboard-laptop" aria-hidden="true">
         <div
           class="dashboard-camera"
-          :class="{ 'is-locked': playbackActive, 'is-right': rightSide }"
+          :class="{ 'is-locked': playbackActive }"
+          :style="{ '--focus-left': focusLeft }"
         >
           <ClientOnly>
             <!-- Not merely hidden under reduced motion: the progress watchers
@@ -485,22 +510,36 @@ onBeforeUnmount(() => {
 
       <nav class="dashboard-rail" :aria-label="t('marketing.dashboard.demoChapters')" :inert="!playbackActive">
         <div class="container">
-          <p class="rail-caption">
-            <span>{{ t(chapterIndex < DASHBOARD_COACH_CHAPTER ? 'marketing.dashboard.gymDashboard' : 'marketing.dashboard.coachDashboard') }}</span>
-            <strong>{{ chapters[chapterIndex].title }}</strong>
-          </p>
-          <ol>
-            <li v-for="(chapter, i) in chapters" :key="i">
-              <button
-                type="button"
-                :class="{ 'is-done': i < chapterIndex }"
-                :aria-current="i === chapterIndex ? 'step' : undefined"
-                @click="seekToChapter(i)"
-              >
-                <span class="rail-name">{{ chapter.tag }}</span>
-              </button>
-            </li>
-          </ol>
+          <p :key="chapterIndex" class="rail-title">{{ chapters[chapterIndex].title }}</p>
+          <div v-for="act in railActs" :key="act.from" class="rail-act" :class="{ 'is-open': act.open }">
+            <button
+              type="button"
+              class="rail-act-name"
+              :aria-current="act.open ? 'true' : undefined"
+              @click="openChapter(act.from)"
+            >
+              {{ act.name }}
+            </button>
+            <ol>
+              <li v-for="chapter in act.chapters" :key="chapter.index">
+                <button
+                  type="button"
+                  class="rail-chapter"
+                  :class="{ 'is-done': chapter.index < chapterIndex }"
+                  :aria-current="chapter.index === chapterIndex ? 'step' : undefined"
+                  @click="openChapter(chapter.index)"
+                >
+                  {{ chapter.tag }}
+                  <svg
+                    v-if="clipDone && chapter.index === chapterIndex"
+                    class="rail-replay"
+                    viewBox="0 0 16 16"
+                    aria-hidden="true"
+                  ><path d="M3 8a5 5 0 1 0 1.6-3.7M4.4 1.6v3h3" /></svg>
+                </button>
+              </li>
+            </ol>
+          </div>
         </div>
       </nav>
     </div>
@@ -523,15 +562,16 @@ onBeforeUnmount(() => {
      toolbars are showing. */
   --pin-h: calc(100vh - var(--liftag-nav-h));
   --view-h: var(--pin-h);
-  /* Tall enough to cover the foot of the recordings, where the browser's own
-     status text and dev tools show. */
-  --rail-h: clamp(88px, 11vh, 132px);
+  --rail-h: clamp(96px, 12vh, 132px);
   /* Rendered width of the recording at full zoom: whichever of the canvas's
      width and height limits it. See containScreenDistance(). */
-  --canvas-h: var(--view-h);
+  /* The zoomed screen fills 1 / --zoom-fill of the canvas, so this rests its
+     foot on the rail and nothing in the dashboard is hidden behind it. */
+  --canvas-h: calc((var(--view-h) - var(--rail-h)) * 1.04);
   --crop: 1;
   --zoom-fill: 1.08;
-  --screen-w: calc(min(100vw * var(--crop), var(--canvas-h) * 1.593) / var(--zoom-fill));
+  --screen-ratio: 1440 / 861;
+  --screen-w: calc(min(100vw * var(--crop), var(--canvas-h) * var(--screen-ratio)) / var(--zoom-fill));
   --column-gap: clamp(24px, 3.4vw, 56px);
   position: relative;
   /* Two acts share one pin: the lid, the punch-in, six chapters, the un-zoom
@@ -600,15 +640,28 @@ onBeforeUnmount(() => {
     scale(calc(1 + (var(--rest-scale) - 1) * (1 - var(--zoom-p))));
   will-change: transform;
 }
-/* The laptop's desk shadow ends in a hard edge beside the zoomed screen. This
-   covers it, from just outside the bezel. */
+/* The canvas stops above the rail, so its foot fades out while the camera
+   travels and the keyboard would otherwise be cut off in a straight line. */
+.dashboard-laptop::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  z-index: 1;
+  height: 25%;
+  background: linear-gradient(transparent, var(--liftag-ink));
+  opacity: clamp(0, 4 * var(--zoom-p) * (1 - var(--zoom-p)), 1);
+}
+/* Around the zoomed screen, the laptop's desk shadow and keyboard end in hard
+   edges. This covers them, from just outside the bezel. */
 .dashboard-laptop::after {
+  --screen-h: calc(var(--screen-w) / (var(--screen-ratio)));
   --edge: calc(50% - var(--screen-w) * 0.516);
   --bezel: calc(50% - var(--screen-w) * 0.51);
   content: '';
   position: absolute;
   inset: 0;
   background:
+    linear-gradient(transparent calc(50% + var(--screen-h) * 0.505), var(--liftag-ink) calc(50% + var(--screen-h) * 0.52)),
     linear-gradient(90deg, var(--liftag-ink) var(--edge), transparent var(--bezel)),
     linear-gradient(270deg, var(--liftag-ink) var(--edge), transparent var(--bezel));
   opacity: clamp(0, (var(--zoom-p) - 0.85) / 0.15, 1);
@@ -729,8 +782,9 @@ onBeforeUnmount(() => {
 
 /* ── Chapter rail ── */
 .dashboard-rail {
-  /* Arrives over the last stretch of the punch-in, once the copy has gone. */
-  --rail-p: clamp(0, (var(--spine-p) - 0.55) / 0.45, 1);
+  /* Arrives as the camera settles and is gone before it pulls away, so it is
+     never half-transparent over the laptop. */
+  --rail-p: clamp(0, (var(--spine-p) - 0.85) / 0.13, 1);
   position: absolute;
   inset-inline: 0;
   bottom: calc(var(--pin-h) - var(--view-h));
@@ -746,73 +800,93 @@ onBeforeUnmount(() => {
 .dashboard-rail .container {
   width: 100%;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  grid-template-columns: minmax(0, 8fr) repeat(2, minmax(0, 7fr));
   column-gap: var(--column-gap);
   align-items: center;
 }
-.rail-caption {
-  margin: 0;
-  color: var(--liftag-fg-mid);
-  font-size: 14px;
-  line-height: 1.3;
-}
-.rail-caption strong {
-  display: block;
-  margin-top: 3px;
-  color: var(--liftag-chalk);
-  font: 900 clamp(19px, 1.75vw, 26px)/1.08 var(--liftag-font-display);
-  font-stretch: 72%;
-  text-transform: uppercase;
-  text-wrap: balance;
-}
-.rail-caption strong:lang(sk) { line-height: 1.16; }
-.dashboard-rail ol {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-/* The gap between the gym's three chapters and the coach's three. */
-.dashboard-rail li:nth-child(4) { margin-left: 16px; }
 .dashboard-rail button {
-  position: relative;
-  display: block;
-  width: 100%;
-  min-height: 48px;
-  padding: 18px 0 8px;
   border: 0;
   background: none;
   color: var(--liftag-fg-mid);
   font: 600 14px/1.2 var(--liftag-font-body);
   text-align: left;
+  cursor: pointer;
   transition: color 200ms ease-out;
 }
-.dashboard-rail button::before,
-.dashboard-rail button::after {
+.dashboard-rail button[aria-current] { color: var(--liftag-chalk); }
+.dashboard-rail button:focus-visible {
+  outline: 2px solid var(--liftag-chalk);
+  outline-offset: 2px;
+}
+.rail-title {
+  margin: 0;
+  color: var(--liftag-chalk);
+  font: 900 clamp(20px, 2.1vw, 32px)/1.08 var(--liftag-font-display);
+  font-stretch: 72%;
+  text-transform: uppercase;
+  text-wrap: balance;
+  animation: rail-title-in 360ms var(--ease-out-quint);
+}
+.rail-title:lang(sk) { line-height: 1.16; }
+@keyframes rail-title-in {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+}
+.dashboard-rail .rail-act-name {
+  display: block;
+  min-height: 28px;
+  padding: 0;
+  font-weight: 500;
+}
+.rail-act { align-self: start; }
+.rail-act ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dashboard-rail .rail-chapter {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  /* The right side is kept free for the replay mark. */
+  padding: 16px 18px 12px 0;
+}
+/* The bar fills as the chapter's recording plays. Watched chapters stay chalk,
+   so the only lime in the rail is where you are. */
+.rail-chapter::before,
+.rail-chapter::after {
   content: '';
   position: absolute;
-  top: 6px;
+  top: 4px;
   left: 0;
   width: 100%;
   height: 4px;
   background: var(--liftag-rule);
+  transition: background-color 200ms ease-out;
 }
-.dashboard-rail button::after {
+.rail-chapter.is-done::before { background: var(--liftag-fg-dim); }
+.rail-chapter::after {
   background: var(--liftag-primary);
   transform: scaleX(0);
   transform-origin: left;
 }
-.dashboard-rail button.is-done::after { transform: none; }
-.dashboard-rail button[aria-current]::after { transform: scaleX(var(--clip-p)); }
-.dashboard-rail button[aria-current] { color: var(--liftag-chalk); }
-.dashboard-rail button:focus-visible {
-  outline: 2px solid var(--liftag-chalk);
-  outline-offset: 4px;
+.rail-chapter[aria-current]::after { transform: scaleX(var(--clip-p)); }
+.rail-replay {
+  position: absolute;
+  top: 17px;
+  right: 2px;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
 }
 @media (hover: hover) {
   .dashboard-rail button:hover { color: var(--liftag-chalk); }
+  .rail-chapter:hover::before { background: var(--liftag-fg-mid); }
 }
 
 /* Phone and tablet toolbars come and go, so the pin is sized to the stable
@@ -830,26 +904,21 @@ onBeforeUnmount(() => {
 /* ── Stacked ── */
 @media (max-width: 860px) and (max-aspect-ratio: 1/1), (max-width: 620px) {
   .dashboard-section {
-    --rail-h: 104px;
+    --rail-h: calc(126px + var(--liftag-safe-bottom));
     --canvas-h: calc(var(--view-h) - var(--rail-h));
     /* A whole 1440px screen shrunk to a phone's width is unreadable, so the
        punch-in overfills the frame and the camera pans to what matters. */
     --crop: 1.5;
-    --pan-right: min(0px, 50vw - var(--screen-w) / 2);
-    /* Puts the dashboard's sidebar, the first sixth of the screen, off frame. */
-    --pan-left: max(var(--pan-right), var(--screen-w) / 3 - 50vw);
-  }
-  /* The rail sits clear of the screen here, so the foot of the recording fades
-     out instead. The screen is 0.628 times as tall as it is wide. */
-  .dashboard-laptop::after {
-    background: linear-gradient(transparent calc(50% + var(--screen-w) * 0.628 * 0.41), var(--liftag-ink) calc(50% + var(--screen-w) * 0.628 * 0.455));
+    --pan-max: max(0px, var(--screen-w) / 2 - 50vw);
   }
   .dashboard-camera {
     inset-inline: calc((1 - var(--crop)) * 50%);
     transition: transform 900ms var(--ease-out-quint);
   }
-  .dashboard-camera.is-locked { transform: translate3d(var(--pan-left), 0, 0); }
-  .dashboard-camera.is-locked.is-right { transform: translate3d(var(--pan-right), 0, 0); }
+  /* See FOOTAGE_FOCUS. */
+  .dashboard-camera.is-locked {
+    transform: translate3d(clamp(-1 * var(--pan-max), var(--screen-w) * (0.5 - var(--focus-left)) - 50vw, var(--pan-max)), 0, 0);
+  }
 
   .dashboard-backdrop { --light-x: 50%; }
   .dashboard-backdrop::before,
@@ -881,32 +950,41 @@ onBeforeUnmount(() => {
   }
   .dashboard-features p { display: none; }
 
-  .dashboard-rail { padding-bottom: var(--liftag-safe-bottom); }
+  .dashboard-rail {
+    align-items: start;
+    padding-bottom: var(--liftag-safe-bottom);
+  }
+  /* The two dashboards become tabs, over the chapters of the open one. */
   .dashboard-rail .container {
-    grid-template-columns: minmax(0, 1fr);
-    row-gap: 2px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 8px;
   }
-  .dashboard-rail li:nth-child(4) { margin-left: 8px; }
-  .dashboard-rail button {
+  .rail-act { display: contents; }
+  .dashboard-rail .rail-act-name {
+    grid-row: 1;
     min-height: 44px;
-    padding: 0;
+    margin-top: -1px;
+    border-top: 2px solid transparent;
+    font-size: 15px;
   }
-  .dashboard-rail button::before,
-  .dashboard-rail button::after { top: 16px; }
-  .rail-caption strong { font-size: clamp(19px, 5.4vw, 26px); }
-  .rail-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+  .dashboard-rail .rail-act-name[aria-current] { border-color: var(--liftag-chalk); }
+  .rail-title {
+    grid-area: 2 / 1 / auto / -1;
+    font-size: clamp(19px, 5.4vw, 28px);
   }
+  .rail-act ol {
+    display: none;
+    grid-area: 3 / 1 / auto / -1;
+    margin-top: 8px;
+  }
+  .rail-act.is-open ol { display: grid; }
 }
 
 @media (max-width: 620px) {
   .dashboard-section {
-    --crop: 2.2;
+    /* The left and right ends of the pan then cover the whole dashboard between
+       them, with nothing lost in the middle. */
+    --crop: 2.6;
     --zoom-fill: 1.14;
   }
 }
@@ -914,7 +992,7 @@ onBeforeUnmount(() => {
 /* Landscape phones and very short windows: the laptop and headline keep the
    height, and the features give up their second line. */
 @media (max-height: 540px) and (min-aspect-ratio: 1/1) {
-  .dashboard-section { --rail-h: 60px; }
+  .dashboard-section { --rail-h: 64px; }
   .dashboard-title { font-size: clamp(28px, min(5.2vw, 11vh), 48px); }
   .dashboard-lead {
     margin-top: 10px;
@@ -922,8 +1000,14 @@ onBeforeUnmount(() => {
     line-height: 1.35;
   }
   .dashboard-features p,
-  .rail-caption > span { display: none; }
-  .dashboard-rail button { font-size: 13px; }
+  .dashboard-rail .rail-act-name { display: none; }
+  .rail-title { font-size: 19px; }
+  .rail-act { display: block; }
+  .rail-act ol {
+    display: grid;
+    margin: 0;
+  }
+  .dashboard-rail .rail-chapter { font-size: 13px; }
 }
 
 /* Reduced motion drops the camera performance. The pin is released and the two
@@ -954,11 +1038,11 @@ onBeforeUnmount(() => {
   }
   .dashboard-stage {
     margin: 0;
-    aspect-ratio: 1440 / 861;
+    aspect-ratio: var(--screen-ratio);
     overflow: hidden;
     border-radius: 12px;
   }
-  /* The rail covers the foot of the recording; without it, crop the still. */
+  /* The same crop as the lid makes: see FOOTAGE_HEIGHT in Macbook3D. */
   .dashboard-still {
     height: 105%;
     object-fit: cover;

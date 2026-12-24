@@ -1,15 +1,47 @@
-import { BoxGeometry, CylinderGeometry, MeshBasicMaterial, PlaneGeometry, TorusGeometry, type Group } from 'three'
+import {
+  BoxGeometry, BufferGeometry, Float32BufferAttribute, MeshBasicMaterial, PlaneGeometry, TorusGeometry, type Group,
+} from 'three'
 import { setHistory } from './setHistory'
 import { group, part, print, repeat, ring, turn, type Finishes } from './workshop'
+
+// Six flat, lacquered sides. The sharpener cuts a round cone through them, so
+// the paint runs further down the middle of each side than at its corners.
+function barrel() {
+  const paint: number[] = []
+  const cut: number[] = []
+  const steps = 8
+  const point = (side: number, t: number) => {
+    const a = (side + t) * Math.PI / 3
+    const r = .1204 / Math.cos((t - .5) * Math.PI / 3)
+    return [r * Math.cos(a), r * Math.sin(a), .9 - (r - .1204) * 5.2]
+  }
+  for (let side = 0; side < 6; side++) {
+    for (let i = 0; i < steps; i++) {
+      const [ax, ay, az] = point(side, i / steps)
+      const [bx, by, bz] = point(side, (i + 1) / steps)
+      paint.push(ax, ay, -.865, bx, by, -.865, ax, ay, az, ax, ay, az, bx, by, -.865, bx, by, bz)
+      const k = .037 / Math.hypot(ax, ay)
+      const l = .037 / Math.hypot(bx, by)
+      cut.push(ax, ay, az, bx, by, bz, ax * k, ay * k, 1.17, ax * k, ay * k, 1.17, bx, by, bz, bx * l, by * l, 1.17)
+    }
+  }
+  return [paint, cut].map(vertices => {
+    const geo = new BufferGeometry()
+    geo.setAttribute('position', new Float32BufferAttribute(vertices, 3))
+    geo.computeVertexNormals()
+    return geo
+  })
+}
 
 export function buildPencil(parent: Group, m: Finishes) {
   const pencil = group(parent)
   const wood = m.ivory.clone()
   wood.color.setHex(0xf6c289)
-  part(pencil, new CylinderGeometry(.139, .139, 1.73, 6), m.enamel)
   const tip = group(pencil)
   tip.rotation.x = Math.PI / 2
-  part(tip, turn([[.132, .861], [.037, 1.17]], 6), wood)
+  const [paint, cut] = barrel()
+  part(tip, paint, m.enamel)
+  part(tip, cut, wood)
   part(tip, turn([[.037, 1.17], [.009, 1.27], [0, 1.275]], 16), m.graphite)
   part(tip, turn([[.119, -1.04], [.119, -1.236], [.106, -1.258], [0, -1.258]], 40), m.signal)
   ring(tip, m.alloy, 0, .143, .249, -.967)

@@ -31,6 +31,8 @@ const muscle = ref(typeof route.query.muscle === 'string' ? route.query.muscle :
 const searchOpen = ref(false)
 const searchFieldFocused = ref(false)
 const rootEl = ref<HTMLElement | null>(null)
+const resultsEl = ref<HTMLElement | null>(null)
+const chipsEl = ref<HTMLElement | null>(null)
 const isMobile = ref(false)
 let mobileQuery: MediaQueryList | null = null
 let onMobileChange: (() => void) | null = null
@@ -61,7 +63,8 @@ function unlockBodyScroll() {
   body.style.left = ''
   body.style.right = ''
   body.style.width = ''
-  window.scrollTo(0, lockedScrollY)
+  // Instant: the page's smooth scrolling would replay the whole way down.
+  window.scrollTo({ top: lockedScrollY, behavior: 'instant' })
 }
 
 function activateSearch() {
@@ -82,10 +85,47 @@ function openSearch() {
 function closeSearch() {
   if (!searchOpen.value) return
   searchOpen.value = false
-  unlockBodyScroll()
-  updateKeyboardInset()
   const active = document.activeElement
   if (active instanceof HTMLElement) active.blur()
+  // Restore the scroll only once the catalog body is back in flow. While it is still
+  // fixed the document is one screen tall and clamps the saved position away.
+  nextTick(() => {
+    unlockBodyScroll()
+    updateKeyboardInset()
+    if (resultsChangedInSearch) revealResults()
+    resultsChangedInSearch = false
+  })
+}
+
+// A narrower list can end above the current scroll position and strand the
+// reader at the footer. Bring the first result back under the pinned bar, and
+// leave the page alone when the list already starts below it.
+let resultsChangedInSearch = false
+
+function revealResults() {
+  const results = resultsEl.value
+  if (!results) return
+  if (searchOpen.value) {
+    results.scrollTop = 0
+    resultsChangedInSearch = true
+    return
+  }
+  const inset = (Number.parseFloat(getComputedStyle(results).scrollMarginTop) || 0)
+    + (Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)
+  if (results.getBoundingClientRect().top < inset - 1) {
+    results.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }
+}
+
+// Centre the current muscle in the phone's chip row. Moves the row only:
+// scrollIntoView may scroll the page as well.
+function centreActiveChip() {
+  const row = chipsEl.value
+  const chip = row?.querySelector<HTMLElement>('.is-active')
+  if (!row || !chip) return
+  const rowBox = row.getBoundingClientRect()
+  const chipBox = chip.getBoundingClientRect()
+  row.scrollLeft += chipBox.left - rowBox.left - (rowBox.width - chipBox.width) / 2
 }
 
 // The software keyboard covers the bottom of the internal results scroller,
@@ -124,6 +164,8 @@ onMounted(() => {
 
   onViewportResize = () => updateKeyboardInset()
   window.visualViewport?.addEventListener('resize', onViewportResize, { passive: true })
+
+  if (muscle.value) nextTick(centreActiveChip)
 })
 
 onBeforeUnmount(() => {
@@ -139,9 +181,20 @@ const categoryNames = computed(() => {
   return names
 })
 
+const matching = computed<CatalogIndexMachine[]>(() => {
+  const rows = index.value?.machines ?? []
+  const tokens = normalizeCatalogQuery(query.value).split(/\s+/).filter(Boolean)
+  if (tokens.length === 0) return rows
+  return rows.filter((machine) => {
+    const haystack = normalizeCatalogQuery(machine.name)
+    return tokens.every(token => haystack.includes(token))
+  })
+})
+
+// Counts follow the search, so the muscle list shows where the matches are.
 const machineCategoryCounts = computed(() => {
   const counts = new Map<string, number>()
-  for (const machine of index.value?.machines ?? []) {
+  for (const machine of matching.value) {
     for (const slug of new Set(machine.categories)) {
       counts.set(slug, (counts.get(slug) ?? 0) + 1)
     }
@@ -149,20 +202,20 @@ const machineCategoryCounts = computed(() => {
   return counts
 })
 
-const filtered = computed<CatalogIndexMachine[]>(() => {
-  let rows = index.value?.machines ?? []
-  if (muscle.value) {
-    rows = rows.filter(machine => machine.categories.includes(muscle.value))
-  }
-  const tokens = normalizeCatalogQuery(query.value).split(/\s+/).filter(Boolean)
-  if (tokens.length > 0) {
-    rows = rows.filter((machine) => {
-      const haystack = normalizeCatalogQuery(machine.name)
-      return tokens.every(token => haystack.includes(token))
-    })
-  }
-  return rows
-})
+const filtered = computed<CatalogIndexMachine[]>(() => muscle.value
+  ? matching.value.filter(machine => machine.categories.includes(muscle.value))
+  : matching.value)
+
+// Most machines train several muscles. Name up to three, the filtered one
+// first, so a tile never contradicts the filter it is listed under.
+const MACHINE_LABEL_MUSCLES = 3
+function machineLabel(machine: CatalogIndexMachine): string | null {
+  const slugs = machine.categories.includes(muscle.value)
+    ? [muscle.value, ...machine.categories]
+    : machine.categories
+  const names = [...new Set(slugs)].flatMap(slug => categoryNames.value.get(slug) ?? [])
+  return names.slice(0, MACHINE_LABEL_MUSCLES).join(', ') || null
+}
 
 const { page, offset, end, canonicalPath, nextPath, previousPath, reset, showMore } = useCatalogPagination({
   path: () => href('/machines'),
@@ -197,6 +250,7 @@ watch([query, muscle], ([q, m]) => {
   if (m) url.searchParams.set('muscle', m)
   else url.searchParams.delete('muscle')
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  nextTick(revealResults)
 })
 
 function toggleMuscle(slug: string) {
@@ -243,7 +297,7 @@ useLiftagStructuredData(() => [
 
 <template>
   <div ref="rootEl" class="ma-index" :class="{ 'is-search-open': searchOpen }">
-    <main>
+    <div class="catalog-body">
       <header class="ma-hero container">
         <div>
           <p class="ma-eyebrow">{{ chrome.machineIndexEyebrow }}</p>
@@ -284,7 +338,7 @@ useLiftagStructuredData(() => [
                 </button>
               </div>
 
-              <nav v-if="categories.length" class="ma-chips" :aria-label="chrome.browseMusclesAria">
+              <nav v-if="categories.length" ref="chipsEl" class="ma-chips" :aria-label="chrome.browseMusclesAria">
                 <button
                   type="button"
                   class="ma-chip"
@@ -299,7 +353,7 @@ useLiftagStructuredData(() => [
                   :key="category.slug"
                   type="button"
                   class="ma-chip"
-                  :class="{ 'is-active': muscle === category.slug }"
+                  :class="{ 'is-active': muscle === category.slug, 'is-empty': !machineCategoryCounts.get(category.slug) }"
                   :aria-pressed="muscle === category.slug"
                   @click="toggleMuscle(category.slug)"
                 >
@@ -312,17 +366,21 @@ useLiftagStructuredData(() => [
         </div>
 
         <section
+          ref="resultsEl"
           class="container ma-results"
-          :aria-label="chrome.machinesAria"
+          :aria-label="chrome.breadcrumbMachines"
           @touchmove.passive="onResultsTouchMove"
         >
+          <!-- Always mounted, so a screen reader hears the count change on every filter. -->
+          <p class="ma-status" :class="{ 'sr-only': !(query || muscle) || filtered.length === 0 }" role="status">{{ (query || muscle) && index ? chrome.statMachines(filtered.length) : '' }}</p>
+
           <div v-if="error" class="ma-empty">
             <p>{{ chrome.loadError }}</p>
             <button type="button" class="btn-ghost" @click="() => refresh()"><HoloPill />{{ chrome.tryAgain }}</button>
           </div>
 
           <div v-else-if="index && filtered.length === 0" class="ma-empty">
-            <p>{{ chrome.noMatchLead }} <strong v-if="query">“{{ query }}”</strong><template v-else>{{ chrome.thisFilter }}</template>.</p>
+            <p>{{ chrome.noMachineMatchLead }} <strong v-if="query">“{{ query }}”</strong><template v-else>{{ chrome.thisFilter }}</template>.</p>
             <button type="button" class="btn-ghost" @click="query = ''; muscle = ''"><HoloPill />{{ chrome.clearSearch }}</button>
           </div>
 
@@ -334,7 +392,7 @@ useLiftagStructuredData(() => [
                 :to="href(machinePath(machine))"
                 :name="machine.name"
                 :image-url="machine.photoUrl"
-                :label="machine.categories[0] ? categoryNames.get(machine.categories[0]) : null"
+                :label="machineLabel(machine)"
               />
             </div>
             <CatalogPagination :next-path="nextPath" :previous-path="previousPath" :remaining="Math.max(0, filtered.length - end)" :locale="locale" @more="showMore" />
@@ -360,7 +418,7 @@ useLiftagStructuredData(() => [
           >
         </div>
       </section>
-    </main>
+    </div>
 
     <AppCtaBar :message="chrome.scanCta" />
   </div>
@@ -435,8 +493,8 @@ useLiftagStructuredData(() => [
 }
 
 /* Below the rail breakpoint the wrapper dissolves, so the search bar stays a
-   direct layout child of <main>: that is what lets it pin for the whole results
-   scroll on a phone and lets the full-screen search mode lay <main> out as a
+   direct layout child of the catalog body, that is what lets it pin for the whole results
+   scroll on a phone and lets the full-screen search mode lay the catalog body out as a
    flex column. */
 .ma-library {
   display: contents;
@@ -527,9 +585,23 @@ useLiftagStructuredData(() => [
   color: inherit;
 }
 
+/* No match for the current search: still a way out, but not the next step. */
+.ma-chip.is-empty:not(.is-active) {
+  color: var(--dim);
+}
+
 .ma-results {
   padding-top: 24px;
   padding-bottom: 72px;
+}
+
+.ma-status {
+  margin: 0 0 16px;
+  color: var(--dim);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .ma-grid {
@@ -657,6 +729,11 @@ useLiftagStructuredData(() => [
     padding-bottom: 0;
   }
 
+  /* With the page's scroll padding, this lines the results up with the rail. */
+  .ma-results {
+    scroll-margin-top: 17px;
+  }
+
   .ma-chips {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -772,9 +849,17 @@ useLiftagStructuredData(() => [
     font-size: 13px;
   }
 
+  /* The margin is the pinned search bar's height, on top of the page's own
+     scroll padding for the nav. */
   .ma-results {
     padding-top: 16px;
     padding-bottom: 40px;
+    scroll-margin-top: 106px;
+  }
+
+  .ma-status {
+    margin-bottom: 12px;
+    font-size: 14px;
   }
 
   .ma-grid {
@@ -793,12 +878,12 @@ useLiftagStructuredData(() => [
     font-size: 16px;
   }
 
-  /* Full-screen search mode: the whole <main> becomes a fixed flex column
+  /* Full-screen search mode: the whole catalog body becomes a fixed flex column
      above the nav, the search row is its pinned header, and the results grid
      is an internal scroller. Nothing in here tracks the visual viewport while
      scrolling, which is what made the old keyboard-compensated sticky bar
      shiver. */
-  .ma-index.is-search-open main {
+  .ma-index.is-search-open .catalog-body {
     position: fixed;
     inset: 0;
     z-index: 120;
@@ -841,6 +926,11 @@ useLiftagStructuredData(() => [
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .ma-index.is-search-open .ma-status:not(.sr-only) {
+    margin: 0;
+    padding: 12px 0 6px;
   }
 
   .ma-index.is-search-open .ma-grid {
@@ -919,7 +1009,7 @@ useLiftagStructuredData(() => [
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ma-index.is-search-open main {
+  .ma-index.is-search-open .catalog-body {
     animation: none;
   }
 }

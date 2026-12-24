@@ -187,6 +187,7 @@ watch(open, (visible, _, cleanup) => {
   height: 44px;
 }
 .site-language-trigger {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -203,6 +204,25 @@ watch(open, (visible, _, cleanup) => {
 }
 .site-language-trigger[aria-expanded='true'] {
   color: var(--liftag-chalk);
+}
+.site-language-trigger:disabled {
+  cursor: progress;
+}
+/* The nav labels' rule, as wide as the globe, code and chevron together. */
+.site-language-trigger::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  bottom: 6px;
+  left: 12px;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 260ms cubic-bezier(.16, 1, .3, 1);
+}
+.site-language-trigger[aria-expanded='true']::after {
+  transform: none;
 }
 .site-language-globe,
 .site-language-chevron {
@@ -269,6 +289,10 @@ watch(open, (visible, _, cleanup) => {
 .site-language-option[aria-selected='true'] {
   color: var(--liftag-chalk);
 }
+.site-language-option:active {
+  background: color-mix(in srgb, var(--liftag-chalk) 12%, transparent);
+  color: var(--liftag-chalk);
+}
 .site-language-check {
   flex-shrink: 0;
   color: var(--liftag-primary);
@@ -281,7 +305,10 @@ watch(open, (visible, _, cleanup) => {
   .site-language-trigger:hover {
     color: var(--liftag-chalk);
   }
-  .site-language-option:hover {
+  .site-language-trigger:hover::after {
+    transform: none;
+  }
+  .site-language-option:hover:not(:active) {
     background: color-mix(in srgb, var(--liftag-chalk) 7%, transparent);
     color: var(--liftag-chalk);
   }
@@ -298,7 +325,8 @@ watch(open, (visible, _, cleanup) => {
   from { opacity: 0; transform: translateY(-6px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-language-chevron { transition: none; }
+  .site-language-chevron,
+  .site-language-trigger::after { transition: none; }
   .site-language-menu:popover-open { animation: none; }
 }
 </style>

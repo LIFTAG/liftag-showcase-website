@@ -18,14 +18,16 @@ const milestones = computed(() => (tm('marketing.roadmap.items') as typeof en.ma
         <p>{{ t('marketing.roadmap.lead') }}</p>
       </header>
       <ol class="stack">
-        <li v-for="(item, i) of milestones" :key="item.version" :aria-current="i === 0 ? 'step' : undefined">
+        <li v-for="(item, i) of milestones" :key="item.version" class="slab" :aria-current="i === 0 ? 'step' : undefined">
           <div class="plate">
             <span class="bore" aria-hidden="true" />
             <span>{{ item.version }}</span>
           </div>
           <div class="milestone">
             <h3>{{ item.title }}</h3>
-            <p>{{ item.features.join(' · ') }}</p>
+            <ul>
+              <li v-for="feature of item.features" :key="feature">{{ feature }}</li>
+            </ul>
           </div>
         </li>
       </ol>
@@ -36,7 +38,7 @@ const milestones = computed(() => (tm('marketing.roadmap.items') as typeof en.ma
 <style scoped>
 #roadmap {
   border-top: 1px solid var(--liftag-rule);
-  padding-block: clamp(64px, 8vw, 124px);
+  padding-block: clamp(52px, 6vw, 96px);
   background: oklch(20% 0.008 210);
 }
 .container {
@@ -49,27 +51,24 @@ h2 {
   font-size: clamp(42px, 5.2vw, 80px);
   font-stretch: 68%;
 }
-p {
-  margin: 0;
-  color: var(--liftag-fg-mid);
-  font-size: clamp(16px, 1.17vw, 18px);
-  line-height: 1.5;
-  text-wrap: pretty;
-}
 header p {
-  margin-top: 20px;
+  margin: 20px 0 0;
   max-width: 32ch;
-  font-size: clamp(18px, 1.4vw, 22px);
+  color: var(--liftag-fg-mid);
+  font-size: clamp(17px, 1.4vw, 22px);
+  line-height: 1.45;
+  text-wrap: pretty;
 }
 .stack {
   --slot: clamp(78px, 9.5vw, 136px);
   position: relative;
-  padding: 18px 0;
+  padding: 16px 0;
   margin: 0;
   list-style: none;
   isolation: isolate;
 }
-/* Two steel guides run through all four plates. The pin marks the live release. */
+/* Two steel guides run through all four plates. The live release is pinned and
+   lifted off the ones still waiting. */
 .stack::before, .stack::after {
   content: '';
   position: absolute;
@@ -82,13 +81,14 @@ header p {
 }
 .stack::before { left: 12px; }
 .stack::after { left: calc(var(--slot) - 22px); }
-li {
+.slab {
   display: grid;
   grid-template-columns: var(--slot) 1fr;
   gap: clamp(20px, 3vw, 48px);
   align-items: stretch;
 }
-li + li { margin-top: 4px; }
+.slab + .slab { margin-top: 4px; }
+[aria-current] + .slab { margin-top: 24px; }
 .plate {
   display: flex;
   align-items: center;
@@ -115,14 +115,39 @@ li + li { margin-top: 4px; }
 }
 .milestone {
   align-self: center;
-  padding-block: 18px;
+  padding-block: clamp(12px, 1.2vw, 18px);
 }
-li + li .milestone { border-top: 1px solid var(--liftag-rule); }
+.slab + .slab .milestone { border-top: 1px solid var(--liftag-rule); }
+[aria-current] + .slab .milestone { border-top: 0; }
 h3 {
   font: 600 clamp(21px, 1.9vw, 30px)/1.14 var(--liftag-font-body);
   letter-spacing: -.035em;
-  margin: 0 0 7px;
+  margin: 0 0 5px;
   text-wrap: balance;
+}
+/* Every feature carries a leading dot. The clip hides those that start a line. */
+ul {
+  --dot: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 0 calc(var(--dot) * -1);
+  padding: 0;
+  clip-path: inset(0 0 0 var(--dot));
+  list-style: none;
+  color: var(--liftag-fg-mid);
+  font-size: clamp(16px, 1.17vw, 18px);
+  line-height: 1.45;
+}
+ul li { position: relative; padding-left: var(--dot); }
+ul li::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: .68em;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: currentColor;
 }
 @media (max-width: 860px) {
   .container { grid-template-columns: minmax(0, 1fr); gap: 22px; }
@@ -132,6 +157,7 @@ h3 {
   .stack { --slot: 60px; }
   .plate { flex-direction: column; gap: 10px; }
   .bore { width: 18px; }
-  .milestone { padding-block: 14px; }
+  .milestone { padding-block: 11px; }
+  ul { --dot: 16px; line-height: 1.4; }
 }
 </style>

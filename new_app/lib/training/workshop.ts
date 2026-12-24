@@ -1,5 +1,5 @@
 import {
-  CanvasTexture, DataTexture, DoubleSide, Group, InstancedMesh,
+  AdditiveBlending, CanvasTexture, DataTexture, DoubleSide, Group, InstancedMesh,
   LatheGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshMatcapMaterial,
   SRGBColorSpace, Vector2,
   type BufferGeometry, type Material, type Object3D,
@@ -86,7 +86,9 @@ function finish(sweep: { value: number }, base: number[] | 'gold', spec = [0, 0,
           float broad = 1. - smoothstep(.02, 1.03, width);
           float pin = 1. - smoothstep(.01, .068, width);
           float catchLight = smoothstep(-.4, .94, dot(normal, vec3(-.57, .71, .414)));
-          gl_FragColor.rgb += (.108 * broad + .115 * pin) * catchLight;
+          // Coarse rubber spreads the lamp. Only a smooth finish shows its filament.
+          float gloss = max(0., 1. - 20. * grain);
+          gl_FragColor.rgb += (.108 * broad + .115 * pin * gloss) * catchLight;
           vec3 p = fract(floor(localPos * 240.) * vec3(.1031, .1030, .0973));
           p += dot(p, p.yzx + 33.33);
           gl_FragColor.rgb += grain * (fract((p.x+p.y)*p.z)-.5);
@@ -100,7 +102,7 @@ export function finishes(sweep: { value: number }) {
   return {
     obsidian: finish(sweep, [12, 13, 16], [68, 65, 61], .41, .02),
     ivory: finish(sweep, [249, 253, 245], [74, 79, 81], .46),
-    rubber: finish(sweep, [26, 30, 38], [71, 74, 79], .46, .049),
+    rubber: finish(sweep, [26, 29, 34], [73, 74, 74], .46, .049),
     graphite: finish(sweep, [19, 23, 30], [102, 108, 118], .26, .023),
     recess: finish(sweep, [9, 11, 13], [22, 24, 29], .52),
     alloy: finish(sweep, [72, 81, 87], [222, 226, 227], .15, .008),
@@ -111,6 +113,17 @@ export function finishes(sweep: { value: number }) {
 }
 
 export type Finishes = ReturnType<typeof finishes>
+
+// Clear glass only adds the highlights of a dark finish to what lies below,
+// so a printed dial keeps its contrast between the reflections.
+export function glaze(finish: MeshMatcapMaterial, opacity: number) {
+  const glass = finish.clone()
+  glass.transparent = true
+  glass.depthWrite = false
+  glass.blending = AdditiveBlending
+  glass.opacity = opacity
+  return glass
+}
 
 export function group(parent: Object3D) {
   const object = new Group()

@@ -8,7 +8,11 @@ interface FooterLink {
 }
 
 const { t } = useI18n({ useScope: 'local', messages: { en, sk } })
-const { href: localeHref } = useSiteLocale()
+const { href: localeHref, basePath } = useSiteLocale()
+
+// With close to fifty links, the one you are already on is worth marking.
+const currentPath = computed(() => basePath.value.replace(/\/+$/, '') || '/')
+const current = (path: string) => path === currentPath.value ? 'page' as const : undefined
 
 const productLinks: FooterLink[] = [
   { key: 'gyms', href: '/explore' }, { key: 'demo', href: '/demo' }, { key: 'calculator', href: '/tools/1rm-calculator' }, { key: 'exercises', href: '/exercises' }, { key: 'machines', href: '/machines' }, { key: 'lifters', href: '/for-lifters' }, { key: 'trainers', href: '/for-trainers' }, { key: 'coach', href: '/become-a-coach' }, { key: 'owners', href: '/for-gyms' }, { key: 'tags', href: '/qr-nfc-gym-tags' }, { key: 'pricing', href: '/pricing' }, { key: 'about', href: '/about' }, { key: 'press', href: '/press' }, { key: 'roadmap', href: '/#roadmap' }, { key: 'partner', href: '/contact/partner' }, { key: 'support', href: '/contact/support' },
@@ -82,7 +86,7 @@ const compactHandoff = computed(() => /^\/(?:exercises|machines|muscles)(?:\/|$)
 <template>
   <footer class="site-footer" :class="{ 'site-footer--compact': compactHandoff }">
     <div class="footer-row footer-lead">
-      <div class="footer-brand">
+      <a :href="localeHref('/')" class="footer-brand">
         <img
           src="/assets/logo.svg"
           width="38"
@@ -90,7 +94,7 @@ const compactHandoff = computed(() => /^\/(?:exercises|machines|muscles)(?:\/|$)
           :alt="t('shell.nav.logoAlt')"
         />
         <span class="footer-wordmark">LIFTAG</span>
-      </div>
+      </a>
       <p class="display footer-tagline">{{ t('shell.footer.tagline') }}</p>
     </div>
 
@@ -107,7 +111,7 @@ const compactHandoff = computed(() => /^\/(?:exercises|machines|muscles)(?:\/|$)
       </div>
       <ul class="footer-links" :aria-labelledby="`footer-${group.key}`">
         <li v-for="item in group.links" :key="item.key">
-          <a :href="localeHref(item.href)" class="footer-link">{{ t(`shell.footer.links.${item.key}`) }}</a>
+          <a :href="localeHref(item.href)" class="footer-link" :aria-current="current(item.href)">{{ t(`shell.footer.links.${item.key}`) }}</a>
         </li>
       </ul>
     </div>
@@ -166,7 +170,7 @@ const compactHandoff = computed(() => /^\/(?:exercises|machines|muscles)(?:\/|$)
       </div>
       <p class="footer-stores">
         {{ t('shell.footer.available') }}
-        <a :href="localeHref('/get')" class="footer-link">{{ t('shell.app.mobile') }}</a>
+        <a :href="localeHref('/get')" class="footer-link footer-link--inline">{{ t('shell.app.mobile') }}</a>
       </p>
       <p class="footer-copy">{{ t('shell.footer.copyright') }}</p>
     </div>
@@ -205,7 +209,10 @@ const compactHandoff = computed(() => /^\/(?:exercises|machines|muscles)(?:\/|$)
   display: flex;
   align-items: center;
   align-self: start;
+  justify-self: start;
   gap: 11px;
+  color: inherit;
+  text-decoration: none;
 }
 .footer-wordmark {
   font-family: var(--liftag-font-headline);
@@ -268,7 +275,13 @@ const compactHandoff = computed(() => /^\/(?:exercises|machines|muscles)(?:\/|$)
   text-underline-offset: 0.3em;
   transition: color 140ms ease-out, text-decoration-color 140ms ease-out;
 }
+/* Inside a sentence nothing but the rule says it is a link, so it shows at rest. */
+.footer-link--inline {
+  text-decoration-color: color-mix(in srgb, var(--liftag-chalk) 40%, transparent);
+  text-decoration-thickness: 1px;
+}
 .footer-link:active,
+.footer-link[aria-current],
 .footer-heading a:active {
   color: var(--liftag-chalk);
   text-decoration-color: var(--liftag-primary);
@@ -341,7 +354,9 @@ const compactHandoff = computed(() => /^\/(?:exercises|machines|muscles)(?:\/|$)
   .footer-row {
     grid-template-columns: clamp(170px, 23vw, 400px) minmax(0, 1fr);
   }
+  /* No gap: the tagline starts on the same edge as the links under it. */
   .footer-lead {
+    column-gap: 0;
     padding-bottom: 76px;
   }
   .footer-group {

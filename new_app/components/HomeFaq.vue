@@ -15,7 +15,7 @@ const localizedFaqs = computed(() => (tm('marketing.faqItems') as Array<{ questi
 
 <style scoped>
 #faq {
-  padding-block: clamp(64px, 8vw, 124px);
+  padding-block: clamp(52px, 6vw, 96px);
   background: var(--liftag-ink);
   border-top: 1px solid var(--liftag-rule);
 }
@@ -31,8 +31,13 @@ h2 {
   font-size: clamp(42px, 5.2vw, 80px);
   font-stretch: 68%;
 }
+/* Six short questions sit closer here than on the long-form FAQ pages, and the
+   answer lines up with its question. */
+.container :deep(.faq-q) { min-height: 60px; padding-block: clamp(14px, 1.35vw, 20px); }
+.container :deep(.faq-index) { width: 16px; }
+.container :deep(.faq-a p) { padding-bottom: 22px; }
 @media (max-width: 860px) {
-  .container { grid-template-columns: minmax(0, 1fr); }
+  .container { grid-template-columns: minmax(0, 1fr); gap: 22px; }
   h2 { position: static; }
 }
 </style>

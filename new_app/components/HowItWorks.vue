@@ -1,15 +1,32 @@
 <script setup lang="ts">
+import { useSetStepper } from './home/useSetStepper'
 import { en, sk } from '~/i18n/messages/marketing'
-import { useDemoSummary } from './home/trainingDemo'
+import { en as heroEn, sk as heroSk } from '~/i18n/messages/trainingHero'
+import { pulldownHistory as sets } from '~/lib/training/setHistory'
+import { useDemoSummary, useTrainingDemo } from './home/trainingDemo'
 
-const { t, tm, rt, n } = useI18n({ useScope: 'local', messages: { en, sk } })
+// The hero already loads its messages, so the stepper labels cost nothing here.
+const { t, tm, rt, n } = useI18n({
+  useScope: 'local',
+  messages: { en: { ...en, ...heroEn }, sk: { ...sk, ...heroSk } },
+})
 
-const { weight, reps, logged, toggle } = useDemoSummary()
+// Read through the summary so hydration matches the server, write to the source.
+const demo = useTrainingDemo()
+const { ready, weight, reps, logged, toggle } = useDemoSummary()
 
-// Scale all seven stacks together when someone tries a heavier set.
-const plateWeight = computed(() => Math.max(50, weight.value) / 20)
-const sets = [[40, 8], [40, 9], [42.5, 8], [45, 7], [45, 8], [47.5, 8]] as const
+const dials = ([
+  { field: 'weight', value: weight, step: 2.5, min: 20, max: 300, more: 'increaseWeight', less: 'decreaseWeight' },
+  { field: 'reps', value: reps, step: 1, min: 1, max: 30, more: 'increaseReps', less: 'decreaseReps' },
+] as const).map(dial => ({ ...dial, ...useSetStepper(demo[dial.field], dial) }))
+const signed = (value: number) => n(value, { signDisplay: 'always' }).replace('-', '−')
+
 const last = sets[sets.length - 1]!
+
+// One plate is always 2.5 kg, so every tap adds or removes exactly one. The
+// rack holds 60 kg; past that all seven stacks shrink together.
+const plates = (kg: number) => kg / 2.5
+const rackSize = computed(() => Math.max(24, plates(weight.value)))
 
 const history = computed(() => {
   const dates = (tm('marketing.how.dates') as string[]).map(date => rt(date))
@@ -17,18 +34,62 @@ const history = computed(() => {
   return [...sets, next].map(([weight, reps], i) => ({
     weight,
     reps,
+    away: sets.length - i,
     today: i === sets.length,
     date: dates[i] ?? t('marketing.how.today'),
   }))
 })
+
+const comparison = computed(() => {
+  const change = weight.value * reps.value - last[0] * last[1]
+  return change ? t('training.comparison', { change: signed(change) }) : t('training.matched')
+})
+
+// How today's stack answers the last tap.
+const move = shallowRef<'add' | 'drop' | 'rep'>()
+watch([weight, reps], ([kg, count], [oldKg, oldCount]) => {
+  move.value = kg > oldKg ? 'add' : kg < oldKg ? 'drop' : count > oldCount ? 'rep' : undefined
+})
+
+// A set logged in the hero lands when the rack comes into view, not before.
+const rack = useTemplateRef<HTMLElement>('rack')
+const inView = shallowRef(false)
+let observer: IntersectionObserver | undefined
+onMounted(() => {
+  observer = new IntersectionObserver((entries) => {
+    inView.value = entries.at(-1)!.isIntersecting
+  }, { threshold: .4 })
+  if (rack.value) observer.observe(rack.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
   <section id="how" class="how" aria-labelledby="how-title">
     <div class="container">
-      <div class="sets">
+      <div class="intro">
         <SectionTitle id="how-title">{{ t('marketing.how.title') }}</SectionTitle>
         <p>{{ t('marketing.how.lead') }}</p>
+      </div>
+
+      <figure ref="rack" :class="{ logged, waiting: !inView }">
+        <ol :style="{ '--most': rackSize, '--beat': plates(last[0]) }">
+          <li
+            v-for="set in history"
+            :key="set.today ? `${set.weight}×${set.reps}` : set.date"
+            :class="set.today && ['today', move]"
+            :style="{ '--plates': plates(set.weight), '--away': set.away }"
+            :aria-hidden="set.today && !logged ? 'true' : undefined"
+          >
+            <span class="load"><b>{{ n(set.weight) }}</b><span class="sr-only"> kg</span> × {{ set.reps }}</span>
+            <span class="stack" aria-hidden="true"><i v-if="set.today" /></span>
+            <span class="date">{{ set.date }}</span>
+          </li>
+        </ol>
+        <figcaption>{{ t('marketing.how.history') }}</figcaption>
+      </figure>
+
+      <div class="set">
         <dl>
           <div>
             <dt>{{ t('marketing.how.last') }}</dt>
@@ -36,33 +97,41 @@ const history = computed(() => {
           </div>
           <div class="next">
             <dt>{{ t(logged ? 'marketing.how.today' : 'marketing.how.next') }}</dt>
-            <dd>{{ n(weight) }} <small>kg</small> × {{ reps }}</dd>
+            <dd>
+              <div v-for="dial in dials" :key="dial.field" class="dial" role="group" :aria-label="t(`training.${dial.field}`)">
+                <button
+                  type="button"
+                  :aria-label="t(`training.${dial.more}`)"
+                  :disabled="!ready || dial.value.value >= dial.max"
+                  v-on="dial.controls(1)"
+                >
+                  {{ signed(dial.step) }}
+                </button>
+                <span class="value"><b :key="dial.value.value">{{ n(dial.value.value) }}</b><small v-if="dial.field === 'weight'"> kg</small></span>
+                <button
+                  type="button"
+                  :aria-label="t(`training.${dial.less}`)"
+                  :disabled="!ready || dial.value.value <= dial.min"
+                  v-on="dial.controls(-1)"
+                >
+                  {{ signed(-dial.step) }}
+                </button>
+              </div>
+            </dd>
           </div>
         </dl>
         <div class="action">
-          <button type="button" :class="{ done: logged }" @click="toggle">
+          <button type="button" class="log" :class="{ done: logged }" :disabled="!ready" @click="toggle">
             {{ t(logged ? 'marketing.how.reset' : 'marketing.how.log') }}
           </button>
-          <p role="status">{{ logged ? t('marketing.how.saved', { volume: n(weight * reps) }) : '' }}</p>
+          <p role="status">
+            <template v-if="logged">{{ t('marketing.how.saved', { volume: n(weight * reps) }) }}</template>
+            <span v-else class="sr-only">{{ n(weight) }} kg × {{ reps }}.</span>
+            {{ comparison }}
+          </p>
         </div>
         <p class="note">{{ t('marketing.how.note') }}</p>
       </div>
-
-      <figure :class="{ logged }">
-        <ol>
-          <li
-            v-for="set in history"
-            :key="set.date"
-            :class="{ today: set.today }"
-            :aria-hidden="set.today && !logged ? 'true' : undefined"
-          >
-            <span class="load"><b>{{ n(set.weight) }}</b><span class="sr-only"> kg</span> × {{ set.reps }}</span>
-            <span class="stack" :style="{ '--plates': set.weight / plateWeight }" aria-hidden="true" />
-            <span class="date">{{ set.date }}</span>
-          </li>
-        </ol>
-        <figcaption>{{ t('marketing.how.history') }}</figcaption>
-      </figure>
     </div>
   </section>
 </template>
@@ -71,137 +140,204 @@ const history = computed(() => {
 .how {
   --soft: color-mix(in oklab, var(--liftag-chalk) 76%, transparent);
   overflow: clip;
-  padding-block: clamp(64px, 7.4vw, 112px) clamp(80px, 9vw, 136px);
+  padding-block: clamp(48px, 6vw, 88px) clamp(56px, 6vw, 96px);
   color: var(--liftag-chalk);
   background: var(--liftag-ink);
 }
+/* The rack sits between the title and the controls in the markup, so on a
+   phone every tap moves a stack that is on screen. */
 .container {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: clamp(40px, 6.4vw, 96px);
-  align-items: end;
+  grid-template: "intro rack" auto "set rack" 1fr / minmax(0, 5fr) minmax(0, 7fr);
+  gap: clamp(24px, 2.8vw, 40px) clamp(40px, 6.4vw, 96px);
 }
+.intro { grid-area: intro; }
+.set { grid-area: set; align-self: end; container-type: inline-size; }
+figure { grid-area: rack; align-self: end; margin: 0; }
 p, dt, figcaption {
   margin: 0;
   font: 400 clamp(16px, 1.25vw, 18px)/1.5 var(--liftag-font-body);
   color: var(--soft);
   text-wrap: pretty;
 }
-.sets { container-type: inline-size; }
-.sets > p { margin-top: 20px; max-width: 30em; }
+.intro p { margin-top: 20px; max-width: 30em; }
 
-dl { margin: clamp(24px, 2.8vw, 40px) 0 0; }
-dl div {
+dl { margin: 0; }
+dl > div {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-block: 12px;
+  padding-block: 10px;
   border-top: 1px solid var(--liftag-rule);
 }
 dd {
   margin: 0;
-  font: 900 clamp(28px, 2.9vw, 42px)/1 var(--liftag-font-display);
+  font: 900 clamp(26px, 2.4vw, 34px)/1 var(--liftag-font-display);
   font-stretch: 76%;
   color: var(--soft);
   white-space: nowrap;
 }
-.next { flex-wrap: wrap; border-bottom: 1px solid var(--liftag-rule); }
-.next dt { color: var(--liftag-chalk); }
-.next dd { margin-left: auto; font-size: min(16cqi, 84px); color: var(--liftag-chalk); }
 small { font-size: .5em; }
+.next { padding-block: 16px 0; }
+.next dt { color: var(--liftag-chalk); }
 
-.action { display: flex; align-items: center; gap: 12px 20px; margin-top: 24px; }
-.action p { flex: 1; min-height: 3em; align-content: center; color: var(--liftag-chalk); }
+/* Each value sits between the two plates that change it. */
+.next dd { display: grid; grid-template-columns: 1.7fr 1fr; gap: 34px; width: min(100%, 392px); color: var(--liftag-chalk); }
+.dial { position: relative; display: grid; gap: 3px; }
+.dial + .dial::before { content: '×'; content: '×' / ''; position: absolute; top: 50%; left: -17px; transform: translate(-50%, -50%); font: 600 32px/1 var(--liftag-font-body); }
+.value {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: .1em;
+  overflow: clip;
+  padding-block: .1em;
+  font-size: clamp(56px, 17cqi, 76px);
+  line-height: 1;
+}
+
 button {
-  flex: none;
-  min-height: 56px;
-  padding: 0 28px;
   border: 0;
-  border-radius: 12px;
-  color: var(--liftag-ink);
-  background: var(--liftag-primary);
-  box-shadow: inset 0 1px #ffffff80, inset 0 -1px #0005;
+  color: var(--liftag-chalk);
+  background: #30322b;
+  box-shadow: inset 0 1px #ffffff2e, inset 0 -1px #0007;
   font: 650 18px/1.1 var(--liftag-font-body);
   font-stretch: 112%;
+  touch-action: manipulation;
   transition: color .2s, background-color .2s, transform .3s var(--ease-out-expo);
 }
-button.done { color: var(--liftag-chalk); background: #30322b; box-shadow: inset 0 1px #ffffff2e, inset 0 -1px #0007; }
-button:active { transform: translateY(2px); }
+.dial button { min-height: 48px; padding: 0; font-variant-numeric: tabular-nums; }
+.dial button:first-child { border-radius: 12px 12px 3px 3px; }
+.dial button:last-child { border-radius: 3px 3px 12px 12px; }
+button:disabled { opacity: .35; }
+button:enabled:active { transform: translateY(2px); }
 button:focus-visible { outline: 2px solid var(--liftag-chalk); outline-offset: 4px; }
+
+.action { display: flex; align-items: center; gap: 14px 20px; margin-top: 20px; }
+.action p { flex: 1; min-height: 3em; align-content: center; color: var(--liftag-chalk); }
+.log { flex: none; min-height: 56px; padding: 0 28px; border-radius: 12px; }
+.log:not(.done) { color: var(--liftag-ink); background: var(--liftag-primary); box-shadow: inset 0 1px #ffffff80, inset 0 -1px #0005; }
 @media (hover: hover) {
-  button:hover { color: var(--liftag-ink); background: var(--liftag-chalk); }
+  button:enabled:hover { color: var(--liftag-ink); background: var(--liftag-chalk); }
 }
+.note { margin-top: 18px; }
 
 /* Each session is the weight stack that was pinned that day. */
-figure { margin: 0; }
 ol {
-  --slab: clamp(12px, 1.36vw, 20px);
+  --rack: clamp(300px, 30vw, 432px);
+  --slab: calc(var(--rack) / var(--most));
+  --rise: calc(var(--rack) * .125);
+  --seams: repeating-linear-gradient(0deg, #050605 0 calc(var(--slab) * .1), #0000 calc(var(--slab) * .1) calc(var(--slab) * .92), #ffffff40 calc(var(--slab) * .92) var(--slab));
+  --holes: radial-gradient(circle, #050605 0 21%, transparent 25%) center bottom / var(--slab) var(--slab) repeat-y;
+  --round: linear-gradient(90deg, #0009, transparent 16% 42%, #fffbea1f 64%, transparent 82%, #000a);
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: clamp(5px, .9vw, 13px);
   align-items: end;
+  /* Room for the tallest stack and its labels, so nothing below ever moves. */
+  min-height: calc(var(--rack) + 100px);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 li { display: grid; gap: 12px; text-align: center; }
 .load, .date { font: 500 clamp(12px, 1.1vw, 16px)/1.2 var(--liftag-font-body); color: var(--soft); white-space: nowrap; }
-/* The last plate drops in behind its label. */
-.load { position: relative; z-index: 1; }
 .load b {
   display: block;
   font: 900 clamp(19px, 2.1vw, 31px)/1.1 var(--liftag-font-display);
   font-stretch: 76%;
   color: var(--liftag-chalk);
 }
-.stack { position: relative; height: calc(var(--plates) * var(--slab)); }
+.stack { position: relative; height: calc(var(--plates) * var(--slab)); transform-origin: bottom; }
 .stack::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 3px;
   background:
-    radial-gradient(circle, #050605 0 21%, transparent 25%) center bottom / var(--slab) var(--slab) repeat-y,
-    linear-gradient(90deg, #0009, transparent 16% 42%, #fffbea1f 64%, transparent 82%, #000a),
-    repeating-linear-gradient(0deg, #050605 0 2px, #31342d 2px calc(var(--slab) - 1.5px), #686c5f calc(var(--slab) - 1.5px) var(--slab));
+    var(--holes),
+    var(--round),
+    var(--seams),
+    #31342d;
 }
-/* Today's stack is only an outline until the set is logged. */
+/* Today is an outline until the set is logged. Lime is what was added since
+   last time, and always at least the top plate. */
 .today .stack {
   border-radius: 3px;
-  background: repeating-linear-gradient(0deg, transparent 0 calc(var(--slab) - 1px), var(--liftag-rule) calc(var(--slab) - 1px) var(--slab));
+  background:
+    repeating-linear-gradient(0deg, transparent 0 calc(var(--slab) - 1px), var(--liftag-rule) calc(var(--slab) - 1px) var(--slab)),
+    linear-gradient(rgb(204 255 0 / .16), rgb(204 255 0 / .16)) top / 100% calc(max(0, var(--plates) - var(--beat)) * var(--slab)) no-repeat;
   box-shadow: inset 0 0 0 1px var(--liftag-rule);
 }
-.today .stack::before { clip-path: inset(100% 0 0); }
-.today .stack::after {
-  content: '';
+.today .stack::before {
+  top: var(--slab);
+  clip-path: inset(100% 0 0);
+  background:
+    var(--holes),
+    var(--round),
+    var(--seams),
+    linear-gradient(var(--liftag-primary), var(--liftag-primary)) top / 100% calc(max(0, var(--plates) - 1 - var(--beat)) * var(--slab)) no-repeat,
+    #31342d;
+}
+.today i {
   position: absolute;
   inset: 0 0 auto;
   height: calc(var(--slab) - 1px);
   border-radius: 3px;
-  opacity: 0;
-  background: linear-gradient(#f1ffb0 0 1.5px, var(--liftag-primary) 1.5px);
+  box-shadow: inset 0 0 0 1.5px var(--liftag-primary);
 }
-.today .load b { color: var(--soft); }
 .logged .today .stack::before { clip-path: inset(0); }
-.logged .today .stack::after { opacity: 1; }
-.logged .today :is(.load b, .date) { color: var(--liftag-chalk); }
-figcaption { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--liftag-rule); }
+.logged .today i { background: linear-gradient(#f1ffb0 0 1.5px, var(--liftag-primary) 1.5px); }
+.logged .today .date { color: var(--liftag-chalk); }
+figcaption { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--liftag-rule); }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* The plates count up one at a time, then the top one lands. */
-  .logged .today .stack::before { animation: count .7s steps(20) both; }
-  .logged .today .stack::after { animation: land .38s .68s cubic-bezier(.5, 0, .75, 0) both; }
+  .value b { animation: tick .3s var(--ease-out-expo); }
+
+  /* The number rides on the top plate, so the two always move together. */
+  .add :is(.load, i) { animation: fall .42s both; }
+  .drop :is(.load, i) { animation: settle .26s var(--ease-out-expo) both; }
+  .rep :is(.load, i) { animation: rep .56s both; --rise: calc(var(--rack) * .05); }
+
+  /* Logging is one rep: the top plate goes up while the stack fills in, then
+     drops, and the neighbours take the knock in turn. */
+  .logged .today :is(.load, i) { animation: rep 1s both; --rise: calc(var(--rack) * .125); }
+  .logged .today .stack::before { animation: fill .56s steps(var(--plates)) both; }
+  .logged .today .stack { animation: give .2s .66s ease-out both; }
+  .logged li:not(.today) :is(.load, .stack) { animation: knock .3s calc(.64s + var(--away) * 26ms) both; }
+  /* The shorthands above reset the play state, hence the !important. */
+  .waiting :is(.load, .stack, i), .waiting .stack::before { animation-play-state: paused !important; }
 }
-@keyframes count { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
-@keyframes land { from { opacity: 0; transform: translateY(-46px); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes tick { from { transform: translateY(45%); } }
+@keyframes settle { from { transform: translateY(calc(var(--slab) * -1)); } }
+@keyframes fill { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+@keyframes give { 35% { transform: scaleY(.984); } }
+@keyframes knock { 35% { transform: translateY(calc(-6px / var(--away))); } }
+@keyframes fall {
+  from { transform: translateY(calc(var(--rack) * -.09)); animation-timing-function: cubic-bezier(.6, 0, 1, .7); }
+  50% { transform: none; animation-timing-function: cubic-bezier(.2, .8, .4, 1); }
+  72% { transform: translateY(calc(var(--rack) * -.012)); animation-timing-function: cubic-bezier(.6, 0, 1, .7); }
+  to { transform: none; }
+}
+@keyframes rep {
+  from { transform: none; animation-timing-function: cubic-bezier(.3, .4, .25, 1); }
+  44% { transform: translateY(calc(var(--rise) * -1)); animation-timing-function: cubic-bezier(.65, 0, 1, .7); }
+  66% { transform: none; animation-timing-function: cubic-bezier(.2, .8, .4, 1); }
+  78% { transform: translateY(calc(var(--rise) * -.14)); animation-timing-function: cubic-bezier(.6, 0, 1, .7); }
+  90%, to { transform: none; }
+}
 
 @media (max-width: 860px) {
-  .container { grid-template-columns: minmax(0, 1fr); gap: 44px; }
+  .container { grid-template: "intro" "rack" "set" / minmax(0, 1fr); row-gap: 24px; }
+  ol { --rack: clamp(192px, 27svh, 264px); min-height: calc(var(--rack) + 82px); }
+  li { gap: 8px; }
+  figcaption { margin-top: 12px; padding-top: 10px; font-size: 14px; }
 }
 @media (max-width: 480px) {
+  .next { flex-direction: column; align-items: stretch; gap: 10px; }
+  .next dd { width: 100%; }
   .action { flex-direction: column; align-items: stretch; }
-  .action p { flex: none; min-height: 0; }
-  .action p:empty { display: none; }
+  .action p { flex: none; }
 }
 </style>

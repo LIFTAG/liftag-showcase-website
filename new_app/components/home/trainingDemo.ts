@@ -35,6 +35,7 @@ export function useDemoSummary() {
   const mounted = shallowRef(false)
   onMounted(() => { mounted.value = true })
   return {
+    ready: mounted,
     weight: computed(() => mounted.value ? demo.weight.value : 50),
     reps: computed(() => mounted.value ? demo.reps.value : 8),
     logged: computed(() => mounted.value && demo.logged.value),

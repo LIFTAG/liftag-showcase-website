@@ -32,7 +32,7 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement, 
   const hub = buildCore(rig, m, sticker)
   const weights = buildWeights(rig, m)
   const dial = group(rig)
-  const { watch, hand } = buildWatch(dial, m)
+  const { watch, wind } = buildWatch(dial, m)
   const lens = buildLens(dial, m)
   lens.rotation.y = Math.PI
   const nfc = buildNfc(rig, m)
@@ -184,7 +184,7 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement, 
     watch.visible = flip < .999
     watch.scale.setScalar(1 - smoothstep(flip, .5, 1))
     watch.position.z = .2 * flip
-    hand.rotation.z = -tau * (time + 9) / 60
+    wind(-tau * (time + 9) / 60)
     lens.visible = flip > .001
     lens.scale.setScalar(smoothstep(flip, 0, .5))
     lens.position.z = -.47 * (1 - flip)

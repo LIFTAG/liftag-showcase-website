@@ -6,7 +6,7 @@ import { onMouseEvent, useSharedMouse } from '../composables/useSharedMouse'
 import { createScreenVideoElement, createSegmentPlayback } from '../utils/screenVideo'
 import type { ScreenVideoSegment, ScreenVideoSource } from '../utils/screenVideo'
 import {
-  MACBOOK_DASHBOARD_CONTENT_ASPECT,
+  MACBOOK_DASHBOARD_SOURCE_WIDTH,
   MACBOOK_PHONE_LAYOUT_QUERY,
   MACBOOK_SCREEN_INSET,
   cameraTruckToAlign,
@@ -69,6 +69,11 @@ const props = withDefaults(defineProps<{
   tiltDelayMs: 0,
   alignEl: null,
 })
+
+// The recordings' last 43 rows show dev tools and the browser's status text, so
+// the lid is cut to the rows above them. DashboardSection's --screen-ratio and
+// its stills use the same crop.
+const FOOTAGE_HEIGHT = 861
 
 const containerRef = ref<HTMLDivElement | null>(null)
 
@@ -176,14 +181,14 @@ function initMacbook() {
   shadowPlane.receiveShadow = true
   scene.add(shadowPlane)
 
-  // Dimensions. Lid height follows the cropped dashboard footage so the
-  // recording cover-fits without slicing the left/right of the UI.
+  // Dimensions. Lid height follows the cropped dashboard footage, so the
+  // cover-fit takes only the foot of the recording and none of its sides.
   const W = 2.8       // base + lid width
   const D = 1.92      // base depth
   const T = 0.085     // base thickness
   const R = 0.09      // base corner radius
   const LT = 0.038    // lid thickness
-  const H = (W - MACBOOK_SCREEN_INSET * 2) / MACBOOK_DASHBOARD_CONTENT_ASPECT + MACBOOK_SCREEN_INSET * 2
+  const H = (W - MACBOOK_SCREEN_INSET * 2) * FOOTAGE_HEIGHT / MACBOOK_DASHBOARD_SOURCE_WIDTH + MACBOOK_SCREEN_INSET * 2
 
   const aluMat = new THREE.MeshPhysicalMaterial({
     color: 0x2b2b2f,

@@ -25,6 +25,28 @@ test('one trial set follows the lifter through history and the download pass', a
   await expect(hero.getByRole('button', { name: 'Try a set' })).toBeVisible()
 })
 
+test('editing the rack updates the training tools and phone in both directions', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const history = page.locator('#how')
+  await history.scrollIntoViewIfNeeded()
+  await history.getByRole('button', { name: 'Remove 2.5 kg' }).click()
+  await history.getByRole('button', { name: 'Add one rep' }).click()
+  await history.getByRole('button', { name: 'Log set' }).click()
+  await expect(history.getByRole('status')).toContainText('427.5 kg')
+  const tools = page.locator('#all-in-one')
+  await tools.scrollIntoViewIfNeeded()
+  await expect(tools.locator('.mock-icon--set text').last()).toHaveText('47.5 × 9')
+  await expect(tools.getByRole('link')).toHaveAttribute('href', '/get?lang=en')
+  const hero = page.getByRole('region', { name: 'Explore LIFTAG' })
+  await hero.getByRole('button', { name: 'Log', exact: true }).click()
+  const phone = hero.getByRole('group', { name: 'Try logging a set' })
+  await expect(phone.locator('output')).toHaveText(['47.5 kg', '9'])
+  await phone.getByRole('button', { name: 'Add 2.5 kg' }).click()
+  await expect(history.getByRole('button', { name: 'Log set' })).toBeVisible()
+  await expect(tools.locator('.mock-icon--set text').last()).toHaveText('50 × 9')
+})
+
 test('the 3D logger carries the set into the result and resets', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   const hero = page.getByRole('region', { name: 'Explore LIFTAG' })

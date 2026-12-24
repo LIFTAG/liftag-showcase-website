@@ -122,7 +122,8 @@ export const DASHBOARD_CHAPTERS: DashboardChapter[] = [
     tag: 'BODY WEIGHT',
     title: 'The trend, not the last session.',
     layer: 'coach',
-    footage: { start: 8.333, end: 11.6 },
+    // The recording leaves the chart at 11.1s, then shows a loading spinner.
+    footage: { start: 8.333, end: 10.9 },
   },
   {
     act: 'coach',

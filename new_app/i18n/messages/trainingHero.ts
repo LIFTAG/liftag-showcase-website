@@ -9,13 +9,13 @@ export const en = {
     scan: {
       title: 'Scan the',
       accent: 'machine.',
-      lead: 'Point your camera at the tag to see a setup video and your last set on this machine.',
+      lead: 'Tap the NFC tag or scan the QR code. Watch the setup video and see your last set.',
       label: 'Scan',
     },
     log: {
       title: 'Make every',
       accent: 'rep count.',
-      lead: 'Try it: change the weight or reps, log the set and compare it with last time.',
+      lead: 'Change the weight or reps on the phone. Log the set and compare it with last time.',
       label: 'Log',
     },
     progress: {
@@ -64,13 +64,13 @@ export const sk = {
     scan: {
       title: 'Jeden sken.',
       accent: 'Tvoj cvik.',
-      lead: 'Namier fotoaparát na štítok. Uvidíš video s nastavením stroja aj svoju poslednú sériu.',
+      lead: 'Prilož telefón k NFC štítku alebo naskenuj QR kód. Uvidíš návod aj poslednú sériu.',
       label: 'Sken',
     },
     log: {
       title: 'Každá séria',
       accent: 'sa počíta.',
-      lead: 'Vyskúšaj si to: uprav váhu alebo opakovania, zapíš sériu a porovnaj ju s minulou.',
+      lead: 'Uprav váhu alebo opakovania na telefóne. Zapíš sériu a porovnaj ju s minulou.',
       label: 'Zápis',
     },
     progress: {
@@ -103,7 +103,7 @@ export const sk = {
     logged: 'Zapísané.',
     volume: 'Objem série',
     result: 'Sťahovanie kladky · {weight} kg × {reps}.',
-    comparison: 'Zmena objemu oproti minulej sérii o {change} kg.',
+    comparison: 'Oproti minulej sérii máš {change} kg v objeme.',
     matched: 'Rovnaký objem ako minule.',
   },
 }

@@ -6,84 +6,79 @@ const { href } = useSiteLocale()
 
 // Same order as marketing.trainers.features. trainer-profile is the app's
 // "Share Workout Data" list, not a profile.
-const screens = [
-  '/assets/screens/coach-profile.webp',
-  '/assets/screens/trainer-discover.webp',
-  '/assets/screens/trainer-profile.webp',
-  '/assets/screens/workout.webp',
-]
+const SCREENS = ['coach-profile', 'trainer-discover', 'trainer-profile', 'workout'] as const
 const features = computed(() => (tm('marketing.trainers.features') as Array<{ title: string, body: string }>)
-  .map(item => ({ title: rt(item.title), body: rt(item.body) })))
+  .map((item, i) => {
+    const src = `/assets/screens/${SCREENS[i]}`
+    return {
+      title: rt(item.title),
+      body: rt(item.body),
+      src: `${src}.webp`,
+      srcset: `${src}-360.webp 360w, ${src}-560.webp 560w, ${src}-640.webp 640w, ${src}.webp 800w`,
+    }
+  }))
 
 const active = shallowRef(0)
-const playing = shallowRef(true)
-const list = useTemplateRef<HTMLElement>('list')
-const live = useNearViewport(list, '-20% 0px')
 
-// The line above the open row is the demo's clock: when its CSS animation ends
-// the next row opens. Pausing or removing the animation stops the demo, so
-// hover, focus, leaving the screen and reduced motion need no timers.
-function advance() {
-  active.value = (active.value + 1) % screens.length
-}
-
-function pick(index: number) {
+async function pick(index: number, event: MouseEvent) {
+  if (active.value === index) return
+  const row = event.currentTarget as HTMLElement
+  const top = row.getBoundingClientRect().top
   active.value = index
-  playing.value = false
+  if (!window.matchMedia('(max-width: 1080px)').matches) return
+  // Stacked rows: the one closing above would pull the tapped title away. Hold
+  // it under the finger, then bring the rest of its panel into view.
+  await nextTick()
+  window.scrollBy({ top: row.getBoundingClientRect().top - top, behavior: 'instant' })
+  row.closest('.trainer-panel')?.scrollIntoView({ block: 'nearest' })
 }
 </script>
 
 <template>
-  <section
-    class="trainers-section"
-    :class="{ 'is-live': live, 'is-playing': playing }"
-    aria-labelledby="trainers-title"
-  >
+  <section class="trainers-section" aria-labelledby="trainers-title">
     <div class="container">
-      <h2 id="trainers-title" class="display reveal">{{ t('marketing.trainers.title') }}</h2>
+      <header>
+        <h2 id="trainers-title" class="display reveal">{{ t('marketing.trainers.title') }}</h2>
+        <div class="trainers-intro">
+          <p class="reveal">{{ t('marketing.trainers.lead') }}</p>
+          <div class="trainers-actions">
+            <NuxtLink :to="href('/become-a-coach')" class="btn-primary">{{ t('marketing.trainers.joinCoach') }}</NuxtLink>
+            <NuxtLink :to="href('/become-a-coach#showcase')" class="trainers-link">{{ t('marketing.trainers.coachPlatform') }}</NuxtLink>
+          </div>
+        </div>
+      </header>
 
-      <div class="trainers-copy">
-        <p class="trainers-lead reveal">{{ t('marketing.trainers.lead') }}</p>
-        <div ref="list" class="trainers-list">
-          <div v-for="(feature, i) in features" :key="i" class="trainer-row" :class="{ 'is-active': active === i }">
-            <span v-if="active === i" class="trainer-clock" aria-hidden="true" @animationend="advance" />
-            <h3>
-              <button
-                type="button"
-                class="display"
-                :aria-expanded="active === i"
-                :aria-controls="`trainer-panel-${i}`"
-                @click="pick(i)"
-              >
-                <span>{{ feature.title }}</span>
-              </button>
-            </h3>
-            <div :id="`trainer-panel-${i}`" class="trainer-panel">
-              <div><p>{{ feature.body }}</p></div>
+      <div class="trainers-lineup">
+        <div v-for="(feature, i) in features" :key="i" class="trainer-panel" :class="{ 'is-open': active === i }">
+          <h3>
+            <button
+              type="button"
+              class="display"
+              :aria-expanded="active === i"
+              :aria-controls="`trainer-panel-${i}`"
+              @click="pick(i, $event)"
+            >
+              <span>{{ feature.title }}</span>
+            </button>
+          </h3>
+          <div class="trainer-drop">
+            <p :id="`trainer-panel-${i}`">{{ feature.body }}</p>
+            <div class="trainer-stage" aria-hidden="true">
+              <div class="trainer-phone">
+                <img
+                  :src="feature.src"
+                  :srcset="feature.srcset"
+                  sizes="(min-width: 1081px) min(23vw, 320px), min(68vw, 300px)"
+                  alt=""
+                  width="800"
+                  height="1739"
+                  loading="lazy"
+                  decoding="async"
+                >
+              </div>
             </div>
           </div>
         </div>
-      </div>
-
-      <div class="trainers-stage">
-        <!-- lite drops the 3D shadow plane, which would show its edges on a light ground. -->
-        <Phone :src="screens[active]" :scale="1.15" lite crisp3d />
-        <button
-          type="button"
-          class="trainers-play"
-          :aria-label="t(playing ? 'marketing.trainers.pause' : 'marketing.trainers.play')"
-          @click="playing = !playing"
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path v-if="playing" d="M7 5h3v14H7zM14 5h3v14h-3z" />
-            <path v-else d="M8 5v14l11-7z" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="trainers-actions">
-        <NuxtLink :to="href('/become-a-coach')" class="btn-primary">{{ t('marketing.trainers.joinCoach') }}</NuxtLink>
-        <NuxtLink :to="href('/become-a-coach#showcase')" class="trainers-link">{{ t('marketing.trainers.coachPlatform') }}</NuxtLink>
       </div>
     </div>
   </section>
@@ -91,123 +86,25 @@ function pick(index: number) {
 
 <style scoped>
 .trainers-section {
-  --hairline: color-mix(in oklab, var(--liftag-ink) 24%, transparent);
   overflow: clip;
   background: var(--liftag-chalk);
   color: var(--liftag-ink);
 }
-.container {
+.container { padding-top: clamp(72px, 7.4vw, 120px); }
+header {
   display: grid;
-  grid-template:
-    'title title' auto
-    'copy stage' auto
-    'actions stage' 1fr / minmax(0, 7fr) minmax(0, 5fr);
-  column-gap: clamp(40px, 6vw, 96px);
-  padding-top: clamp(80px, 9vw, 140px);
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 30%);
+  column-gap: clamp(32px, 4vw, 64px);
+  align-items: end;
 }
-h2 {
-  grid-area: title;
-  font-size: clamp(54px, 11.6vw, 168px);
-  font-stretch: 64%;
-  line-height: .9;
-}
-.trainers-copy { grid-area: copy; margin-top: clamp(32px, 4vw, 60px); }
-.trainers-lead {
+h2 { font-size: clamp(54px, 8.4vw, 122px); font-stretch: 64%; line-height: .9; }
+.trainers-intro p, .trainer-panel p {
   margin: 0;
-  max-width: 38ch;
   font-size: clamp(17px, 1.35vw, 21px);
   line-height: 1.5;
   text-wrap: pretty;
 }
-
-/* Feature list */
-.trainers-list { margin-top: clamp(36px, 4.4vw, 68px); }
-.trainer-row { position: relative; border-top: 2px solid var(--hairline); }
-.trainer-row:last-child { border-bottom: 2px solid var(--hairline); }
-h3 { margin: 0; }
-h3 button {
-  display: block;
-  width: 100%;
-  padding: 16px 0;
-  border: 0;
-  background: none;
-  text-align: left;
-  font-size: clamp(28px, 4.4vw, 64px);
-  font-stretch: 68%;
-  color: color-mix(in oklab, var(--liftag-ink) 62%, var(--liftag-chalk));
-}
-h3 span {
-  padding-inline-end: .14em;
-  background: linear-gradient(var(--liftag-primary), var(--liftag-primary)) 0 .02em / 0 .86em no-repeat;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-.is-active h3 button { color: var(--liftag-ink); }
-.is-active h3 span { padding-inline-start: .1em; background-size: 100% .86em; }
-.trainer-panel { display: grid; grid-template-rows: 0fr; visibility: hidden; }
-.is-active .trainer-panel { grid-template-rows: 1fr; visibility: visible; }
-.trainer-panel > div { overflow: hidden; }
-/* Every panel is the same height, so the demo never moves the page. */
-.trainer-panel p {
-  margin: 0;
-  min-height: calc(3lh + 20px);
-  padding-bottom: 20px;
-  max-width: 46ch;
-  font-size: clamp(17px, 1.35vw, 21px);
-  line-height: 1.5;
-  text-wrap: pretty;
-}
-.trainer-clock {
-  position: absolute;
-  inset: -2px 0 auto;
-  height: 2px;
-  background: var(--liftag-ink);
-  transform-origin: 0 50%;
-}
-
-/* Phone: half on paper, half on the lime slab that runs off the right edge. */
-.trainers-stage {
-  grid-area: stage;
-  position: relative;
-  display: grid;
-  place-items: center;
-  min-height: 780px;
-}
-.trainers-stage::before {
-  content: '';
-  position: absolute;
-  inset: 44% -50vw 0 16%;
-  background: var(--liftag-primary);
-}
-.trainers-stage :deep(.phone--static-mockup),
-.trainers-stage :deep(.phone-3d-placeholder) {
-  box-shadow: 0 0 0 1px #0c0e0e, 0 30px 44px -22px #0c0e0e99 !important;
-}
-.trainers-play {
-  position: absolute;
-  right: 0;
-  bottom: 28px;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--liftag-ink);
-  color: var(--liftag-chalk);
-}
-.trainers-play svg { width: 18px; fill: currentColor; }
-
-.trainers-actions {
-  grid-area: actions;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  align-content: start;
-  gap: 16px 32px;
-  padding-block: clamp(28px, 3vw, 44px) clamp(80px, 8vw, 124px);
-}
+.trainers-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; margin-top: clamp(20px, 1.8vw, 28px); }
 .trainers-actions .btn-primary { background: var(--liftag-ink); color: var(--liftag-chalk); box-shadow: none; }
 .trainers-link {
   padding-block: 12px;
@@ -216,43 +113,137 @@ h3 span {
   text-decoration-thickness: 2px;
   text-underline-offset: 6px;
 }
-:is(a, button):focus-visible { outline: 3px solid var(--liftag-ink); outline-offset: 4px; }
-@media (hover: hover) and (pointer: fine) {
-  h3 button:hover { color: var(--liftag-ink); }
-  .trainers-link:hover { text-decoration-thickness: 4px; }
+a:focus-visible { outline: 3px solid var(--liftag-ink); outline-offset: 4px; }
+
+h3 { margin: 0; }
+h3 button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  font-stretch: 68%;
+  cursor: pointer;
+}
+.is-open h3 button { cursor: default; }
+.trainer-panel { position: relative; }
+.trainer-panel.is-open { background: var(--liftag-primary); }
+.trainer-phone {
+  overflow: hidden;
+  padding: 2.4%;
+  border-radius: 15.4% / 7.2%;
+  background: #050605;
+  box-shadow: 0 26px 40px -22px #0c0e0eb3;
+}
+.trainer-phone img { display: block; width: 100%; height: auto; aspect-ratio: 800 / 1739; object-fit: cover; border-radius: 13.4% / 6.2%; }
+
+/* Lineup: four phones stand on the section's edge and the open one steps
+   forward. Only flex-grow and transforms move, so no copy rewraps mid-way. */
+@media (min-width: 1081px) {
+  .trainers-lineup {
+    --closed: 15.4cqw;
+    --pad: 1.5cqw;
+    container-type: inline-size;
+    display: flex;
+    height: min(36vw, 520px);
+    margin-top: clamp(40px, 4.4vw, 68px);
+  }
+  .trainer-panel {
+    flex: 0 1 var(--closed);
+    overflow: hidden;
+    margin-left: .9cqw;
+    box-shadow: inset 0 2px var(--liftag-ink);
+  }
+  .trainer-panel:first-child { margin-left: 0; }
+  .trainer-panel.is-open { flex-grow: 1; }
+  .trainer-drop, .trainer-stage { display: contents; }
+  h3 button { width: calc(var(--closed) - 2 * var(--pad)); padding-top: var(--pad); margin-left: var(--pad); font-size: 2.15cqw; }
+  h3 span { display: block; transform-origin: 0 0; }
+  .is-open h3 span { transform: scale(1.72); }
+  /* The whole panel is the target. */
+  h3 button::after { content: ''; position: absolute; inset: 0; z-index: 3; }
+  h3 button:focus-visible { outline: none; }
+  h3 button:focus-visible::after { outline: 3px solid var(--liftag-ink); outline-offset: -8px; }
+  .trainer-panel p {
+    position: absolute;
+    left: var(--pad);
+    bottom: 2.4cqw;
+    width: 21.6cqw;
+    opacity: 0;
+    visibility: hidden;
+  }
+  .is-open p { opacity: 1; visibility: visible; }
+  .trainer-phone {
+    --drop: 12.6cqw;
+    position: absolute;
+    top: 3.2cqw;
+    right: var(--pad);
+    width: 25cqw;
+    transform-origin: 100% 0;
+    transform: translateY(var(--drop)) scale(.496);
+  }
+  .is-open .trainer-phone { transform: none; }
+}
+@media (min-width: 1081px) and (hover: hover) and (pointer: fine) {
+  .trainer-panel:hover .trainer-phone { --drop: 11cqw; }
+}
+@media (min-width: 1081px) and (prefers-reduced-motion: no-preference) {
+  .trainer-panel { transition: flex-grow .7s var(--ease-out-quint), background-color .3s; }
+  h3 span { transition: transform .7s var(--ease-out-quint); }
+  .trainer-phone { transition: transform .7s var(--ease-out-quint); }
+  .is-open p { transition: opacity .35s .22s; }
 }
 
-@keyframes trainer-clock {
-  from { transform: scaleX(0); }
+/* Stacked: each row opens onto its own screen, right under the title. */
+@media (max-width: 1080px) {
+  .container { --gutter-r: max(min(5.65vw, 82px), var(--liftag-safe-right)); --gutter-l: max(min(5.65vw, 82px), var(--liftag-safe-left)); }
+  .trainers-lineup { margin-top: 36px; }
+  .trainer-panel {
+    margin-inline: calc(-1 * var(--gutter-l)) calc(-1 * var(--gutter-r));
+    padding-inline: var(--gutter-l) var(--gutter-r);
+    overflow-anchor: none;
+  }
+  .trainer-panel:last-child:not(.is-open) { padding-bottom: 20px; }
+  .trainer-panel::before { content: ''; display: block; height: 2px; background: var(--liftag-ink); }
+  .is-open::before, .is-open + .trainer-panel::before { visibility: hidden; }
+  h3 button { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; min-height: 62px; padding-block: 14px; font-size: clamp(30px, 8.6vw, 56px); }
+  h3 button::after {
+    content: '';
+    flex: none;
+    width: 20px;
+    height: 20px;
+    background:
+      linear-gradient(currentColor, currentColor) 50% / 100% 3px no-repeat,
+      linear-gradient(currentColor, currentColor) 50% / 3px 100% no-repeat;
+  }
+  .is-open h3 button::after { visibility: hidden; }
+  h3 button:focus-visible { outline: 3px solid var(--liftag-ink); outline-offset: -2px; }
+  .trainer-panel:not(.is-open) .trainer-drop { display: none; }
+  .trainer-drop { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 40px; }
+  /* Equal heights, so opening a row never changes the length of the page. */
+  .trainer-panel p { min-height: 3lh; max-width: 46ch; }
+  .trainer-stage { --tall: 440px; height: var(--tall); overflow: hidden; padding-top: 8px; }
+  .trainer-panel:last-child .trainer-stage { height: calc(var(--tall) + 20px); }
+  .trainer-phone { width: min(68vw, 300px); margin-inline: auto; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  h3 button { transition: color .25s; }
-  h3 span { transition: background-size .5s var(--ease-out-quint), padding .5s var(--ease-out-quint); }
-  .trainer-panel { transition: grid-template-rows .5s var(--ease-out-quint), visibility 0s .5s; }
-  .is-active .trainer-panel { transition-delay: 0s; }
-  .is-playing .trainer-clock { animation: trainer-clock 5.6s linear paused; }
-  .is-playing.is-live .trainer-clock { animation-play-state: running; }
-  .is-playing .trainers-list:focus-within .trainer-clock { animation-play-state: paused; }
+@media (max-width: 1080px) and (prefers-reduced-motion: no-preference) {
+  .is-open .trainer-phone { animation: stand .6s var(--ease-out-quint); }
 }
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .is-playing .trainers-list:hover .trainer-clock { animation-play-state: paused; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .trainers-play { display: none; }
-}
+@keyframes stand { from { transform: translateY(38%); } }
 
 @media (max-width: 768px) {
-  .container {
-    grid-template:
-      'title' auto
-      'copy' auto
-      'stage' auto
-      'actions' auto / minmax(0, 1fr);
-  }
+  header { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
   h2 { font-size: 15.4vw; }
-  h3 button { padding-block: 13px; font-size: 8.6vw; }
-  .trainer-panel p { min-height: calc(4lh + 20px); }
-  .trainers-stage { min-height: 640px; }
-  .trainers-actions { padding-bottom: 72px; }
+}
+@media (max-width: 620px) {
+  .trainer-drop { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .trainer-stage { --tall: min(86vw, 380px); }
+}
+@media (max-width: 360px) {
+  .trainer-panel p { min-height: 4lh; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .trainers-link:hover { text-decoration-thickness: 4px; }
 }
 </style>

@@ -45,6 +45,7 @@ const muscleFilter = computed(() => {
 const searchOpen = ref(false)
 const searchFieldFocused = ref(false)
 const rootEl = ref<HTMLElement | null>(null)
+const resultsEl = ref<HTMLElement | null>(null)
 const isMobile = ref(false)
 let mobileQuery: MediaQueryList | null = null
 let onMobileChange: (() => void) | null = null
@@ -75,7 +76,8 @@ function unlockBodyScroll() {
   body.style.left = ''
   body.style.right = ''
   body.style.width = ''
-  window.scrollTo(0, lockedScrollY)
+  // Instant: the page's smooth scrolling would replay the whole way down.
+  window.scrollTo({ top: lockedScrollY, behavior: 'instant' })
 }
 
 function activateSearch() {
@@ -96,10 +98,36 @@ function openSearch() {
 function closeSearch() {
   if (!searchOpen.value) return
   searchOpen.value = false
-  unlockBodyScroll()
-  updateKeyboardInset()
   const active = document.activeElement
   if (active instanceof HTMLElement) active.blur()
+  // Restore the scroll only once the catalog body is back in flow. While it is still
+  // fixed the document is one screen tall and clamps the saved position away.
+  nextTick(() => {
+    unlockBodyScroll()
+    updateKeyboardInset()
+    if (resultsChangedInSearch) revealResults()
+    resultsChangedInSearch = false
+  })
+}
+
+// A narrower list can end above the current scroll position and strand the
+// reader at the footer. Bring the first result back under the pinned bar, and
+// leave the page alone when the list already starts below it.
+let resultsChangedInSearch = false
+
+function revealResults() {
+  const results = resultsEl.value
+  if (!results) return
+  if (searchOpen.value) {
+    results.scrollTop = 0
+    resultsChangedInSearch = true
+    return
+  }
+  const inset = (Number.parseFloat(getComputedStyle(results).scrollMarginTop) || 0)
+    + (Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)
+  if (results.getBoundingClientRect().top < inset - 1) {
+    results.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }
 }
 
 // The software keyboard covers the bottom of the internal results scroller,
@@ -155,9 +183,22 @@ const categoryNames = computed(() => {
   return names
 })
 
+const matching = computed(() => {
+  const rows = index.value?.exercises ?? []
+  const tokens = normalizeCatalogQuery(query.value).split(/\s+/).filter(Boolean)
+  if (tokens.length === 0) return rows
+  return rows.filter((exercise) => {
+    const haystack = isSk
+      ? normalizeCatalogQuery(`${exercise.name} ${exercise.aliases ?? ''}`)
+      : `${normalizeCatalogQuery(exercise.name)} ${exercise.aliases ?? ''}`
+    return tokens.every(token => haystack.includes(token))
+  })
+})
+
+// Counts follow the search, so the muscle list shows where the matches are.
 const categoryCounts = computed(() => {
   const counts = new Map<string, number>()
-  for (const exercise of index.value?.exercises ?? []) {
+  for (const exercise of matching.value) {
     for (const slug of new Set([exercise.primaryCategory, ...exercise.categories])) {
       if (!slug) continue
       counts.set(slug, (counts.get(slug) ?? 0) + 1)
@@ -169,16 +210,7 @@ const categoryCounts = computed(() => {
 const nameLocale = isSk ? 'sk' : undefined
 
 const grouped = computed(() => {
-  let rows = index.value?.exercises ?? []
-  const tokens = normalizeCatalogQuery(query.value).split(/\s+/).filter(Boolean)
-  if (tokens.length > 0) {
-    rows = rows.filter((exercise) => {
-      const haystack = isSk
-        ? normalizeCatalogQuery(`${exercise.name} ${exercise.aliases ?? ''}`)
-        : `${normalizeCatalogQuery(exercise.name)} ${exercise.aliases ?? ''}`
-      return tokens.every(token => haystack.includes(token))
-    })
-  }
+  const rows = matching.value
   if (muscleFilter.value) {
     return partitionExercisesByMuscle(rows, muscleFilter.value, nameLocale)
   }
@@ -213,8 +245,9 @@ const filterMuscleName = computed(() => {
   return categoryNames.value.get(muscleFilter.value) ?? muscleFilter.value
 })
 
+// A muscle picked mid-search narrows the same search; "All" is this page, clean.
 function chipTo(slug?: string): string {
-  return slug ? muscleChipPath(slug, locale) : indexPath
+  return slug ? catalogPagePath(muscleChipPath(slug, locale), 1, { q: query.value }) : indexPath
 }
 
 // Keep filters shareable without asking Vue Router to navigate on every
@@ -230,6 +263,7 @@ watch(query, (q) => {
   else url.searchParams.delete('q')
   if (!isSk) url.searchParams.delete('muscle')
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  nextTick(revealResults)
 })
 
 watch(muscleFilter, () => {
@@ -287,7 +321,7 @@ useLiftagStructuredData(() => [
 
 <template>
   <div ref="rootEl" class="ex-index" :class="{ 'is-search-open': searchOpen }">
-    <main>
+    <div class="catalog-body">
       <header class="ex-hero container">
         <div>
           <p class="ex-eyebrow">{{ chrome.indexEyebrow }}</p>
@@ -346,7 +380,7 @@ useLiftagStructuredData(() => [
                   :key="category.slug"
                   :to="chipTo(category.slug)"
                   class="ex-chip"
-                  :class="{ 'is-active': isSk && muscleFilter === category.slug }"
+                  :class="{ 'is-active': isSk && muscleFilter === category.slug, 'is-empty': !categoryCounts.get(category.slug) }"
                   :aria-current="isSk && muscleFilter === category.slug ? 'page' : undefined"
                 >
                   {{ categoryNames.get(category.slug) }}
@@ -358,10 +392,14 @@ useLiftagStructuredData(() => [
         </div>
 
         <section
+          ref="resultsEl"
           class="container ex-results"
           :aria-label="chrome.resultsAria"
           @touchmove.passive="onResultsTouchMove"
         >
+          <!-- Always mounted, so a screen reader hears the count change while typing. -->
+          <p class="ex-status" :class="{ 'sr-only': !query || filtered.length === 0 }" role="status">{{ query && index ? chrome.statExercises(filtered.length) : '' }}</p>
+
           <div v-if="error" class="ex-empty">
             <p>{{ chrome.loadError }}</p>
             <button type="button" class="btn-ghost" @click="() => refresh()"><HoloPill />{{ chrome.tryAgain }}</button>
@@ -425,7 +463,7 @@ useLiftagStructuredData(() => [
           >
         </div>
       </section>
-    </main>
+    </div>
 
     <AppCtaBar :message="chrome.indexCta" />
   </div>
@@ -500,8 +538,8 @@ useLiftagStructuredData(() => [
 }
 
 /* Below the rail breakpoint the wrapper dissolves, so the search bar stays a
-   direct layout child of <main>: that is what lets it pin for the whole results
-   scroll on a phone and lets the full-screen search mode lay <main> out as a
+   direct layout child of the catalog body, that is what lets it pin for the whole results
+   scroll on a phone and lets the full-screen search mode lay the catalog body out as a
    flex column. */
 .ex-library {
   display: contents;
@@ -589,9 +627,23 @@ useLiftagStructuredData(() => [
   color: inherit;
 }
 
+/* No match for the current search: still a way out, but not the next step. */
+.ex-chip.is-empty:not(.is-active) {
+  color: var(--dim);
+}
+
 .ex-results {
   padding-top: 24px;
   padding-bottom: 72px;
+}
+
+.ex-status {
+  margin: 0 0 16px;
+  color: var(--dim);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .ex-grid {
@@ -738,6 +790,11 @@ useLiftagStructuredData(() => [
     padding-bottom: 0;
   }
 
+  /* With the page's scroll padding, this lines the results up with the rail. */
+  .ex-results {
+    scroll-margin-top: 17px;
+  }
+
   .ex-chips {
     flex-direction: column;
     flex-wrap: nowrap;
@@ -853,9 +910,17 @@ useLiftagStructuredData(() => [
     font-size: 13px;
   }
 
+  /* The margin is the pinned search bar's height, on top of the page's own
+     scroll padding for the nav. */
   .ex-results {
     padding-top: 16px;
     padding-bottom: 40px;
+    scroll-margin-top: 106px;
+  }
+
+  .ex-status {
+    margin-bottom: 12px;
+    font-size: 14px;
   }
 
   .ex-grid {
@@ -874,12 +939,12 @@ useLiftagStructuredData(() => [
     font-size: 16px;
   }
 
-  /* Full-screen search mode: the whole <main> becomes a fixed flex column
+  /* Full-screen search mode: the whole catalog body becomes a fixed flex column
      above the nav, the search row is its pinned header, and the results grid
      is an internal scroller. Nothing in here tracks the visual viewport while
      scrolling, which is what made the old keyboard-compensated sticky bar
      shiver. */
-  .ex-index.is-search-open main {
+  .ex-index.is-search-open .catalog-body {
     position: fixed;
     inset: 0;
     z-index: 120;
@@ -922,6 +987,11 @@ useLiftagStructuredData(() => [
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .ex-index.is-search-open .ex-status:not(.sr-only) {
+    margin: 0;
+    padding: 12px 0 6px;
   }
 
   .ex-index.is-search-open .ex-grid {
@@ -1006,7 +1076,7 @@ useLiftagStructuredData(() => [
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ex-index.is-search-open main {
+  .ex-index.is-search-open .catalog-body {
     animation: none;
   }
 }

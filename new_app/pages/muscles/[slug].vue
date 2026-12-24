@@ -36,6 +36,8 @@ const query = ref(typeof route.query.q === 'string' ? route.query.q : '')
 const searchOpen = ref(false)
 const searchFieldFocused = ref(false)
 const rootEl = ref<HTMLElement | null>(null)
+const resultsEl = ref<HTMLElement | null>(null)
+const chipsEl = ref<HTMLElement | null>(null)
 const isMobile = ref(false)
 let mobileQuery: MediaQueryList | null = null
 let onMobileChange: (() => void) | null = null
@@ -66,7 +68,8 @@ function unlockBodyScroll() {
   body.style.left = ''
   body.style.right = ''
   body.style.width = ''
-  window.scrollTo(0, lockedScrollY)
+  // Instant: the page's smooth scrolling would replay the whole way down.
+  window.scrollTo({ top: lockedScrollY, behavior: 'instant' })
 }
 
 function activateSearch() {
@@ -87,10 +90,47 @@ function openSearch() {
 function closeSearch() {
   if (!searchOpen.value) return
   searchOpen.value = false
-  unlockBodyScroll()
-  updateKeyboardInset()
   const active = document.activeElement
   if (active instanceof HTMLElement) active.blur()
+  // Restore the scroll only once the catalog body is back in flow. While it is still
+  // fixed the document is one screen tall and clamps the saved position away.
+  nextTick(() => {
+    unlockBodyScroll()
+    updateKeyboardInset()
+    if (resultsChangedInSearch) revealResults()
+    resultsChangedInSearch = false
+  })
+}
+
+// A narrower list can end above the current scroll position and strand the
+// reader at the footer. Bring the first result back under the pinned bar, and
+// leave the page alone when the list already starts below it.
+let resultsChangedInSearch = false
+
+function revealResults() {
+  const results = resultsEl.value
+  if (!results) return
+  if (searchOpen.value) {
+    results.scrollTop = 0
+    resultsChangedInSearch = true
+    return
+  }
+  const inset = (Number.parseFloat(getComputedStyle(results).scrollMarginTop) || 0)
+    + (Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0)
+  if (results.getBoundingClientRect().top < inset - 1) {
+    results.scrollIntoView({ block: 'start', behavior: 'instant' })
+  }
+}
+
+// Centre the current muscle in the phone's chip row. Moves the row only:
+// scrollIntoView may scroll the page as well.
+function centreActiveChip() {
+  const row = chipsEl.value
+  const chip = row?.querySelector<HTMLElement>('.is-active')
+  if (!row || !chip) return
+  const rowBox = row.getBoundingClientRect()
+  const chipBox = chip.getBoundingClientRect()
+  row.scrollLeft += chipBox.left - rowBox.left - (rowBox.width - chipBox.width) / 2
 }
 
 // The software keyboard covers the bottom of the internal results scroller,
@@ -130,10 +170,7 @@ onMounted(() => {
   onViewportResize = () => updateKeyboardInset()
   window.visualViewport?.addEventListener('resize', onViewportResize, { passive: true })
 
-  nextTick(() => {
-    const activeChip = rootEl.value?.querySelector<HTMLElement>('.mu-filter.is-active')
-    activeChip?.scrollIntoView({ inline: 'center', block: 'nearest' })
-  })
+  nextTick(centreActiveChip)
 })
 
 onBeforeUnmount(() => {
@@ -149,9 +186,23 @@ const categoryNames = computed(() => {
   return names
 })
 
+// The catalog's own category photo, which highlights the muscle on the lifter.
+const heroPhoto = computed(() => categories.value.find(category => category.slug === hub.slug)?.imageUrl ?? null)
+
+const matching = computed(() => {
+  const rows = index.value?.exercises ?? []
+  const tokens = normalizeCatalogQuery(query.value).split(/\s+/).filter(Boolean)
+  if (tokens.length === 0) return rows
+  return rows.filter((exercise) => {
+    const haystack = normalizeCatalogQuery(`${exercise.name} ${exercise.aliases ?? ''}`)
+    return tokens.every(token => haystack.includes(token))
+  })
+})
+
+// Counts follow the search, so the muscle list shows where the matches are.
 const categoryCounts = computed(() => {
   const counts = new Map<string, number>()
-  for (const exercise of index.value?.exercises ?? []) {
+  for (const exercise of matching.value) {
     for (const slug of new Set([exercise.primaryCategory, ...exercise.categories])) {
       if (!slug) continue
       counts.set(slug, (counts.get(slug) ?? 0) + 1)
@@ -165,18 +216,25 @@ const allForMuscle = computed(() =>
 )
 const exercises = computed(() => [...allForMuscle.value.primary, ...allForMuscle.value.secondary])
 
-const grouped = computed(() => {
-  const tokens = normalizeCatalogQuery(query.value).split(/\s+/).filter(Boolean)
-  if (tokens.length === 0) return allForMuscle.value
-  const matches = (exercise: CatalogIndexExercise) => {
-    const haystack = `${normalizeCatalogQuery(exercise.name)} ${exercise.aliases ?? ''}`
-    return tokens.every(token => haystack.includes(token))
-  }
-  return {
-    primary: allForMuscle.value.primary.filter(matches),
-    secondary: allForMuscle.value.secondary.filter(matches),
-  }
-})
+const grouped = computed(() => partitionExercisesByMuscle(matching.value, hub.slug))
+
+// Every lift on this page trains this muscle, so a label with only its name
+// says nothing. Add the others: primary first, then this muscle, then the rest.
+const TILE_LABEL_MUSCLES = 3
+function tileLabel(exercise: CatalogIndexExercise): string | null {
+  const slugs = [
+    ...(exercise.primaryCategory ? [exercise.primaryCategory] : []),
+    ...(exercise.categories.includes(hub!.slug) ? [hub!.slug] : []),
+    ...exercise.categories,
+  ]
+  const names = [...new Set(slugs)].flatMap(slug => categoryNames.value.get(slug) ?? [])
+  return names.slice(0, TILE_LABEL_MUSCLES).join(', ') || null
+}
+
+// Muscle links and "All" keep the current search.
+function withQuery(target: string): string {
+  return catalogPagePath(target, 1, { q: query.value })
+}
 
 const filtered = computed(() => [...grouped.value.primary, ...grouped.value.secondary])
 const path = href(musclePath(hub.slug))
@@ -204,6 +262,7 @@ watch(query, (q) => {
   if (q) url.searchParams.set('q', q)
   else url.searchParams.delete('q')
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  nextTick(revealResults)
 })
 
 useLiftagSeo(() => ({
@@ -237,7 +296,7 @@ useLiftagStructuredData(() => [
   liftagSoftwareApplication,
   liftagWebPage({
     path: canonicalPath.value,
-    name: `${hub.name} exercises`,
+    name: hub.headline,
     description: hub.description,
     type: 'CollectionPage',
   }),
@@ -248,7 +307,7 @@ useLiftagStructuredData(() => [
     { name: hub.name, path },
   ]),
   liftagItemList({
-    name: `${hub.name} exercises in LIFTAG`,
+    name: `${hub.headline} | LIFTAG`,
     items: listForSchema.value.map(exercise => ({
       name: exercise.name,
       url: `https://liftag.fit${href(`/exercises/${exercise.slug}`)}`,
@@ -259,139 +318,148 @@ useLiftagStructuredData(() => [
 
 <template>
   <div ref="rootEl" class="mu-hub" :class="{ 'is-search-open': searchOpen }">
-    <main>
-      <nav class="container mu-breadcrumb" :aria-label="t('breadcrumbAria')">
-        <NuxtLink :to="href('/exercises')" class="protocol mu-crumb">{{ chrome.breadcrumbExercises }}</NuxtLink>
-        <span class="mu-crumb-sep" aria-hidden="true">/</span>
-        <NuxtLink :to="href('/muscles')" class="protocol mu-crumb">{{ t('muscles') }}</NuxtLink>
-      </nav>
-
-      <header class="mu-hero container">
-        <p class="protocol mu-eyebrow">{{ hub.name.toLocaleUpperCase(locale) }} · {{ chrome.libraryCrumb.toLocaleUpperCase(locale) }}</p>
-        <h1 class="display mu-title">{{ hub.headline }} <span class="lime">{{ t('logThem') }}</span></h1>
-        <p class="mu-lead">{{ hub.intro }}</p>
-        <p class="mu-stats">
-          <span>{{ chrome.statExercises(exercises.length) }}</span>
-          <span class="mu-stats-dot" aria-hidden="true">·</span>
-          <NuxtLink :to="href('/exercises')" class="mu-stats-link">{{ chrome.libraryCrumb }}</NuxtLink>
-          <span class="mu-stats-dot" aria-hidden="true">·</span>
-          <NuxtLink :to="href('/machines')" class="mu-stats-link">{{ t('machines') }}</NuxtLink>
-        </p>
+    <div class="catalog-body">
+      <header class="mu-hero container" :class="{ 'has-photo': heroPhoto }">
+        <div>
+          <nav class="mu-breadcrumb" :aria-label="t('breadcrumbAria')">
+            <NuxtLink :to="href('/exercises')" class="mu-crumb">{{ chrome.breadcrumbExercises }}</NuxtLink>
+            <span class="mu-crumb-sep" aria-hidden="true">/</span>
+            <NuxtLink :to="href('/muscles')" class="mu-crumb">{{ t('muscles') }}</NuxtLink>
+          </nav>
+          <h1 class="display mu-title">{{ hub.headline }} <span class="lime">{{ t('logThem') }}</span></h1>
+          <p class="mu-lead">{{ hub.intro }}</p>
+          <p class="mu-stats">
+            <span>{{ chrome.statExercises(exercises.length) }}</span>
+            <span class="mu-stats-dot" aria-hidden="true">·</span>
+            <NuxtLink :to="href('/exercises')" class="mu-stats-link">{{ chrome.libraryCrumb }}</NuxtLink>
+            <span class="mu-stats-dot" aria-hidden="true">·</span>
+            <NuxtLink :to="href('/machines')" class="mu-stats-link">{{ t('machines') }}</NuxtLink>
+          </p>
+        </div>
+        <!-- Lazy, so phones and tablets, which hide the plate, never fetch it. -->
+        <span v-if="heroPhoto" class="mu-hero__photo">
+          <img :src="heroPhoto" alt="" loading="lazy" decoding="async">
+        </span>
       </header>
 
-      <div class="mu-search-anchor">
-        <div class="mu-search-shell">
-          <div class="container mu-search-tools">
-            <div class="mu-search-row">
-              <CatalogSearch
-                v-model="query"
-                :placeholder="chrome.searchPlaceholder"
-                :ariaLabel="chrome.searchAria"
-                :clear-aria-label="chrome.clearSearchAria"
-                class="mu-search"
-                @focus="activateSearch"
-                @blur="deactivateSearch"
-              />
-              <button
-                v-if="searchOpen"
-                type="button"
-                class="mu-search-cancel"
-                @click="closeSearch"
-              >
-                {{ chrome.cancel }}
-              </button>
-            </div>
+      <div class="container mu-library">
+        <div class="mu-search-anchor">
+          <div class="mu-search-shell">
+            <div class="container mu-search-tools">
+              <div class="mu-search-row">
+                <CatalogSearch
+                  v-model="query"
+                  :placeholder="chrome.searchPlaceholder"
+                  :ariaLabel="chrome.searchAria"
+                  :clear-aria-label="chrome.clearSearchAria"
+                  class="mu-search"
+                  @focus="activateSearch"
+                  @blur="deactivateSearch"
+                />
+                <button
+                  v-if="searchOpen"
+                  type="button"
+                  class="mu-search-cancel"
+                  @click="closeSearch"
+                >
+                  {{ chrome.cancel }}
+                </button>
+              </div>
 
-            <nav v-if="categories.length" class="mu-filters" :aria-label="chrome.browseMusclesAria">
-              <NuxtLink
-                :to="href('/exercises')"
-                class="mu-filter"
-              >
-                {{ chrome.all }}
-              </NuxtLink>
-              <NuxtLink
-                v-for="category in categories"
-                :key="category.slug"
-                :to="href(musclePath(category.slug))"
-                class="mu-filter"
-                :class="{ 'is-active': category.slug === hub.slug }"
-                :aria-current="category.slug === hub.slug ? 'page' : undefined"
-              >
-                {{ muscleDisplayName(category.slug, category.name, locale) }}
-                <span class="mu-filter__count">{{ categoryCounts.get(category.slug) ?? 0 }}</span>
-              </NuxtLink>
-            </nav>
+              <nav v-if="categories.length" ref="chipsEl" class="mu-chips" :aria-label="chrome.browseMusclesAria">
+                <NuxtLink :to="withQuery(href('/exercises'))" class="mu-chip">
+                  {{ chrome.all }}
+                  <span v-if="query" class="mu-chip__count">{{ matching.length }}</span>
+                </NuxtLink>
+                <NuxtLink
+                  v-for="category in categories"
+                  :key="category.slug"
+                  :to="withQuery(href(musclePath(category.slug)))"
+                  class="mu-chip"
+                  :class="{ 'is-active': category.slug === hub.slug, 'is-empty': !categoryCounts.get(category.slug) }"
+                  :aria-current="category.slug === hub.slug ? 'page' : undefined"
+                >
+                  {{ categoryNames.get(category.slug) }}
+                  <span class="mu-chip__count">{{ categoryCounts.get(category.slug) ?? 0 }}</span>
+                </NuxtLink>
+              </nav>
+            </div>
           </div>
         </div>
+
+        <section
+          ref="resultsEl"
+          class="container mu-results"
+          :aria-label="`${hub.name} ${chrome.resultsAria.toLocaleLowerCase(locale)}`"
+          @touchmove.passive="onResultsTouchMove"
+        >
+          <!-- Always mounted, so a screen reader hears the count change while typing. -->
+          <p class="mu-status" :class="{ 'sr-only': !query || filtered.length === 0 }" role="status">{{ query && index ? chrome.statExercises(filtered.length) : '' }}</p>
+
+          <div v-if="error" class="mu-empty">
+            <p>{{ chrome.loadError }}</p>
+            <button type="button" class="btn-ghost" @click="() => refresh()"><HoloPill />{{ chrome.tryAgain }}</button>
+          </div>
+
+          <div v-else-if="index && exercises.length === 0" class="mu-empty">
+            <p>{{ chrome.noMatchLead }} {{ hub.name.toLocaleLowerCase(locale) }}.</p>
+            <NuxtLink :to="href('/exercises')" class="btn-ghost"><HoloPill />{{ chrome.browseExercises }}</NuxtLink>
+          </div>
+
+          <div v-else-if="index && filtered.length === 0" class="mu-empty">
+            <p>{{ chrome.noMatchLead }} <strong v-if="query">“{{ query }}”</strong><template v-else>{{ chrome.thisFilter }}</template>.</p>
+            <div class="mu-empty__actions">
+              <!-- The search misses this muscle but hits others: go there with it. -->
+              <NuxtLink v-if="matching.length > 0" :to="withQuery(href('/exercises'))" class="btn-ghost"><HoloPill />{{ chrome.libraryCrumb }} ({{ matching.length }})</NuxtLink>
+              <button type="button" class="btn-ghost" @click="query = ''"><HoloPill />{{ chrome.clearSearch }}</button>
+            </div>
+          </div>
+
+          <template v-else>
+            <div class="mu-grid">
+              <CatalogExerciseTile
+                v-for="exercise in sliced.visiblePrimary"
+                :key="exercise.id"
+                :to="href(`/exercises/${exercise.slug}`)"
+                :name="exercise.name"
+                :image-url="exercise.imageUrl"
+                :label="tileLabel(exercise)"
+                :has-video="exercise.hasVideo"
+                :preview-video-url="exercise.previewVideoUrl"
+              />
+              <CatalogMuscleSplit
+                v-if="sliced.showSplit"
+                :label="chrome.alsoTrains(hub.name)"
+                :count="grouped.secondary.length"
+                :leading="sliced.visiblePrimary.length === 0"
+              />
+              <CatalogExerciseTile
+                v-for="exercise in sliced.visibleSecondary"
+                :key="exercise.id"
+                :to="href(`/exercises/${exercise.slug}`)"
+                :name="exercise.name"
+                :image-url="exercise.imageUrl"
+                :label="tileLabel(exercise)"
+                :has-video="exercise.hasVideo"
+                :preview-video-url="exercise.previewVideoUrl"
+              />
+            </div>
+            <CatalogPagination :next-path="nextPath" :previous-path="previousPath" :remaining="Math.max(0, filtered.length - end)" :locale="locale" @more="showMore" />
+          </template>
+        </section>
       </div>
 
-      <section
-        class="container mu-results"
-        :aria-label="`${hub.name} ${chrome.resultsAria.toLocaleLowerCase(locale)}`"
-        @touchmove.passive="onResultsTouchMove"
-      >
-        <div v-if="error" class="mu-empty">
-          <p>{{ chrome.loadError }}</p>
-          <button type="button" class="btn-ghost" @click="() => refresh()"><HoloPill />{{ chrome.tryAgain }}</button>
-        </div>
-
-        <div v-else-if="index && exercises.length === 0" class="mu-empty">
-          <p>{{ chrome.noMatchLead }} {{ hub.name.toLocaleLowerCase(locale) }}.</p>
-          <NuxtLink :to="href('/exercises')" class="btn-ghost"><HoloPill />{{ chrome.browseExercises }}</NuxtLink>
-        </div>
-
-        <div v-else-if="index && filtered.length === 0" class="mu-empty">
-          <p>{{ chrome.noMatchLead }} <strong v-if="query">“{{ query }}”</strong><template v-else>{{ chrome.thisFilter }}</template>.</p>
-          <button type="button" class="btn-ghost" @click="query = ''"><HoloPill />{{ chrome.clearSearch }}</button>
-        </div>
-
-        <template v-else>
-          <div class="mu-grid">
-            <CatalogExerciseTile
-              v-for="exercise in sliced.visiblePrimary"
-              :key="exercise.id"
-              :to="href(`/exercises/${exercise.slug}`)"
-              :name="exercise.name"
-              :image-url="exercise.imageUrl"
-              :label="exercise.primaryCategory ? categoryNames.get(exercise.primaryCategory) : null"
-              :has-video="exercise.hasVideo"
-              :preview-video-url="exercise.previewVideoUrl"
-            />
-            <CatalogMuscleSplit
-              v-if="sliced.showSplit"
-              :label="chrome.alsoTrains(hub.name)"
-              :count="grouped.secondary.length"
-              :leading="sliced.visiblePrimary.length === 0"
-            />
-            <CatalogExerciseTile
-              v-for="exercise in sliced.visibleSecondary"
-              :key="exercise.id"
-              :to="href(`/exercises/${exercise.slug}`)"
-              :name="exercise.name"
-              :image-url="exercise.imageUrl"
-              :label="exercise.primaryCategory ? categoryNames.get(exercise.primaryCategory) : null"
-              :has-video="exercise.hasVideo"
-              :preview-video-url="exercise.previewVideoUrl"
-            />
-          </div>
-          <CatalogPagination :next-path="nextPath" :previous-path="previousPath" :remaining="Math.max(0, filtered.length - end)" :locale="locale" @more="showMore" />
-        </template>
-      </section>
-
-      <section class="container mu-others" :aria-label="t('otherAria')">
-        <h2 class="protocol mu-section-title">{{ t('otherHeading') }}</h2>
-        <div class="mu-chips">
-          <NuxtLink
-            v-for="item in otherHubs"
-            :key="item.slug"
-            :to="href(musclePath(item.slug))"
-            class="mu-chip"
-          >
-            {{ item.name }}
-          </NuxtLink>
+      <section class="mu-others" :aria-label="t('otherAria')">
+        <div class="container mu-others__inner">
+          <h2 class="display mu-others__title">{{ t('otherHeading') }}</h2>
+          <ul class="mu-others__list">
+            <li v-for="item in otherHubs" :key="item.slug">
+              <NuxtLink :to="href(musclePath(item.slug))" class="mu-others__link">{{ item.name }}</NuxtLink>
+            </li>
+          </ul>
         </div>
       </section>
-    </main>
+    </div>
 
     <AppCtaBar :message="t('cta', { name: hub.name.toLocaleLowerCase(locale) })" />
   </div>
@@ -399,25 +467,56 @@ useLiftagStructuredData(() => [
 
 <style scoped>
 .mu-hub {
+  --dim: color-mix(in oklab, var(--liftag-chalk) 70%, transparent);
+  /* SiteNav's resting height. Static on purpose: --liftag-nav-h is measured,
+     and padding must not move when it is published. */
+  --nav-clear: calc(73px + var(--liftag-safe-top));
   min-height: var(--liftag-stable-vh);
-  background:
-    radial-gradient(circle at 84% 12%, rgba(204, 255, 0, 0.1), transparent 34%),
-    radial-gradient(circle at 12% 70%, rgba(255, 45, 85, 0.04), transparent 36%),
-    #000;
-  color: #fff;
-  padding-bottom: 48px;
+  background: var(--liftag-ink);
+  color: var(--liftag-chalk);
+}
+
+.mu-hero {
+  display: grid;
+  gap: 24px 48px;
+  align-items: end;
+  padding-top: calc(var(--nav-clear) + 28px);
+  padding-bottom: 36px;
+}
+
+.mu-hero.has-photo {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+}
+
+.mu-hero__photo {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #000;
+}
+
+.mu-hero__photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .mu-breadcrumb {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
-  padding: 128px 0 0;
+  margin-bottom: 18px;
 }
 
 .mu-crumb {
-  color: var(--liftag-fg-tertiary);
-  font-size: 10px;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
   text-decoration: none;
 }
 
@@ -425,65 +524,68 @@ useLiftagStructuredData(() => [
   color: var(--liftag-primary);
 }
 
+.mu-crumb:focus-visible,
+.mu-stats-link:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid var(--liftag-primary);
+  outline-offset: 4px;
+}
+
 .mu-crumb-sep {
-  color: var(--liftag-fg-dim);
-  font-size: 10px;
-}
-
-.mu-hero {
-  padding: 26px 0 0;
-}
-
-.mu-eyebrow {
-  margin: 0 0 18px;
-  color: var(--liftag-primary);
+  color: var(--dim);
+  font-size: 14px;
 }
 
 .mu-title {
-  margin: 0;
-  max-width: 16ch;
-  font-size: clamp(48px, 7.4vw, 104px);
-  line-height: 0.92;
+  font-size: clamp(52px, 6vw, 88px);
+}
+
+.mu-title .lime {
+  display: block;
 }
 
 .mu-lead {
-  max-width: 58ch;
-  margin: 22px 0 0;
-  color: rgba(255, 255, 255, 0.64);
-  font-size: 17px;
-  font-weight: 300;
-  line-height: 1.65;
+  max-width: 52ch;
+  margin: 20px 0 0;
+  font-size: 18px;
+  line-height: 1.55;
 }
 
 .mu-stats {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 0 8px;
-  margin: 22px 0 0;
-  color: var(--liftag-fg-tertiary);
-  font-family: var(--liftag-font-mono);
-  font-size: 10px;
+  align-items: center;
+  margin: 14px 0 0;
+  color: var(--dim);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  line-height: 1.6;
 }
 
 .mu-stats > :not(.mu-stats-dot) {
   white-space: nowrap;
 }
 
-.mu-stats-dot {
-  color: var(--liftag-fg-dim);
-}
-
 .mu-stats-link {
-  color: var(--liftag-primary);
-  text-decoration: none;
+  color: var(--liftag-chalk);
+  text-decoration: underline;
+  text-decoration-color: var(--liftag-primary);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .mu-stats-link:hover {
-  text-decoration: underline;
+  color: var(--liftag-primary);
+}
+
+/* Below the rail breakpoint the wrapper dissolves, so the search bar stays a
+   direct layout child of the catalog body, that is what lets it pin for the whole results
+   scroll on a phone and lets the full-screen search mode lay the catalog body out as a
+   flex column. */
+.mu-library {
+  display: contents;
 }
 
 .mu-search-tools {
@@ -504,242 +606,285 @@ useLiftagStructuredData(() => [
 /* Rendered only while the full-screen search mode is open (phone only). */
 .mu-search-cancel {
   flex: 0 0 auto;
-  padding: 10px 4px 10px 12px;
+  min-height: 44px;
+  padding: 0 0 0 12px;
   border: none;
   background: transparent;
   color: var(--liftag-primary);
-  font-family: var(--liftag-font-mono);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.mu-filters {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 4px;
-  padding-top: 12px;
-  padding-bottom: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.mu-filters::-webkit-scrollbar {
-  display: none;
-}
-
-.mu-filter {
-  display: inline-flex;
-  flex: 1 0 auto;
-  gap: 3px;
-  align-items: center;
-  justify-content: center;
-  padding: 8px 7px;
-  border: 1px solid var(--liftag-border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--liftag-fg-muted);
-  font-family: var(--liftag-font-mono);
-  font-size: 9px;
+  font-family: var(--liftag-font-body);
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-decoration: none;
-  text-transform: uppercase;
   cursor: pointer;
-  transition: border-color 200ms ease, color 200ms ease, background-color 200ms ease;
-}
-
-.mu-filter:hover {
-  border-color: rgba(255, 255, 255, 0.32);
-  color: #fff;
-}
-
-.mu-filter.is-active {
-  border-color: rgba(204, 255, 0, 0.55);
-  background: var(--liftag-primary-dim);
-  color: var(--liftag-primary);
-}
-
-.mu-filter__count {
-  color: var(--liftag-fg-dim);
-  font-size: 8.5px;
-}
-
-.mu-filter.is-active .mu-filter__count {
-  color: rgba(204, 255, 0, 0.7);
-}
-
-.mu-results {
-  padding-top: 26px;
-  padding-bottom: 40px;
-}
-
-.mu-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.mu-more {
-  display: flex;
-  justify-content: center;
-  padding-top: 34px;
-}
-
-.mu-empty {
-  display: grid;
-  gap: 18px;
-  justify-items: center;
-  padding: 70px 0;
-  color: var(--liftag-fg-muted);
-  text-align: center;
-}
-
-.mu-empty p {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 300;
-}
-
-.mu-others {
-  padding: 12px 0 48px;
-}
-
-.mu-section-title {
-  margin: 0 0 16px;
-  color: var(--liftag-fg-tertiary);
 }
 
 .mu-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px;
+  padding-top: 12px;
 }
 
 .mu-chip {
   display: inline-flex;
-  padding: 7px 14px;
-  border: 1px solid var(--liftag-border);
-  border-radius: 999px;
-  background: var(--liftag-secondary);
-  color: var(--liftag-fg-muted);
-  font-family: var(--liftag-font-mono);
-  font-size: 11px;
+  flex: 0 0 auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 12px;
+  border-radius: 4px;
+  color: var(--liftag-chalk);
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.1em;
+  line-height: 1.2;
   text-decoration: none;
-  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .mu-chip:hover {
-  border-color: rgba(204, 255, 0, 0.45);
-  color: var(--liftag-primary);
+  background: color-mix(in oklab, var(--liftag-chalk) 12%, transparent);
 }
 
-@media (min-width: 769px) {
-  .mu-breadcrumb,
-  .mu-hero,
+.mu-chip:focus-visible {
+  outline: 2px solid var(--liftag-primary);
+  outline-offset: -2px;
+}
+
+.mu-chip.is-active {
+  background: var(--liftag-primary);
+  color: var(--liftag-ink);
+}
+
+.mu-chip.is-active:focus-visible {
+  outline-color: var(--liftag-ink);
+  outline-offset: -5px;
+}
+
+.mu-chip__count {
+  color: var(--dim);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+}
+
+.mu-chip.is-active .mu-chip__count {
+  color: inherit;
+}
+
+/* No match for the current search: still a way out, but not the next step. */
+.mu-chip.is-empty:not(.is-active) {
+  color: var(--dim);
+}
+
+.mu-results {
+  padding-top: 24px;
+  padding-bottom: 72px;
+}
+
+.mu-status {
+  margin: 0 0 16px;
+  color: var(--dim);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.mu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px 20px;
+}
+
+.mu-empty {
+  display: grid;
+  gap: 20px;
+  justify-items: start;
+  padding: 40px 0 72px;
+}
+
+.mu-empty__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mu-empty .btn-ghost {
+  text-decoration: none;
+}
+
+.mu-empty p {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.5;
+}
+
+/* The way on, at the end of a long list: chalk, like the band that closes the
+   exercise and machine indexes. */
+.mu-others {
+  background: var(--liftag-chalk);
+  color: var(--liftag-ink);
+}
+
+.mu-others__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 24px 56px;
+  align-items: start;
+  padding-top: 56px;
+  padding-bottom: 56px;
+}
+
+.mu-others__title {
+  font-size: clamp(34px, 3.8vw, 52px);
+}
+
+.mu-others__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mu-others__link {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  border-bottom: 1px solid color-mix(in oklab, var(--liftag-ink) 22%, transparent);
+  color: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+}
+
+.mu-others__link:hover {
+  box-shadow: inset 0 -3px 0 var(--liftag-ink);
+}
+
+.mu-others__link:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--liftag-ink);
+  outline-offset: 2px;
+}
+
+/* Index rail: search and muscles stay beside the photos for the whole scroll. */
+@media (min-width: 1100px) {
+  .mu-library {
+    display: grid;
+    grid-template-columns: 236px minmax(0, 1fr);
+    column-gap: 44px;
+    align-items: start;
+  }
+
+  .mu-search-anchor {
+    position: sticky;
+    top: calc(var(--liftag-nav-h) + 20px);
+    max-height: calc(100vh - var(--liftag-nav-h) - 40px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--liftag-rule) transparent;
+  }
+
   .mu-search-tools,
-  .mu-results,
-  .mu-others {
-    width: calc(100% - 64px);
-    max-width: 1240px;
+  .mu-results {
+    width: auto;
+    max-width: none;
+    margin: 0;
     padding-right: 0;
     padding-left: 0;
   }
 
-  /* Match /exercises and /machines: wrap instead of clipping All / Cardio. */
-  .mu-filters {
-    flex-wrap: wrap;
-    gap: 8px;
-    overflow-x: visible;
+  .mu-search-tools,
+  .mu-results {
+    padding-top: 0;
   }
 
-  .mu-filter {
-    flex: 0 0 auto;
-    padding: 9px 16px;
-    font-size: 13px;
-    letter-spacing: 0.02em;
-    white-space: nowrap;
+  .mu-search-tools {
+    padding-bottom: 0;
   }
 
-  .mu-filter__count {
-    font-size: 12px;
+  /* With the page's scroll padding, this lines the results up with the rail. */
+  .mu-results {
+    scroll-margin-top: 17px;
+  }
+
+  .mu-chips {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+    padding-top: 14px;
+  }
+
+  .mu-chip {
+    justify-content: space-between;
+    min-height: 37px;
   }
 }
 
-@media (max-width: 1080px) {
-  .mu-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+@media (max-width: 900px) {
+  .mu-hero.has-photo {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The first exercises matter more than the plate once the page is one column. */
+  .mu-hero__photo {
+    display: none;
   }
 }
 
 @media (max-width: 768px) {
-  .mu-breadcrumb {
-    padding-top: calc(96px + var(--liftag-safe-top));
-    padding-right: max(16px, var(--liftag-safe-right));
-    padding-left: max(16px, var(--liftag-safe-left));
-  }
-
   .mu-hero {
-    padding:
-      18px
-      max(16px, var(--liftag-safe-right))
-      10px
-      max(16px, var(--liftag-safe-left));
+    gap: 14px;
+    padding-top: calc(var(--nav-clear) + 20px);
+    padding-bottom: 12px;
   }
 
-  .mu-eyebrow {
+  .mu-breadcrumb {
     margin-bottom: 12px;
-    font-size: 10px;
-    letter-spacing: 0.14em;
   }
 
+  /* A step below the index pages: these headlines carry the muscle's name. */
   .mu-title {
-    font-size: clamp(40px, 10.5vw, 56px);
+    font-size: clamp(40px, 12vw, 64px);
   }
 
   .mu-lead {
     margin-top: 14px;
-    font-size: 15px;
+    font-size: 16px;
   }
 
   .mu-stats {
-    margin-top: 16px;
-  }
-
-  /* The tinted radial wash the desktop page carries is what made the opaque
-     search bar read as a grey band against it on a phone: an OLED-black page
-     with a near-black strip pinned across it shows every point of difference.
-     Flat black on both, so the pinned row is invisible until it has content
-     scrolling under it. */
-  .mu-hub {
-    background: #000;
+    margin-top: 10px;
+    font-size: 14px;
   }
 
   /* Browsing state: the search workspace stays in normal flow and pins below
      the fixed nav for the full results scroll. --liftag-nav-h is the bar's
-     measured height published by SiteNav. */
+     measured height published by SiteNav (a hardcoded 76px left a visible gap
+     under the nav's progress hairline). The top is a constant while scrolling
+     - the old --liftag-vv-top keyboard term is gone; a JS-chased offset always
+     lands a frame behind the compositor and read as the bar shivering. The
+     keyboard case now belongs to the full-screen search mode below, where the
+     input sits at the top of the layout viewport and the page scroll is
+     locked, so the visual viewport never offsets in the first place. */
   .mu-search-anchor {
     position: sticky;
     top: var(--liftag-nav-h);
     z-index: 30;
   }
 
+  /* Same flat ink as the page, so the pinned row is invisible until it has
+     content scrolling under it. */
   .mu-search-shell {
-    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-    background: #000;
+    border-bottom: 1px solid var(--liftag-rule);
+    background: var(--liftag-ink);
   }
 
   .mu-search-tools {
-    padding:
-      8px
-      max(16px, var(--liftag-safe-right))
-      7px
-      max(16px, var(--liftag-safe-left));
+    padding-top: 8px;
+    padding-bottom: 6px;
   }
 
   .mu-search {
@@ -751,32 +896,93 @@ useLiftagStructuredData(() => [
     padding-bottom: 12px;
   }
 
-  .mu-search :deep(.cat-search__icon) {
-    margin-left: 14px;
-  }
-
   .mu-search :deep(.cat-search__clear) {
-    width: 36px;
-    height: 36px;
-    margin-right: 4px;
+    width: 44px;
+    height: 44px;
+    margin-right: 0;
   }
 
-  /* Full-screen search mode: the whole <main> becomes a fixed flex column
+  /* The muscle row scrolls edge to edge; its padding restores the gutter. */
+  .mu-chips {
+    --gutter-left: max(16px, var(--liftag-safe-left));
+    --gutter-right: max(16px, var(--liftag-safe-right));
+    flex-wrap: nowrap;
+    gap: 2px;
+    margin-right: calc(var(--gutter-right) * -1);
+    margin-left: calc(var(--gutter-left) * -1);
+    padding: 6px var(--gutter-right) 0 var(--gutter-left);
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mu-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mu-chip {
+    gap: 6px;
+    min-height: 40px;
+    font-size: 15px;
+  }
+
+  .mu-chip__count {
+    font-size: 13px;
+  }
+
+  /* The margin is the pinned search bar's height, on top of the page's own
+     scroll padding for the nav. */
+  .mu-results {
+    padding-top: 16px;
+    padding-bottom: 40px;
+    scroll-margin-top: 106px;
+  }
+
+  .mu-status {
+    margin-bottom: 12px;
+    font-size: 14px;
+  }
+
+  .mu-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 12px;
+  }
+
+  .mu-others__inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+    padding-top: 40px;
+    padding-bottom: 40px;
+  }
+
+  .mu-others__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+
+  .mu-others__link {
+    font-size: 17px;
+  }
+
+  /* Full-screen search mode: the whole catalog body becomes a fixed flex column
      above the nav, the search row is its pinned header, and the results grid
-     is an internal scroller. */
-  .mu-hub.is-search-open main {
+     is an internal scroller. Nothing in here tracks the visual viewport while
+     scrolling, which is what made the old keyboard-compensated sticky bar
+     shiver. */
+  .mu-hub.is-search-open .catalog-body {
     position: fixed;
     inset: 0;
     z-index: 120;
     display: flex;
     flex-direction: column;
-    background: #000;
+    background: var(--liftag-ink);
     animation: muSearchModeIn 200ms ease-out;
   }
 
-  .mu-hub.is-search-open .mu-breadcrumb,
   .mu-hub.is-search-open .mu-hero,
-  .mu-hub.is-search-open .mu-others {
+  .mu-hub.is-search-open .mu-others,
+  .mu-hub.is-search-open :deep(.app-cta) {
     display: none;
   }
 
@@ -791,10 +997,9 @@ useLiftagStructuredData(() => [
     padding-top: calc(var(--liftag-safe-top) + 10px);
   }
 
-  /* !important mirrors the browsing-state .mu-results paddings above, which
-     need it against .container. --mu-kb-inset is the software keyboard's
-     height, written from discrete visualViewport open/close resizes, so the
-     tail of the list stays reachable while typing. */
+  /* --mu-kb-inset is the software keyboard's height, written from discrete
+     visualViewport open/close resizes, so the tail of the list stays reachable
+     while typing. */
   .mu-hub.is-search-open .mu-results {
     flex: 1 1 auto;
     align-self: stretch;
@@ -803,45 +1008,16 @@ useLiftagStructuredData(() => [
     min-height: 0;
     margin-right: 0;
     margin-left: 0;
-    padding-bottom: calc(20px + var(--liftag-safe-bottom) + var(--mu-kb-inset, 0px)) !important;
+    padding-top: 0;
+    padding-bottom: calc(20px + var(--liftag-safe-bottom) + var(--mu-kb-inset, 0px));
     overflow-y: auto;
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
   }
 
-  .mu-hub.is-search-open .mu-search-shell {
-    border-bottom-color: rgba(204, 255, 0, 0.18);
-    box-shadow: 0 10px 24px rgba(4, 5, 3, 0.3);
-  }
-
-  .mu-hub.is-search-open :deep(.app-cta) {
-    display: none;
-  }
-
-  .mu-filters {
-    flex-wrap: nowrap;
-    gap: 6px;
-    margin: 0 -1px;
-    padding: 7px 1px 0;
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-  }
-
-  .mu-filter {
-    flex: 0 0 auto;
-    min-height: 32px;
-    padding: 7px 12px;
-    font-size: 10px;
-  }
-
-  .mu-results {
-    padding-top: 8px !important;
-    padding-bottom: 20px !important;
-  }
-
-  .mu-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
+  .mu-hub.is-search-open .mu-status:not(.sr-only) {
+    margin: 0;
+    padding: 12px 0 6px;
   }
 
   .mu-hub.is-search-open .mu-grid {
@@ -849,98 +1025,65 @@ useLiftagStructuredData(() => [
     grid-template-columns: minmax(0, 1fr);
     justify-items: stretch;
     gap: 0;
-    border-top: 1px solid var(--liftag-border-soft);
   }
 
   .mu-hub.is-search-open .mu-grid :deep(.ex-tile) {
     display: grid;
-    grid-template-columns: 84px minmax(0, 1fr) 16px;
-    gap: 12px;
+    grid-template-columns: 96px minmax(0, 1fr) 14px;
+    gap: 14px;
     align-items: center;
     width: 100%;
     min-width: 0;
-    min-height: 76px;
-    padding: 6px 2px;
-    overflow: visible;
-    border: 0;
-    border-bottom: 1px solid var(--liftag-border-soft);
-    border-radius: 0;
-    background: transparent;
-  }
-
-  .mu-hub.is-search-open .mu-grid :deep(.ex-tile:hover) {
-    border-bottom-color: var(--liftag-border-soft);
-    transform: none;
+    padding: 8px 2px 8px 0;
+    border-bottom: 1px solid var(--liftag-rule);
   }
 
   .mu-hub.is-search-open .mu-grid :deep(.ex-tile:active) {
-    background: rgba(204, 255, 0, 0.055);
+    background: color-mix(in oklab, var(--liftag-chalk) 8%, transparent);
   }
 
   .mu-hub.is-search-open .mu-grid :deep(.ex-tile::after) {
-    width: 7px;
-    height: 7px;
-    border-top: 1px solid var(--liftag-fg-dim);
-    border-right: 1px solid var(--liftag-fg-dim);
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid var(--dim);
+    border-right: 2px solid var(--dim);
     content: '';
     transform: rotate(45deg);
   }
 
   .mu-hub.is-search-open .mu-grid :deep(.ex-tile__media) {
-    width: 84px;
-    height: 64px;
+    width: 96px;
+    height: 72px;
     aspect-ratio: auto;
-    border-radius: 9px;
   }
 
   .mu-hub.is-search-open .mu-grid :deep(.ex-tile__body) {
     min-width: 0;
-    gap: 4px;
     padding: 0;
   }
 
-  .mu-hub.is-search-open .mu-grid :deep(.ex-tile__body::before) {
-    content: none;
-  }
-
   .mu-hub.is-search-open .mu-grid :deep(.ex-tile__name) {
-    overflow: hidden;
-    font-size: 14px;
-    line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    font-size: 16px;
   }
 
   .mu-hub.is-search-open .mu-grid :deep(.ex-tile__label) {
     overflow: hidden;
-    font-size: 9px;
+    font-size: 14px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .mu-hub.is-search-open .mu-grid :deep(.ex-tile__play) {
-    right: 6px;
-    bottom: 6px;
-    width: 24px;
-    height: 24px;
+    right: 4px;
+    bottom: 4px;
+    width: 22px;
+    height: 22px;
   }
 
   .mu-hub.is-search-open .mu-grid :deep(.cat-split) {
     margin: 0;
-    padding: 14px 2px 10px;
-    background: rgba(204, 255, 0, 0.035);
-    border-top-color: rgba(204, 255, 0, 0.16);
-    border-bottom: 1px solid var(--liftag-border-soft);
-  }
-
-  .mu-hub.is-search-open .mu-grid :deep(.cat-split.is-leading) {
+    padding: 24px 0 10px;
     border-top: 0;
-  }
-}
-
-@media (max-width: 620px) {
-  .mu-title {
-    font-size: clamp(40px, 12vw, 64px);
   }
 }
 
@@ -959,7 +1102,7 @@ useLiftagStructuredData(() => [
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mu-hub.is-search-open main {
+  .mu-hub.is-search-open .catalog-body {
     animation: none;
   }
 }

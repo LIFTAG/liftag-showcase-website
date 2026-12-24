@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, ExtrudeGeometry, MathUtils, MeshBasicMaterial, OctahedronGeometry, Path, PlaneGeometry, Shape,
+  CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute, MathUtils, MeshBasicMaterial, OctahedronGeometry, Path, PlaneGeometry, Shape,
   type Group,
 } from 'three'
 import { LOGO_MARK_PATH, LOGO_VIEWBOX, MARK_CENTER_X, MARK_CENTER_Y } from '../../utils/brand/logoEntry'
@@ -10,11 +10,15 @@ const tau = Math.PI * 2
 // Each row pairs the radius and depth of one point on the mould in its
 // two states. Sweep both profiles on the same axis so even the shoulder,
 // rolled lip and steel sleeve change shape continuously as the heads part.
-function profile(rows: [number, number, number, number][]) {
+// An optional last value is the light left in that corner of the mould.
+function profile(rows: [number, number, number, number, number?][]) {
   const head = turn(rows.map(([r, z]) => [r, z]))
   const plate = turn(rows.map(([, , r, z]) => [r, z]))
   head.morphAttributes.position = [plate.attributes.position]
   head.morphAttributes.normal = [plate.attributes.normal]
+  const { count } = head.attributes.position
+  head.setAttribute('color', new Float32BufferAttribute(
+    Array.from({ length: count * 3 }, (_, i) => rows[Math.floor(i / 3) % rows.length][4] ?? 1), 3))
   return head
 }
 
@@ -35,29 +39,29 @@ function twenty() {
   hole.absellipse(.325, 0, .134, .243, 0, tau, true, 0)
   zero.holes.push(hole)
   return new ExtrudeGeometry([two, zero], {
-    depth: .018, bevelSize: .009, bevelThickness: .013, bevelSegments: 3, curveSegments: 24,
+    depth: .018, bevelSize: .015, bevelThickness: .022, bevelSegments: 3, curveSegments: 24,
   })
 }
 
 // Both ends are complete, even when the axle turns past the camera.
 export function buildWeights(parent: Group, m: Finishes) {
   const shell = profile([
-    [.28, -.731, .28, -.141], [.49, -.731, .4, -.141],
-    [.53, -.71, .47, -.11], [.9, -.71, 1.22, -.11],
+    [.28, -.731, .28, -.141, .3], [.49, -.731, .4, -.141, .3],
+    [.53, -.71, .47, -.11, .38], [.71, -.71, .8, -.11, .94], [.9, -.71, 1.22, -.11, .66],
     [.945, -.737, 1.28, -.153], [1.035, -.737, 1.31, -.195],
     [1.09, -.721, 1.34, -.21], [1.17, -.64, 1.49, -.21],
     [1.213, -.562, 1.54, -.184], [1.22, -.48, 1.566, -.141],
-    [1.22, -.355, 1.57, -.103], [1.211, -.343, 1.569, -.096],
-    [1.211, -.318, 1.569, -.084], [1.22, -.307, 1.57, -.077],
+    [1.22, -.355, 1.57, -.103], [1.211, -.343, 1.569, -.096, .5],
+    [1.211, -.318, 1.569, -.084, .5], [1.22, -.307, 1.57, -.077],
     [1.22, .265, 1.57, -.044], [1.215, .28, 1.562, -.037],
     [1.203, .292, 1.556, -.032], [1.203, .40, 1.556, .034],
     [1.215, .412, 1.562, .04], [1.22, .43, 1.57, .047],
     [1.22, .505, 1.57, .102], [1.204, .573, 1.566, .141],
     [1.168, .63, 1.54, .184], [1.095, .71, 1.49, .21],
     [1.043, .74, 1.34, .21], [.96, .74, 1.31, .195],
-    [.917, .722, 1.28, .153], [.89, .688, 1.22, .11],
-    [.86, .681, 1.17, .11], [.49, .681, .47, .11],
-    [.46, .694, .4, .141], [.28, .694, .28, .141], [.28, -.731, .28, -.141],
+    [.917, .722, 1.28, .153, .9], [.89, .688, 1.22, .11, .58],
+    [.86, .681, 1.17, .11, .72], [.68, .681, .83, .11], [.49, .681, .47, .11, .5],
+    [.46, .694, .4, .141, .4], [.28, .694, .28, .141, .4], [.28, -.731, .28, -.141, .3],
   ])
   const band = profile([
     [1.2, .287, 1.553, -.036], [1.215, .302, 1.569, -.029],
@@ -71,9 +75,15 @@ export function buildWeights(parent: Group, m: Finishes) {
     [.33, .735, .221, .157], [.206, .735, .209, .143], [.189, .715, .209, .125],
     [.189, -.807, .209, -.143],
   ])
+  // The mould darkens towards the hub and inside each groove, which seats the
+  // steel in the rubber without a shadow pass.
+  const moulded = m.rubber.clone()
+  moulded.onBeforeCompile = m.rubber.onBeforeCompile
+  moulded.vertexColors = true
+  const flute = new CylinderGeometry(.021, .021, .373, 8).rotateX(Math.PI / 2)
   const digits = twenty()
   const units = new PlaneGeometry(1.15, 1.15)
-  const kg = new MeshBasicMaterial({ alphaTest: .4, map: print(256, ctx => {
+  const kg = new MeshBasicMaterial({ transparent: true, depthWrite: false, map: print(384, ctx => {
     ctx.fillStyle = '#e9ece6'
     ctx.font = 'bold 223px "Space Grotesk", sans-serif'
     ctx.textAlign = 'center'
@@ -113,7 +123,7 @@ export function buildWeights(parent: Group, m: Finishes) {
   function head(side: 1 | -1) {
     const body = group(parent)
     const surfaces = [
-      part(body, shell, m.rubber),
+      part(body, shell, moulded),
       part(body, band, m.enamel),
       part(body, sleeve, m.alloy),
     ]
@@ -129,11 +139,11 @@ export function buildWeights(parent: Group, m: Finishes) {
     part(cap, insert, m.rubber, .05).scale.set(.944, .944, 1)
     part(cap, badge, ink, .118)
     part(cap, digits, m.ivory, .125).scale.set(.818, .784, .8)
-    const ribs = repeat(body, new BoxGeometry(.034, .019, .373), m.rubber, 128, (matrix, i) => {
-      const a = i * tau / 128
-      matrix.makeRotationZ(a).setPosition(-1.217 * Math.sin(a), 1.217 * Math.cos(a), -.056)
+    const ribs = repeat(body, flute, m.rubber, 104, (matrix, i) => {
+      const a = i * tau / 104
+      matrix.makeRotationZ(a).setPosition(-1.218 * Math.sin(a), 1.218 * Math.cos(a), -.056 * side)
     })
-    const trim = ring(body, m.alloy, 1.194, 1.221, .028, 0)
+    const trim = ring(body, m.alloy, 1.194, 1.236, .031, 0)
     const stamp = group(body)
     const value = part(stamp, digits, m.ivory)
     const unit = part(stamp, units, kg)
@@ -211,7 +221,7 @@ export function changePlate(parent: Group, m: Finishes, mass: string, rubber: Fi
     ctx.fillText('KG', 0, 360)
     for (const sign of [-1, 1]) ctx.fillRect(sign * 298 - 49, -10, 98, 20)
   })
-  const ink = new MeshBasicMaterial({ map, alphaTest: .45 })
+  const ink = new MeshBasicMaterial({ map, transparent: true, depthWrite: false })
   const stamp = new PlaneGeometry(2, 2)
   part(plate, stamp, ink, .094)
   part(plate, stamp, ink, -.094).rotation.y = Math.PI

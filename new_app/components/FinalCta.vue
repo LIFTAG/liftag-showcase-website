@@ -13,6 +13,17 @@ const { t, n } = useI18n({
 const { href } = useSiteLocale()
 const { t: globalT } = useI18n({ useScope: 'global' })
 const { weight, reps, logged } = useDemoSummary()
+
+// The set is logged further up the page, so the punch waits until the pass
+// reaches the middle of the screen. Logging another set punches a fresh pass.
+const pass = useTemplateRef<HTMLElement>('pass')
+const onScreen = useNearViewport(pass, '-25% 0px')
+const punched = shallowRef(false)
+watch([logged, onScreen], () => { punched.value = logged.value && (punched.value || onScreen.value) })
+
+// Keeps the set on one line at the largest size that fits, from 20 kg × 1 to
+// 297.5 kg × 30. "kg" is set at half size.
+const setLength = computed(() => `${n(weight.value)}${reps.value}`.length)
 </script>
 
 <template>
@@ -24,11 +35,12 @@ const { weight, reps, logged } = useDemoSummary()
         <NuxtLink :to="href('/get')">
           {{ t('final.action') }}
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M12 3v13m-5-5 5 5 5-5M4 16v2q0 3 3 3h10q3 0 3-3v-2" />
+            <path d="M12 3v13m-5-5 5 5 5-5" />
+            <path d="M4 16v2q0 3 3 3h10q3 0 3-3v-2" />
           </svg>
         </NuxtLink>
       </div>
-      <figure class="pass">
+      <figure ref="pass" class="pass" :class="{ logged, punched }" :style="{ '--reps': reps, '--length': setLength }">
         <figcaption>
           <img width="34" height="34" loading="lazy" src="/assets/logo.svg" alt="">
           <strong>LIFTAG</strong>
@@ -36,11 +48,14 @@ const { weight, reps, logged } = useDemoSummary()
         </figcaption>
         <div class="entry">
           <span>{{ t('training.liftName') }}</span>
-          <b>{{ n(weight) }} kg × {{ reps }}</b>
-          <span>{{ t('training.volume') }}</span>
-          <b>{{ n(weight * reps) }} kg</b>
+          <b class="set">{{ n(weight) }} <small>kg</small> × {{ reps }}</b>
+          <div class="volume">{{ t('training.volume') }} <b>{{ n(weight * reps) }} kg</b></div>
         </div>
-        <div class="code">
+        <!-- One hole per rep. -->
+        <ol class="reps" aria-hidden="true">
+          <li v-for="rep in reps" :key="rep" :style="{ '--rep': rep - 1 }" />
+        </ol>
+        <div class="stub">
           <img width="148" height="148" loading="lazy" src="/assets/qr/get.svg" :alt="globalT('common.installQr')">
           {{ t('final.scan') }}
         </div>
@@ -54,13 +69,13 @@ const { weight, reps, logged } = useDemoSummary()
   background: var(--liftag-primary);
   color: var(--liftag-ink);
   overflow: clip;
-  padding-block: clamp(68px, 8.5vw, 144px);
+  padding-block: clamp(56px, 6.4vw, 104px);
 }
 .container {
   display: grid;
-  grid-template-columns: 1.12fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
   align-items: center;
-  gap: 6vw;
+  gap: clamp(32px, 4.6vw, 72px);
 }
 h2 {
   font-size: clamp(50px, 7.3vw, 104px);
@@ -72,80 +87,168 @@ p { font-size: clamp(17px, 1.46vw, 22px); line-height: 1.4; margin: 20px 0 28px;
 a {
   display: inline-flex;
   align-items: center;
-  padding: 0 26px;
-  min-height: 58px;
-  gap: 24px;
+  justify-content: center;
+  padding: 0 28px;
+  min-height: 60px;
+  gap: 22px;
   color: var(--liftag-chalk);
   background: var(--liftag-ink);
   border-radius: 12px;
-  font: 650 18px/1 var(--liftag-font-body);
+  box-shadow: inset 0 1px #ffffff3d, 0 4px #75910a;
+  font: 650 19px/1 var(--liftag-font-body);
   text-decoration: none;
-  transition: color .25s;
+  transition: color .25s, transform .12s, box-shadow .12s;
 }
-a:hover { color: var(--liftag-primary); }
-a:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; }
+a:active { transform: translateY(3px); box-shadow: inset 0 1px #ffffff3d, 0 1px #75910a; }
+a:focus-visible { outline: 3px solid var(--liftag-ink); outline-offset: 5px; }
+@media (hover: hover) { a:hover { color: var(--liftag-primary); } }
+
+/* A two-part gym ticket: the set on the dark half, the download on the stub. */
 .pass {
-  --edge: 7cqi;
+  --edge: 5.4cqi;
+  --notch: 2.4cqi;
   justify-self: center;
+  position: relative;
+  isolation: isolate;
   container-type: inline-size;
   display: grid;
-  grid-template-columns: 61% 39%;
-  width: min(96%, 534px);
+  grid-template: auto auto auto / 63% 37%;
+  width: min(96%, 600px);
   margin: 0;
-  transform: rotate(5deg);
+  transform: rotate(4deg);
   color: var(--liftag-chalk);
-  background: linear-gradient(128deg, oklch(31% .01 225), var(--liftag-ink) 70%);
-  border-radius: clamp(14px, 1.6vw, 28px);
-  box-shadow: inset 0 2px 1px #ffffff38, 0 3px #353836, 0 22px 24px -8px #2c39004d;
+  filter: drop-shadow(0 3px 0 #30372a) drop-shadow(0 18px 14px #2c390055);
 }
+/* Both halves are notched where they tear. */
+.pass::before, .stub {
+  --tear: 100%;
+  -webkit-mask:
+    radial-gradient(circle at var(--tear) 0, #0000 var(--notch), #000 calc(var(--notch) + .5px)) top / 100% 51% no-repeat,
+    radial-gradient(circle at var(--tear) 100%, #0000 var(--notch), #000 calc(var(--notch) + .5px)) bottom / 100% 51% no-repeat;
+  mask:
+    radial-gradient(circle at var(--tear) 0, #0000 var(--notch), #000 calc(var(--notch) + .5px)) top / 100% 51% no-repeat,
+    radial-gradient(circle at var(--tear) 100%, #0000 var(--notch), #000 calc(var(--notch) + .5px)) bottom / 100% 51% no-repeat;
+}
+.pass::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 37% 0 0;
+  border-radius: 4cqi 0 0 4cqi;
+  background: linear-gradient(128deg, oklch(31% .01 225), var(--liftag-ink) 70%);
+  box-shadow: inset 0 2px 1px #ffffff38;
+}
+figcaption, .entry, .reps { grid-column: 1; margin-inline: var(--edge); }
 figcaption {
   display: flex;
   align-items: center;
-  grid-column: 1/-1;
-  gap: 1.5cqi;
-  border-bottom: 1px dashed var(--liftag-rule);
-  padding: 5cqi var(--edge);
+  gap: 1.3cqi;
+  padding-top: 4.4cqi;
 }
-figcaption img { width: 7cqi; height: auto; }
+figcaption img { width: 6cqi; height: auto; }
 strong {
-  font: 700 5cqi/1 var(--liftag-font-headline);
+  font: 700 4.4cqi/1 var(--liftag-font-headline);
   letter-spacing: -.05em;
 }
 figcaption span {
   margin-left: auto;
-  font: 500 2.85cqi/1.2 var(--liftag-font-mono);
-  color: var(--liftag-primary);
+  font: 550 max(12px, 2.7cqi)/1.2 var(--liftag-font-body);
+  color: var(--liftag-fg-mid);
 }
+.logged figcaption span { color: var(--liftag-primary); }
 .entry {
+  padding-top: 5cqi;
+  color: var(--liftag-fg-mid);
+  font: 400 max(14px, 3.2cqi)/1.2 var(--liftag-font-body);
+}
+.entry b { color: var(--liftag-chalk); }
+.set {
+  display: block;
+  margin-top: .6cqi;
+  font: 900 min(14.6cqi, 52cqi / (var(--length) * .42 + 1.6))/14.6cqi var(--liftag-font-display);
+  font-stretch: 66%;
+  white-space: nowrap;
+}
+.set small { font-size: .5em; text-transform: uppercase; }
+.volume {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 1.4cqi;
+  padding-top: 2.2cqi;
+  border-top: 1px solid var(--liftag-rule);
+}
+.volume b { font-weight: 650; }
+
+/* One hole per rep, always on one row. */
+.reps {
+  display: grid;
+  grid-template-columns: repeat(max(var(--reps), 10), 1fr);
+  align-items: center;
+  height: 5cqi;
+  margin-block: 3.2cqi 4.6cqi;
+  padding: 0;
+  list-style: none;
+}
+.reps li { --hole: min(3.8cqi, 36cqi / var(--reps)); position: relative; height: var(--hole); }
+.reps li::before, .reps li::after {
+  content: '';
+  position: absolute;
+  width: var(--hole);
+  height: var(--hole);
+  border-radius: 50%;
+}
+.reps li::before { box-shadow: inset 0 0 0 1.5px #ffffff4d; }
+.punched .reps li::before {
+  background: var(--liftag-primary);
+  box-shadow: inset 0 .5cqi .4cqi #26300099, 0 1px #ffffff3d;
+}
+/* The punched-out disc drops behind the pass. */
+.reps li::after { z-index: -2; background: var(--liftag-ink); opacity: 0; }
+
+.stub {
+  --tear: 0%;
+  grid-area: 1 / 2 / -1 / 3;
   display: grid;
   align-content: center;
-  padding: var(--edge) 0 var(--edge) var(--edge);
-  color: var(--liftag-fg-mid);
-  font-size: 3.65cqi;
-}
-.entry b {
-  color: var(--liftag-chalk);
-  font: 900 6.7cqi/1.12 var(--liftag-font-display);
-  font-stretch: 74%;
-  text-transform: uppercase;
-  margin-top: 1.4cqi;
-}
-.entry b + span { margin-top: 4cqi; }
-.code {
-  align-self: center;
-  padding-right: var(--edge);
-  font: 500 3cqi/1.25 var(--liftag-font-body);
+  gap: 1cqi;
+  padding: 2.4cqi 2cqi 3cqi 2.6cqi;
+  border-radius: 0 4cqi 4cqi 0;
+  color: var(--liftag-ink);
+  background:
+    radial-gradient(circle at 0 50%, var(--liftag-primary) .55cqi, #0000 .65cqi) 0 0 / 2cqi 2.2cqi repeat-y,
+    #fbfdf5;
+  font: 600 max(12px, 2.9cqi)/1.2 var(--liftag-font-body);
   text-align: center;
+  transform-origin: 0 100%;
 }
-.code img { display: block; width: 100%; height: auto; border-radius: 2cqi; margin-bottom: 2cqi; }
-@media (max-width: 860px) {
-  .container { grid-template-columns: 1fr; gap: 52px; }
-  h2 { font-size: clamp(44px, 11vw, 84px); }
-  .pass { width: min(96%, 460px); }
-  a { min-height: 52px; }
+.stub img { display: block; width: 100%; height: auto; }
+.punched .stub, .pass:hover .stub, .container:has(a:is(:hover, :focus-visible)) .stub { transform: translateX(1.6cqi) rotate(2deg); }
+
+@media (max-width: 680px) {
+  .container { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  h2 { font-size: clamp(48px, 14vw, 84px); }
+  p { margin: 14px 0 22px; }
+  .pass { width: min(95%, 500px); transform: rotate(3deg); }
+}
+@media (max-width: 540px) {
+  a { display: flex; }
+  /* The longer Slovak status needs the wordmark's room next to the logo. */
+  strong:lang(sk) { display: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .pass { transition: transform .6s var(--ease-out-quint); }
-  .container:focus-within .pass, .pass:hover { transform: rotate(0); }
+  .pass, .stub { transition: transform .6s var(--ease-out-quint); }
+  .pass:hover, .container:has(a:is(:hover, :focus-visible)) .pass { transform: rotate(0); }
+  .punched {
+    --beat: min(90ms, 1.1s / var(--reps));
+    animation: knock var(--beat) .25s var(--reps) ease-out;
+  }
+  .punched .reps li::before { animation: punch .16s calc(.25s + var(--rep) * var(--beat)) both; }
+  .punched .reps li::after { animation: drop .7s calc(.25s + var(--rep) * var(--beat)) cubic-bezier(.4, 0, .9, .6) both; }
+  /* The stub comes loose after the last rep. */
+  .punched .stub { transition: transform .7s calc(.45s + var(--reps) * var(--beat)) cubic-bezier(.3, 1.6, .5, 1); }
 }
+@keyframes knock { from { translate: 0 2px; } }
+@keyframes punch { from { background: #0000; box-shadow: inset 0 0 0 1.5px #ffffff4d; } 40% { scale: 1.45; } }
+@keyframes drop { from { opacity: 1; } 75% { opacity: 1; } to { opacity: 0; transform: translate(calc((var(--rep) - 4) * .5cqi), 24cqi) rotate(80deg) scaleY(.5); } }
 </style>

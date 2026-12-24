@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AUDIENCE_SYMBOLS, type AudienceId } from '~/lib/audienceSymbols'
 import { scrollToTrainerHandoff } from '~/utils/dashboardScroll'
 import { discoveryHref } from '~/utils/discovery'
 import { NAV_ACTIVE_PREFIXES, navCurrent, type NavCurrent } from '~/utils/navActive'
@@ -17,6 +18,7 @@ const open = ref(false)
 const isMobileNav = ref(false)
 const navRoot = ref<HTMLElement | null>(null)
 const mobileToggle = ref<HTMLButtonElement | null>(null)
+const drawer = ref<HTMLElement | null>(null)
 const route = useRoute()
 const { locale, basePath, href } = useSiteLocale()
 const { t } = useI18n({ useScope: 'local', messages: { en, sk } })
@@ -36,7 +38,6 @@ const sectionHref = (hash: string) => isHomeLike.value ? hash : href(`/${hash}`)
 const current = (prefixes: readonly [string, ...string[]]) => navCurrent(basePath.value, prefixes)
 
 interface PageLink { id: string, label: string, href: string, current: NavCurrent }
-type AudienceId = 'lifters' | 'owners' | 'trainers'
 interface AudienceLink { id: AudienceId, label: string, hint: string, href: string }
 
 const pageLinks = computed<PageLink[]>(() => [
@@ -141,9 +142,14 @@ async function onAudienceKeydown(event: KeyboardEvent) {
     audienceTrigger.value?.focus()
     return
   }
+  const items = audienceItems()
+  if (audienceOpen.value && (event.key === 'Home' || event.key === 'End')) {
+    event.preventDefault()
+    items.at(event.key === 'Home' ? 0 : -1)?.focus()
+    return
+  }
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
 
-  const items = audienceItems()
   const index = items.indexOf(document.activeElement as HTMLAnchorElement)
   event.preventDefault()
   if (!audienceOpen.value) {
@@ -177,7 +183,11 @@ watch(audienceOpen, (isOpen, _, onCleanup) => {
   onCleanup(() => document.removeEventListener('pointerdown', onDocumentPointerDown, true))
 })
 
-watch(() => route.fullPath, closeAudience)
+// Also covers the browser's Back button, which no click handler sees.
+watch(() => route.fullPath, () => {
+  closeAudience()
+  open.value = false
+})
 
 let _onScroll: (() => void) | null = null
 let _onResize: (() => void) | null = null
@@ -283,11 +293,41 @@ function closeOnEscape(event: KeyboardEvent) {
   mobileToggle.value?.focus()
 }
 
+// The open drawer covers the page, so Tab must not walk on into links nobody can
+// see. The bar and the drawer form one loop, with the close button inside it.
+function keepFocusInMenu(event: KeyboardEvent) {
+  if (event.key !== 'Tab' || document.querySelector(':popover-open')) return
+  const stops = [navRoot.value, drawer.value]
+    .flatMap(root => Array.from(root?.querySelectorAll<HTMLElement>('a[href], button:not(:disabled)') ?? []))
+    .filter(stop => stop.getClientRects().length > 0)
+  const [from, to] = event.shiftKey ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]]
+  if (document.activeElement !== from) return
+  event.preventDefault()
+  to?.focus()
+}
+
+// `overscroll-behavior` only holds a drawer that overflows. One that fits hands
+// the drag to the page behind it, which would then sit somewhere else on close.
+// Cancelling the gesture avoids a scroll lock, and with it the sideways jump the
+// bar would make when the page's scrollbar disappears.
+function holdPageScroll(event: TouchEvent | WheelEvent) {
+  const el = drawer.value
+  if (!el || el.scrollHeight > el.clientHeight || !event.cancelable) return
+  // Pinch and ctrl + wheel are zoom.
+  if ('touches' in event ? event.touches.length > 1 : event.ctrlKey) return
+  event.preventDefault()
+}
+
 watch(open, (isOpen, _, onCleanup) => {
   publishNavOpen(isOpen)
   if (!isOpen) return
+  if (drawer.value) drawer.value.scrollTop = 0
   document.addEventListener('keydown', closeOnEscape)
-  onCleanup(() => document.removeEventListener('keydown', closeOnEscape))
+  document.addEventListener('keydown', keepFocusInMenu)
+  onCleanup(() => {
+    document.removeEventListener('keydown', closeOnEscape)
+    document.removeEventListener('keydown', keepFocusInMenu)
+  })
 })
 
 // Scrollable distance for the progress hairline, cached. Reading
@@ -483,6 +523,9 @@ onBeforeUnmount(() => {
             :aria-describedby="`${audiencePanelId}-${audience.id}`"
             @click="onAudienceClick(audience.id, audience.href, $event)"
           >
+            <svg class="nav-symbol" viewBox="0 0 40 40" aria-hidden="true">
+              <path :transform="AUDIENCE_SYMBOLS[audience.id].turn || undefined" :d="AUDIENCE_SYMBOLS[audience.id].frame + (AUDIENCE_SYMBOLS[audience.id].slats ?? '')" />
+            </svg>
             <span class="nav-audience__title">{{ audience.label }}</span>
             <span :id="`${audiencePanelId}-${audience.id}`" class="nav-audience__hint">{{ audience.hint }}</span>
             <svg class="nav-audience__arrow" viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
@@ -544,9 +587,12 @@ onBeforeUnmount(() => {
   <!-- Mobile drawer -->
   <div
     id="mobile-navigation"
+    ref="drawer"
     class="nav-mobile-drawer"
     :class="{ 'is-open': open }"
     :aria-hidden="!open"
+    @touchmove="holdPageScroll"
+    @wheel="holdPageScroll"
   >
     <nav class="nav-drawer-pages">
       <a
@@ -568,6 +614,9 @@ onBeforeUnmount(() => {
         class="nav-drawer-audience__item"
         @click="onAudienceClick(audience.id, audience.href, $event)"
       >
+        <svg class="nav-symbol" viewBox="0 0 40 40" aria-hidden="true">
+          <path :transform="AUDIENCE_SYMBOLS[audience.id].turn || undefined" :d="AUDIENCE_SYMBOLS[audience.id].frame + (AUDIENCE_SYMBOLS[audience.id].slats ?? '')" />
+        </svg>
         <span class="nav-drawer-audience__title">{{ audience.label }}</span>
         <span class="nav-drawer-audience__hint">{{ audience.hint }}</span>
       </a>
@@ -638,6 +687,10 @@ onBeforeUnmount(() => {
 .site-nav.is-scrolled,
 .site-nav.is-open {
   background-color: var(--liftag-ink);
+}
+/* A drag that starts on the bar must not scroll the page behind the drawer. */
+.site-nav.is-open {
+  touch-action: pinch-zoom;
 }
 
 /* The rule the bar stands on. Over a hero it spans the page margins; once the
@@ -748,7 +801,8 @@ onBeforeUnmount(() => {
 }
 
 /* One label style for pages, the audience trigger and the dashboard link. Hover
-   draws a chalk rule under the label; lime is kept for the page you are on. */
+   draws an empty bar under the label; the page you are on has it loaded, in
+   lime, with a pair of plates at each end. */
 .nav-center-links {
   grid-column: 2;
   display: flex;
@@ -790,7 +844,16 @@ onBeforeUnmount(() => {
   color: var(--liftag-chalk);
 }
 .nav-link.is-active::after {
-  background: var(--liftag-primary);
+  --plate: linear-gradient(var(--liftag-primary) 0 0);
+  bottom: 2px;
+  height: 10px;
+  background:
+    var(--plate) center / 100% 2px,
+    var(--plate) left 2px center / 2px 6px,
+    var(--plate) left 5px center / 3px 10px,
+    var(--plate) right 2px center / 2px 6px,
+    var(--plate) right 5px center / 3px 10px;
+  background-repeat: no-repeat;
   transform: none;
 }
 .nav-audience.is-open .nav-link {
@@ -831,14 +894,14 @@ onBeforeUnmount(() => {
 }
 
 /* Hangs off the bar's rule: the trigger is 44px tall in a 73px bar, which puts
-   the rule 14px below it. The panel's text starts on the trigger's left edge. */
+   the rule 14px below it. The symbols start on the trigger's left edge. */
 .nav-audience__panel {
   --nav-panel-gap: 14px;
   position: absolute;
   top: calc(100% + var(--nav-panel-gap));
   left: -21px;
   z-index: 2;
-  width: 372px;
+  width: 412px;
   border: 1px solid var(--liftag-rule);
   background: var(--liftag-ink);
   opacity: 0;
@@ -867,9 +930,9 @@ onBeforeUnmount(() => {
 }
 .nav-audience__item {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: 30px 1fr auto;
   align-items: center;
-  gap: 3px 20px;
+  gap: 3px 18px;
   padding: 17px 20px 18px;
   color: var(--liftag-chalk);
   text-decoration: none;
@@ -878,13 +941,28 @@ onBeforeUnmount(() => {
 .nav-audience__item + .nav-audience__item {
   border-top: 1px solid var(--liftag-rule);
 }
+.nav-symbol {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+.nav-audience__item .nav-symbol {
+  grid-row: 1 / span 2;
+  align-self: start;
+  margin-top: 3px;
+  color: var(--nav-dim);
+  transition: color 140ms ease-out;
+}
 .nav-audience__title {
   font-size: 17px;
   line-height: 1.3;
   letter-spacing: -0.01em;
 }
 .nav-audience__hint {
-  grid-column: 1;
+  grid-column: 2;
   color: var(--nav-dim);
   font-size: 14px;
   font-weight: 400;
@@ -892,7 +970,7 @@ onBeforeUnmount(() => {
   text-wrap: pretty;
 }
 .nav-audience__arrow {
-  grid-column: 2;
+  grid-column: 3;
   grid-row: 1 / span 2;
   color: var(--nav-dim);
   stroke: currentColor;
@@ -907,9 +985,15 @@ onBeforeUnmount(() => {
 .nav-audience__item:focus-visible .nav-audience__arrow {
   color: var(--liftag-chalk);
 }
+.nav-audience__item:focus-visible .nav-symbol {
+  color: var(--liftag-primary);
+}
 @media (hover: hover) and (pointer: fine) {
   .nav-audience__item:hover {
     background: color-mix(in srgb, var(--liftag-chalk) 7%, transparent);
+  }
+  .nav-audience__item:hover .nav-symbol {
+    color: var(--liftag-primary);
   }
   .nav-audience__item:hover .nav-audience__arrow {
     color: var(--liftag-chalk);
@@ -1011,6 +1095,7 @@ onBeforeUnmount(() => {
    screen: pages set large, the audiences under them, and the two actions held at
    the thumb. */
 .nav-mobile-drawer {
+  --drawer-row: clamp(52px, 9.2svh, 78px);
   position: fixed;
   /* Follow the measured bar, including language controls and safe-area insets. */
   top: var(--liftag-nav-h, calc(73px + var(--liftag-safe-top) + var(--liftag-vv-top)));
@@ -1020,7 +1105,7 @@ onBeforeUnmount(() => {
   z-index: 99;
   display: flex;
   flex-direction: column;
-  padding: 4px var(--nav-right) calc(20px + var(--liftag-safe-bottom)) var(--nav-left);
+  padding: 4px var(--nav-right) 0 var(--nav-left);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -1049,9 +1134,10 @@ onBeforeUnmount(() => {
   flex-direction: column;
 }
 .nav-drawer-link {
+  position: relative;
   display: flex;
   align-items: center;
-  min-height: clamp(52px, 9.2svh, 78px);
+  min-height: var(--drawer-row);
   border-bottom: 1px solid var(--liftag-rule);
   color: var(--liftag-chalk);
   font-size: clamp(32px, 10.4vw, 46px);
@@ -1062,51 +1148,113 @@ onBeforeUnmount(() => {
   border-bottom: 2px solid var(--liftag-primary);
   color: var(--liftag-primary);
 }
+/* The same loaded bar as the desktop label, seen from its right sleeve: the row's
+   own rule is the bar. Without it a lime rule reads as just another divider. */
+.nav-drawer-link.is-active::after {
+  --plate: linear-gradient(var(--liftag-primary) 0 0);
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: -14px;
+  width: 26px;
+  height: 26px;
+  background:
+    var(--plate) right 8px center / 4px 14px,
+    var(--plate) right 14px center / 5px 26px;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
 .nav-drawer-link:active {
   color: var(--liftag-primary);
 }
-
-/* On phones the audiences are three plain links in one row, which keeps the app
-   download on the first screen of the drawer. The label and hints come back
-   where there is a column for them. */
-.nav-drawer-audience {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: 24px;
-  margin-top: 8px;
+@media (prefers-reduced-motion: no-preference) {
+  .nav-drawer-link.is-active::after {
+    opacity: 0;
+    transform: translate3d(26px, 0, 0);
+  }
+  .nav-mobile-drawer.is-open .nav-drawer-link.is-active::after {
+    opacity: 1;
+    transform: none;
+    transition: opacity 120ms ease-out 120ms, transform 420ms var(--nav-ease) 120ms;
+  }
 }
-.nav-drawer-audience__label,
+
+/* On phones the audiences are the homepage strip in outline: three symbols in
+   one row, which keeps the app download on the first screen of the drawer. The
+   hints come back where there is a column for them. Cells fill from the top so
+   the symbols stay level when one label takes two lines. */
+.nav-drawer-audience {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-bottom: 8px;
+}
+.nav-drawer-audience__label {
+  grid-column: 1 / -1;
+  margin: 14px 0 6px;
+  color: var(--nav-dim);
+  font-size: 14px;
+  line-height: 1.4;
+}
 .nav-drawer-audience__hint {
   display: none;
 }
 .nav-drawer-audience__item {
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  min-height: 48px;
-  color: var(--nav-dim);
+  align-items: center;
+  gap: 5px;
+  min-height: 72px;
+  padding: 8px 6px;
+  color: var(--liftag-chalk);
+  text-align: center;
   text-decoration: none;
   transition: color 140ms ease-out;
 }
+.nav-drawer-audience__item + .nav-drawer-audience__item {
+  border-left: 1px solid var(--liftag-rule);
+}
 .nav-drawer-audience__title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.25;
+  text-wrap: balance;
 }
 .nav-drawer-audience__item:active {
-  color: var(--liftag-chalk);
+  color: var(--liftag-primary);
 }
 
 .nav-drawer-actions {
   display: flex;
   gap: 10px;
   margin-top: auto;
-  padding-top: 20px;
+  padding-block: 12px calc(20px + var(--liftag-safe-bottom));
+  background: var(--liftag-ink);
+}
+/* Where the list is taller than the screen it scrolls under the actions and
+   fades out at their edge. A landscape phone has no height to spare for that. */
+@media (min-height: 480px) {
+  .nav-mobile-drawer {
+    scroll-padding-bottom: calc(96px + var(--liftag-safe-bottom));
+  }
+  .nav-drawer-actions {
+    position: sticky;
+    bottom: 0;
+  }
+  .nav-drawer-actions::before {
+    content: '';
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: 20px;
+    background: linear-gradient(transparent, var(--liftag-ink));
+    pointer-events: none;
+  }
 }
 .nav-dashboard-mobile,
 .nav-drawer-get {
   height: 54px;
-  padding: 0 20px;
+  padding: 0 clamp(12px, 4.4vw, 20px);
   font: 650 16px/1 var(--liftag-font-body);
   letter-spacing: -0.01em;
 }
@@ -1132,7 +1280,19 @@ onBeforeUnmount(() => {
     color: var(--liftag-primary);
   }
   .nav-drawer-audience__item:hover {
-    color: var(--liftag-chalk);
+    color: var(--liftag-primary);
+  }
+}
+
+/* Phones held sideways: two columns of pages instead of a long scroll. */
+@media (max-width: 768px) and (max-height: 479px) {
+  .nav-drawer-pages {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+  .nav-drawer-link {
+    font-size: 30px;
   }
 }
 
@@ -1145,31 +1305,47 @@ onBeforeUnmount(() => {
     align-content: start;
     column-gap: 7vw;
     padding-top: 20px;
+    padding-bottom: calc(20px + var(--liftag-safe-bottom));
+    scroll-padding-bottom: 0;
   }
   .nav-drawer-link {
     font-size: clamp(40px, 5vw, 56px);
   }
   .nav-drawer-audience {
     display: block;
-    margin-top: 0;
+    padding-bottom: 0;
   }
+  /* As tall as a page row, so the first rules of both columns meet. */
   .nav-drawer-audience__label {
-    display: block;
-    margin: 18px 0 8px;
-    color: var(--nav-dim);
+    display: flex;
+    align-items: center;
+    min-height: var(--drawer-row);
+    margin: 0;
+    border-bottom: 1px solid var(--liftag-rule);
     font-size: 15px;
   }
   .nav-drawer-audience__item {
+    display: grid;
+    grid-template-columns: 34px 1fr;
+    align-items: start;
+    gap: 3px 20px;
     padding: 18px 0;
+    text-align: left;
+  }
+  .nav-drawer-audience__item + .nav-drawer-audience__item {
     border-top: 1px solid var(--liftag-rule);
-    color: var(--liftag-chalk);
+    border-left: 0;
+  }
+  .nav-drawer-audience__item .nav-symbol {
+    grid-row: 1 / span 2;
+    width: 34px;
+    height: 34px;
   }
   .nav-drawer-audience__title {
     font-size: 20px;
   }
   .nav-drawer-audience__hint {
     display: block;
-    margin-top: 3px;
     color: var(--nav-dim);
     font-size: 15px;
     line-height: 1.45;

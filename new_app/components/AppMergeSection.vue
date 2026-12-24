@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { en, sk } from '~/i18n/messages/marketing'
-const { t, tm, rt } = useI18n({ useScope: 'local', messages: { en, sk } })
-const { locale } = useSiteLocale()
+import { useDemoSummary } from './home/trainingDemo'
+import { setHistory } from '~/lib/training/setHistory'
 import {
   MERGE_BODY_COUNT,
   MERGE_LOGO_INDEX,
@@ -20,12 +20,14 @@ import {
 } from '../composables/useMergeParticleField'
 import { rayDissolvedLength, rayRectVisibleLength } from '../utils/mergeRayClip'
 
+const { t, n } = useI18n({ useScope: 'local', messages: { en, sk } })
+const { href } = useSiteLocale()
+const { weight, reps } = useDemoSummary()
+const historyPoints = computed(() => setHistory(weight.value * reps.value)
+  .map(([x, y]) => [6 + x * 36, 39 - y * 30].join(',')).join(' '))
+
 interface MockApp {
-  key: string
-  name: string
-  replaces: string
-  gradient: string
-  accent: string
+  key: keyof typeof en.marketing.merge.apps
   glow: string
   /** Dominant hue, used as this app's light inside the prism core. */
   core: string
@@ -61,7 +63,6 @@ let isVisible = false
 let reduceMotion = false
 let lastMergeCss = -1
 let lastFinaleCss = -1
-let lastExitVarsKey = ''
 
 // Per-element last-applied style cache - avoids re-serializing identical
 // transform/opacity strings to ~24 elements every rAF frame.
@@ -102,10 +103,6 @@ let onMergeMobileChange: ((event: MediaQueryListEvent) => void) | null = null
 const mockApps: MockApp[] = [
   {
     key: 'set',
-    name: 'Notes',
-    replaces: 'Sets · RPE',
-    gradient: 'linear-gradient(145deg, #1cff7a 0%, #0c9f61 48%, #052a1d 100%)',
-    accent: '#d7ffe8',
     glow: 'rgba(28,255,122,0.35)',
     core: '#1cff7a',
     x: -242,
@@ -116,10 +113,6 @@ const mockApps: MockApp[] = [
   },
   {
     key: 'timer',
-    name: 'Timer',
-    replaces: 'Rest intervals',
-    gradient: 'linear-gradient(145deg, #fff27a 0%, #ffb32c 50%, #7a3000 100%)',
-    accent: '#fff8d2',
     glow: 'rgba(255,179,44,0.34)',
     core: '#ffb32c',
     x: 12,
@@ -130,10 +123,6 @@ const mockApps: MockApp[] = [
   },
   {
     key: 'stopwatch',
-    name: 'Stopwatch',
-    replaces: 'Timed sets',
-    gradient: 'linear-gradient(145deg, #69d6ff 0%, #1763ff 52%, #081541 100%)',
-    accent: '#d9f5ff',
     glow: 'rgba(76,151,255,0.34)',
     core: '#4c97ff',
     x: 242,
@@ -144,10 +133,6 @@ const mockApps: MockApp[] = [
   },
   {
     key: 'guides',
-    name: 'Exercise Guides',
-    replaces: 'Form videos',
-    gradient: 'linear-gradient(145deg, #ff75ad 0%, #ff2d55 50%, #4f0617 100%)',
-    accent: '#ffe7ef',
     glow: 'rgba(255,45,85,0.34)',
     core: '#ff2d55',
     x: 336,
@@ -158,10 +143,6 @@ const mockApps: MockApp[] = [
   },
   {
     key: 'planner',
-    name: 'Workout Planner',
-    replaces: 'Routines',
-    gradient: 'linear-gradient(145deg, #d8ff7a 0%, #ccff00 48%, #415200 100%)',
-    accent: '#0b0f02',
     glow: 'rgba(204,255,0,0.38)',
     core: '#ccff00',
     x: 232,
@@ -172,10 +153,6 @@ const mockApps: MockApp[] = [
   },
   {
     key: 'progress',
-    name: 'Progress Charts',
-    replaces: 'Analytics',
-    gradient: 'linear-gradient(145deg, #b77cff 0%, #7c3cff 48%, #190b3d 100%)',
-    accent: '#f1e7ff',
     glow: 'rgba(124,60,255,0.34)',
     core: '#7c3cff',
     x: -16,
@@ -186,10 +163,6 @@ const mockApps: MockApp[] = [
   },
   {
     key: 'calendar',
-    name: 'Calendar',
-    replaces: 'Reminders, notifications',
-    gradient: 'linear-gradient(145deg, #ffcb6b 0%, #f59e0b 46%, #5b2200 100%)',
-    accent: '#fff5d8',
     glow: 'rgba(245,158,11,0.34)',
     core: '#f59e0b',
     x: -230,
@@ -200,10 +173,6 @@ const mockApps: MockApp[] = [
   },
   {
     key: 'body',
-    name: 'Body Metrics',
-    replaces: 'Check-ins',
-    gradient: 'linear-gradient(145deg, #ff9b6b 0%, #ef4444 48%, #4b0808 100%)',
-    accent: '#ffe5dc',
     glow: 'rgba(239,68,68,0.3)',
     core: '#ef4444',
     x: -335,
@@ -213,11 +182,6 @@ const mockApps: MockApp[] = [
     depth: 0.9,
   },
 ]
-
-const localizedMockApps = computed(() => {
-  const copy = tm('marketing.merge.apps') as Array<{ name: string, replaces: string }>
-  return mockApps.map((app, index) => ({ ...app, name: rt(copy[index]?.name ?? app.name), replaces: rt(copy[index]?.replaces ?? app.replaces) }))
-})
 
 // Each mock app becomes one light in the prism core's environment, aimed from
 // where that icon sits in the orbit. Static, so it never triggers a re-render.
@@ -326,7 +290,7 @@ function updateStageScale() {
     return
   }
 
-  stageScale = clamp(rect.width / 860, 0.58, 1)
+  stageScale = clamp(Math.min((rect.width - 126) / 700, (rect.height - 166) / 494), .49, 1)
 }
 
 function cacheRayLayout() {
@@ -334,35 +298,8 @@ function cacheRayLayout() {
   const stage = stageRef.value
   if (!sticky || !stage) return
 
-  // The finale/exit transforms on .app-merge-layout and .merge-stage
-  // (--merge-exit-y/-scale, --merge-stage-exit) only activate in the last
-  // ~2% of scroll, but that's exactly where the IntersectionObserver below
-  // re-fires "entering" when scrolling back UP into the section from below.
-  // Measuring while those transforms are live bakes a shifted-up origin
-  // into --ray-ox/--ray-oy that then stays wrong for the rest of the
-  // upward scroll (the ray layer itself never carries that transform).
-  // Neutralize them for this synchronous read only.
-  const section = sectionRef.value
-  const prevExitY = section?.style.getPropertyValue('--merge-exit-y') ?? ''
-  const prevExitScale = section?.style.getPropertyValue('--merge-exit-scale') ?? ''
-  const prevStageExit = section?.style.getPropertyValue('--merge-stage-exit') ?? ''
-  if (section) {
-    section.style.setProperty('--merge-exit-y', '0px')
-    section.style.setProperty('--merge-exit-scale', '1')
-    section.style.setProperty('--merge-stage-exit', '0')
-  }
-
   const stickyRect = sticky.getBoundingClientRect()
   const stageRect = stage.getBoundingClientRect()
-
-  if (section) {
-    if (prevExitY) section.style.setProperty('--merge-exit-y', prevExitY)
-    else section.style.removeProperty('--merge-exit-y')
-    if (prevExitScale) section.style.setProperty('--merge-exit-scale', prevExitScale)
-    else section.style.removeProperty('--merge-exit-scale')
-    if (prevStageExit) section.style.setProperty('--merge-stage-exit', prevStageExit)
-    else section.style.removeProperty('--merge-stage-exit')
-  }
 
   rayOriginX = stageRect.left - stickyRect.left + stageRect.width * 0.5
   rayOriginY = stageRect.top - stickyRect.top + stageRect.height * 0.5
@@ -422,7 +359,7 @@ function appVisual(app: MockApp, p: number, finale: number, now: number) {
   const motion = appMotion(app, p, finale, now)
   const fade = smoothstep((p - 0.67) / 0.22)
   const collapseFade = smoothstep((motion.merge - 0.58) / 0.3)
-  const opacity = 0.98 * (1 - Math.max(fade * 0.94, collapseFade * 0.9))
+  const opacity = 1 - Math.max(fade, collapseFade)
   const iconSpinIntro = reduceMotion ? 0 : smootherstep((motion.merge - 0.42) / 0.42)
   return { ...motion, opacity, spinDeg: logoSpinDegrees(iconSpinIntro) }
 }
@@ -527,7 +464,6 @@ function applyAppStyles(app: MockApp, index: number, p: number, finale: number, 
   const motion = appVisual(app, p, finale, now)
   const merge = motion.merge
   const opacity = motion.opacity
-  const fade = smoothstep((p - 0.67) / 0.22)
   const icon = iconEls[index]
 
   if (icon) {
@@ -555,12 +491,12 @@ function applyAppStyles(app: MockApp, index: number, p: number, finale: number, 
 
   const caption = captionEls[index]
   if (caption) {
-    const captionOpacity = clamp(1 - merge * 1.65) * (1 - fade * 0.88)
-    const captionY = motion.y + 50 + merge * 12
+    const captionOpacity = 1 - smoothstep((merge - .03) / .22)
+    const captionY = motion.y + 47 + merge * 5
     const captionScale = 0.98 - merge * 0.16
 
     const captionOpacityStr = String(captionOpacity)
-    const captionTransformStr = `translate3d(calc(-50% + ${motion.x}px), ${captionY}px, 0) rotate(${motion.rotate}deg) scale(${captionScale})`
+    const captionTransformStr = `translate3d(calc(-50% + ${motion.x}px), ${captionY}px, 0) scale(${captionScale})`
     if (lastCaptionOpacity[index] !== captionOpacityStr) {
       caption.style.opacity = captionOpacityStr
       lastCaptionOpacity[index] = captionOpacityStr
@@ -647,7 +583,7 @@ function applyAppStyles(app: MockApp, index: number, p: number, finale: number, 
   }
 }
 
-function applyLiftagStyle(merge: number, logoIntro: number, exitLogo: number) {
+function applyLiftagStyle(merge: number, logoIntro: number) {
   const liftag = liftagRef.value
   if (!liftag) return
 
@@ -657,7 +593,7 @@ function applyLiftagStyle(merge: number, logoIntro: number, exitLogo: number) {
   const scale = 0.62 + logoIntro * 0.44
 
   const spinStr = `${spin}deg`
-  const opacityStr = String(logoIntro * (1 - exitLogo))
+  const opacityStr = String(logoIntro)
   const transformStr = `translate3d(-50%, -50%, 0) perspective(900px) rotateX(${tiltX}deg) rotateY(${tiltY}deg) scale(${scale})`
   if (lastLogoSpin !== spinStr) {
     liftag.style.setProperty('--logo-spin', spinStr)
@@ -676,23 +612,11 @@ function applyLiftagStyle(merge: number, logoIntro: number, exitLogo: number) {
 function updateAnimatedStyles(now = performance.now()) {
   const merge = mergeProgress(scrollP)
   const logoIntro = reduceMotion ? 1 : logoIntroProgress(scrollP)
-  const exit = reduceMotion ? 0 : smoothstep((scrollP - 0.975) / 0.025)
-  const copyTitleExit = reduceMotion ? 0 : smoothstep((scrollP - 0.958) / 0.036)
-  const copyTextExit = reduceMotion ? 0 : smoothstep((scrollP - 0.964) / 0.03)
-  const stageExit = reduceMotion ? 0 : smoothstep((scrollP - 0.986) / 0.014)
-  const logoExit = reduceMotion ? 0 : smoothstep((scrollP - 0.992) / 0.008)
-  const bgExit = reduceMotion ? 0 : smoothstep((scrollP - 0.966) / 0.034)
   const section = sectionRef.value
 
   if (section) {
     const mergeCss = Math.round(merge * 200) / 200
     const finaleCss = Math.round(logoIntro * 200) / 200
-    const exitCss = Math.round(exit * 200) / 200
-    const copyTitleExitCss = Math.round(copyTitleExit * 200) / 200
-    const copyTextExitCss = Math.round(copyTextExit * 200) / 200
-    const stageExitCss = Math.round(stageExit * 200) / 200
-    const bgExitCss = Math.round(bgExit * 200) / 200
-
     if (mergeCss !== lastMergeCss) {
       section.style.setProperty('--merge-p', String(mergeCss))
       lastMergeCss = mergeCss
@@ -702,54 +626,24 @@ function updateAnimatedStyles(now = performance.now()) {
       section.style.setProperty('--finale-p', String(finaleCss))
       lastFinaleCss = finaleCss
     }
-
-    const exitVarsKey = `${exitCss}|${copyTitleExitCss}|${copyTextExitCss}|${stageExitCss}|${bgExitCss}`
-    if (exitVarsKey !== lastExitVarsKey) {
-      section.style.setProperty('--merge-exit-p', String(exitCss))
-      section.style.setProperty('--merge-exit-y', `${exitCss * -220}px`)
-      section.style.setProperty('--merge-exit-scale', String(1 - exitCss * 0.02))
-      section.style.setProperty('--merge-copy-title-exit', String(copyTitleExitCss))
-      section.style.setProperty('--merge-copy-text-exit', String(copyTextExitCss))
-      section.style.setProperty('--merge-stage-exit', String(stageExitCss))
-      section.style.setProperty('--merge-bg-exit', String(bgExitCss))
-      lastExitVarsKey = exitVarsKey
-    }
   }
 
   mockApps.forEach((app, index) => applyAppStyles(app, index, scrollP, 0, now))
-  applyLiftagStyle(merge, logoIntro, logoExit)
+  applyLiftagStyle(merge, logoIntro)
   publishMergePhysics(now)
 }
 
 function tick(now: number) {
-  if (!isVisible && Math.abs(targetP - scrollP) < 0.001) return
+  if (!isVisible) return
 
   targetP = reduceMotion ? (isVisible ? 1 : targetP) : getScrollProgress()
-  const ease = reduceMotion ? 1 : 0.12
+  const ease = reduceMotion ? 1 : .16
   scrollP = lerp(scrollP, targetP, ease)
   pointerX = lerp(pointerX, targetPointerX, 0.16)
   pointerY = lerp(pointerY, targetPointerY, 0.16)
   updateAnimatedStyles(now)
 
   if (!reduceMotion) rafId = requestAnimationFrame(tick)
-}
-
-// Vue :style must not own transform/opacity/z-index. Those are written
-// every frame by rAF; a re-render that puts the unscaled orbit back on
-// the icons is the merge-section flicker, and the last-applied cache
-// then refuses to write the same string back.
-function iconBaseStyle(app: MockApp) {
-  return {
-    '--icon-gradient': app.gradient,
-    '--icon-accent': app.accent,
-    '--icon-glow': app.glow,
-  }
-}
-
-const captionBaseStyle = {
-  left: '50%',
-  top: '50%',
-  zIndex: '43',
 }
 
 function vectorBaseStyle(app: MockApp) {
@@ -768,8 +662,22 @@ function handlePointerLeave() {
   targetPointerY = 50
 }
 
+let motionQuery: MediaQueryList | undefined
+
+function syncMotion() {
+  reduceMotion = !!motionQuery?.matches
+  // Seek immediately on reload, anchor navigation or a change in motion preference.
+  cancelAnimationFrame(rafId)
+  if (reduceMotion) publishMergeArmed(false)
+  scrollP = reduceMotion ? 1 : getScrollProgress()
+  updateAnimatedStyles()
+  if (isVisible && !reduceMotion) rafId = requestAnimationFrame(tick)
+}
+
 onMounted(() => {
-  reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  motionQuery = window.matchMedia('(max-height: 540px), (min-width: 621px) and (max-width: 980px) and (max-height: 740px), (prefers-reduced-motion: reduce)')
+  motionQuery.addEventListener('change', syncMotion)
+  syncMotion()
   mergeMobileMql = window.matchMedia('(max-width: 768px)')
   isMobileParticles.value = mergeMobileMql.matches
   onMergeMobileChange = (event) => {
@@ -778,16 +686,13 @@ onMounted(() => {
   mergeMobileMql.addEventListener('change', onMergeMobileChange)
   updateStageScale()
   cacheRayLayout()
-  getScrollProgress()
-  updateAnimatedStyles()
 
   observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       isVisible = entry.isIntersecting
       if (isVisible) {
         cacheRayLayout()
-        cancelAnimationFrame(rafId)
-        rafId = requestAnimationFrame(tick)
+        syncMotion()
       } else {
         publishMergeArmed(false)
         resetMergeParticleField()
@@ -812,6 +717,7 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(rafId)
+  motionQuery?.removeEventListener('change', syncMotion)
   observer?.disconnect()
   stageResizeObserver?.disconnect()
   if (mergeMobileMql && onMergeMobileChange) {
@@ -858,12 +764,18 @@ onBeforeUnmount(() => {
           <h2 class="display merge-copy-title">
             {{ t('marketing.merge.title') }}
           </h2>
-          <p class="merge-copy-text reveal">
+          <p class="merge-copy-text">
             {{ t('marketing.merge.lead') }}
           </p>
+          <NuxtLink class="merge-download" :to="href('/get')">
+            {{ t('marketing.merge.download') }}
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 3v13m-5-5 5 5 5-5M4 16v4h16v-4" />
+            </svg>
+          </NuxtLink>
         </div>
 
-        <div ref="stageRef" class="merge-stage" :aria-label="t('marketing.merge.stageAria')">
+        <div ref="stageRef" class="merge-stage" role="img" :aria-label="t('marketing.merge.stageAria')">
           <div class="merge-rings" aria-hidden="true">
             <span></span>
             <span></span>
@@ -877,70 +789,63 @@ onBeforeUnmount(() => {
             :key="app.key"
             :ref="(el) => setIconRef(el, i)"
             class="mergeable-app"
-            :style="iconBaseStyle(app)"
           >
             <div :class="['mock-icon', `mock-icon--${app.key}`]">
-              <svg
-                :class="['mock-icon-glyph', `mock-icon-glyph--${app.key}`]"
-                viewBox="0 0 48 48"
-                fill="none"
-                stroke="currentColor"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
+              <img v-if="app.key === 'guides'" src="/assets/img/lat-pulldown.webp" loading="lazy" width="76" height="76" alt="">
+              <svg class="mock-icon-glyph" viewBox="0 0 48 48" fill="none" stroke="currentColor"
+                stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true">
                 <g v-if="app.key === 'set'">
-                  <rect x="12" y="9" width="24" height="30" rx="7" stroke-width="3.8" />
-                  <path d="M19 18h10M19 25h10" stroke-width="3.8" />
-                  <path d="M20 33.5l3.1 3.1 6.4-7.2" stroke-width="3" />
+                  <path fill="#f3bf37" stroke="none" d="M0 0h48v10H0z" />
+                  <path stroke-width=".5" stroke-opacity=".23" d="M0 21h48M0 32h48M0 43h48" />
+                  <text x="24" y="20" font-size="8">{{ n(47.5) }} × 8</text>
+                  <path stroke="var(--liftag-primary)" stroke-width="8" d="m6 29 36-2" />
+                  <text x="24" y="31" font-size="8" :textLength="36" lengthAdjust="spacingAndGlyphs">{{ n(weight) }} × {{ reps }}</text>
                 </g>
                 <g v-else-if="app.key === 'timer'">
-                  <circle cx="24" cy="26" r="14" stroke-width="4" />
-                  <path d="M24 26l8-8" stroke-width="4.4" />
-                  <path d="M18 8h12M24 8v5" stroke-width="4" />
+                  <circle cx="24" cy="24" r="18" stroke-opacity=".18" />
+                  <circle cx="24" cy="24" r="18" stroke-dasharray="82 114" stroke="#ffb346" transform="rotate(-90 24 24)" />
+                  <text x="24" y="27.5" font-size="10">1:30</text>
                 </g>
                 <g v-else-if="app.key === 'stopwatch'">
-                  <circle cx="24" cy="27" r="14" stroke-width="4" />
-                  <path d="M24 27V16M24 27h9" stroke-width="4.2" />
-                  <path d="M18 8h12M24 8v5" stroke-width="4" />
+                  <circle cx="24" cy="26" r="15" />
+                  <circle cx="24" cy="26" r="12" stroke-dasharray=".1 3.67" stroke-width="1" />
+                  <path d="M19 6h10M24 7v4M37 9l2 2" stroke-width="3" />
+                  <path d="m21 29 10-10" stroke="#e34624" />
                 </g>
-                <g v-else-if="app.key === 'guides'">
-                  <rect x="10" y="11" width="28" height="26" rx="8" stroke-width="4" />
-                  <path d="M19.5 17.5l14.5 6.5-14.5 6.5v-13Z" stroke-width="3.5" />
+                <g v-else-if="app.key === 'guides'" stroke="none">
+                  <path fill="currentColor" d="M7 39h34v1.5H7z" opacity=".6" />
+                  <path fill="currentColor" d="M7 39h16v1.5H7zM20 15l12 8-12 8z" />
                 </g>
                 <g v-else-if="app.key === 'planner'">
-                  <rect x="10" y="12" width="28" height="26" rx="7" stroke-width="4" />
-                  <path d="M16 9v7M32 9v7M12 21h24" stroke-width="3.6" />
-                  <path d="M18 29h12M18 34h8" stroke-width="3.8" />
+                  <path stroke-opacity=".65" d="M18 14h20M18 24h15M18 34h18" />
+                  <path d="m7 13 3 3 5-6M7 23l3 3 5-6" />
+                  <circle cx="10" cy="34" r="3" />
                 </g>
                 <g v-else-if="app.key === 'progress'">
-                  <path d="M10 37h28" stroke-width="3.6" />
-                  <path d="M12 31l8-9 7 5 10-14" stroke-width="4.5" />
-                  <path d="M12 31h.01M37 13h.01" stroke-width="6" />
+                  <path stroke-opacity=".2" stroke-width=".6" d="M0 9h48M0 19h48M0 29h48M0 39h48M9 0v48M19 0v48M29 0v48M39 0v48" />
+                  <polyline :points="historyPoints" stroke="var(--liftag-primary)" />
                 </g>
                 <g v-else-if="app.key === 'calendar'">
-                  <rect x="10" y="12" width="28" height="26" rx="6" stroke-width="4" />
-                  <path d="M17 8v8M31 8v8" stroke-width="3.8" />
-                  <path d="M10 21.5h28" stroke-width="3.6" />
-                  <path d="M18 27h.01M24 27h.01M30 27h.01M18 33h.01M24 33h.01M30 33h.01" stroke-width="5.4" />
+                  <text x="24" y="14" font-size="8" fill="#c33815">{{ t('marketing.merge.month') }}</text>
+                  <text x="24" y="38" font-size="26">30</text>
                 </g>
                 <g v-else>
-                  <rect x="10" y="14" width="28" height="22" rx="8" stroke-width="4" />
-                  <path d="M16 26h5l3-8 4 15 3-8h5" stroke-width="4" />
+                  <path d="M7 16Q24 4 41 16L33 27Q24 21 15 27Z" fill="currentColor" />
+                  <path d="M17 15l1 2m6-4v3m7-1-1 2" stroke="var(--liftag-ink)" stroke-width="1" />
+                  <path d="m22 25 7-8" stroke="#ff6a46" />
+                  <path d="M18 35h12" />
                 </g>
               </svg>
             </div>
           </div>
 
           <div
-            v-for="(app, i) in localizedMockApps"
+            v-for="(app, i) in mockApps"
             :key="`${app.key}-caption`"
             :ref="(el) => setCaptionRef(el, i)"
             class="mock-app-caption"
-            :style="captionBaseStyle"
           >
-            <span>{{ app.name }}</span>
-            <small>{{ app.replaces }}</small>
+            {{ t('marketing.merge.apps.' + app.key) }}
           </div>
 
           <div ref="liftagRef" class="liftag-target" :aria-label="t('marketing.merge.targetAria')">
@@ -964,15 +869,8 @@ onBeforeUnmount(() => {
 .app-merge-section {
   --merge-p: 0;
   --finale-p: 0;
-  --merge-exit-p: 0;
-  --merge-exit-y: 0px;
-  --merge-exit-scale: 1;
-  --merge-copy-title-exit: 0;
-  --merge-copy-text-exit: 0;
-  --merge-stage-exit: 0;
-  --merge-bg-exit: 0;
   position: relative;
-  min-height: var(--liftag-stable-vh-300);
+  min-height: var(--liftag-stable-vh-185);
   background: var(--liftag-ink);
   border-top: 1px solid var(--liftag-rule);
 }
@@ -982,8 +880,9 @@ onBeforeUnmount(() => {
   --ray-oy: 50%;
   position: sticky;
   top: 0;
-  height: 100vh;
-  min-height: 760px;
+  height: var(--liftag-stable-vh);
+  min-height: 520px;
+  padding-top: var(--liftag-nav-h);
   overflow: hidden;
   display: flex;
   align-items: center;
@@ -1003,9 +902,7 @@ onBeforeUnmount(() => {
   inset: 0;
   pointer-events: none;
   isolation: isolate;
-  opacity: calc(1 - var(--merge-bg-exit) * 0.7);
   background: radial-gradient(closest-side at 66% 48%, oklch(70% 0.06 147 / 12%), transparent);
-  transform: translate3d(0, calc(var(--merge-exit-y) * 0.24), 0);
   will-change: opacity, transform;
 }
 
@@ -1017,47 +914,50 @@ onBeforeUnmount(() => {
   gap: clamp(40px, 6vw, 92px);
   align-items: center;
   width: 100%;
-  transform: translate3d(0, var(--merge-exit-y), 0) scale(var(--merge-exit-scale));
-  transform-origin: center center;
-  will-change: transform;
+
 }
 
 .merge-copy {
   max-width: 620px;
 }
 
-.app-merge-section .merge-copy-title,
-.app-merge-section .merge-copy-text,
-.app-merge-section .merge-stage {
-  will-change: opacity, transform;
-}
-
 .app-merge-section .merge-copy-title {
   font-size: clamp(42px, 5.3vw, 80px);
-  max-width: 13ch;
-  opacity: calc(1 - var(--merge-copy-title-exit));
-  transform: translate3d(0, calc(var(--merge-copy-title-exit) * -34px), 0);
+  max-width: 14ch;
 }
 
 .app-merge-section .merge-copy-text {
   max-width: 38ch;
   margin: 28px 0 0;
-  color: var(--liftag-fg-mid);
+  color: var(--liftag-chalk);
   font-size: clamp(17px, 1.35vw, 21px);
   line-height: 1.5;
-  opacity: calc(1 - var(--merge-copy-text-exit));
-  transform: translate3d(0, calc(var(--merge-copy-text-exit) * -26px), 0);
+}
+
+.merge-download {
+  display: inline-flex;
+  align-items: center;
+  gap: .75em;
+  min-height: 48px;
+  margin-top: 20px;
+  border-bottom: 2px solid currentColor;
+  color: var(--liftag-primary);
+  font: 700 clamp(16px, 1.25vw, 20px)/1.2 var(--liftag-font-body);
+  text-decoration: none;
+}
+.merge-download svg { width: 1.1em; }
+.merge-download:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; }
+@media (prefers-reduced-motion: no-preference) {
+  .merge-download svg { transition: transform .24s var(--ease-out-quint); }
+  .merge-download:is(:hover, :focus-visible) svg { transform: translateY(3px); }
 }
 
 .app-merge-section .merge-stage {
   position: relative;
-  height: 690px;
-  min-height: 590px;
+  height: clamp(416px, calc(var(--liftag-stable-vh) - 96px), 690px);
   isolation: isolate;
   transform-style: preserve-3d;
   contain: layout paint style;
-  opacity: calc(1 - var(--merge-stage-exit) * 0.88);
-  transform: translate3d(0, calc(var(--merge-stage-exit) * -56px), 0);
 }
 
 .merge-rings {
@@ -1157,14 +1057,13 @@ onBeforeUnmount(() => {
   border-radius: 20px;
   display: grid;
   place-items: center;
-  color: rgba(255, 255, 255, 0.94);
-  background: var(--icon-gradient);
-  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(150deg, oklch(34% .009 220), oklch(15% .008 220) 75%);
+  color: var(--liftag-chalk);
   box-shadow:
-    0 18px 42px rgba(0, 0, 0, 0.44),
-    0 0 22px var(--icon-glow),
-    inset 0 1px 1px rgba(255, 255, 255, 0.44),
-    inset 0 -18px 30px rgba(0, 0, 0, 0.18);
+    0 12px 26px oklch(6% .005 220 / 48%),
+    0 2px 0 oklch(10% .008 220),
+    inset 0 0 0 1px oklch(94% .006 100 / 18%),
+    inset 0 2px 2px oklch(94% .006 100 / 28%);
   overflow: hidden;
   transform: translate(-50%, -50%);
   transform-origin: center;
@@ -1172,65 +1071,65 @@ onBeforeUnmount(() => {
   contain: paint;
 }
 
+.mock-icon--set,
+.mock-icon--calendar,
+.mock-icon--stopwatch {
+  background: linear-gradient(155deg, oklch(99% .006 100), oklch(88% .016 90));
+  color: var(--liftag-ink);
+}
+.mock-icon--planner {
+  color: var(--liftag-ink);
+  background: var(--liftag-primary);
+}
+.mock-icon--guides { background: oklch(40% .018 205); }
+.mock-icon img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: .8;
+}
 .mock-icon-glyph {
-  position: relative;
-  z-index: 2;
-  width: 54px;
-  height: 54px;
-  color: currentColor;
-  stroke-width: 3.2px;
-  opacity: 1;
+  width: 100%;
+  height: 100%;
   transform: rotate(var(--app-spin, 0deg));
-  transform-box: fill-box;
-  transform-origin: center;
-  will-change: transform;
 }
-
-.mock-icon-glyph * {
-  vector-effect: non-scaling-stroke;
+.mock-icon-glyph text {
+  font-family: var(--liftag-font-body);
+  font-weight: 800;
+  letter-spacing: -.04em;
+  text-anchor: middle;
+  stroke: none;
 }
+.mock-icon-glyph text:not([fill]) { fill: currentColor; }
 
 .mock-app-caption {
   position: absolute;
   top: 50%;
   left: 50%;
-  box-sizing: border-box;
-  width: 118px;
-  text-align: center;
-  padding: 7px 8px;
-  border-radius: 12px;
-  background: rgba(6, 6, 6, 0.58);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.34);
-  contain: layout paint style;
+  z-index: 43;
+  white-space: nowrap;
+  color: var(--liftag-chalk);
+  font: 600 14px/1.1 var(--liftag-font-body);
   will-change: transform, opacity;
   opacity: 0;
-  transform: translate(
-    calc(-50% + var(--label-x, 0px)),
-    calc(-50% + var(--label-y, 72px) + var(--caption-y, 0px))
-  );
-  transition: none;
-  transform-origin: 50% 0;
-  white-space: normal;
 }
 
-.mock-app-caption span,
 .liftag-target-label span {
   display: block;
   font-family: var(--liftag-font-headline);
-  font-size: 12px;
+  font-size: 18px;
   font-weight: 800;
   line-height: 1.05;
   letter-spacing: -0.01em;
-  color: #fff;
+  color: var(--liftag-chalk);
 }
 
-.mock-app-caption small,
 .liftag-target-label small {
   display: block;
   margin-top: 5px;
   font-family: var(--liftag-font-mono);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 500;
   letter-spacing: 0.03em;
   line-height: 1.2;
@@ -1337,59 +1236,30 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 980px) {
-  .app-merge-section {
-    min-height: max(1750px, var(--liftag-stable-vh-220));
-  }
-
-  .app-merge-sticky {
-    height: var(--liftag-stable-vh);
-    min-height: 880px;
-  }
-
+  .app-merge-sticky { min-height: 720px; }
   .app-merge-layout {
     grid-template-columns: 1fr;
-    gap: 34px;
+    gap: 12px;
     align-content: center;
   }
-
-  .merge-copy {
-    max-width: 620px;
-  }
-
+  .app-merge-section .merge-copy-title { max-width: 100%; }
   .app-merge-section .merge-copy-text {
     max-width: 560px;
+    margin-top: 14px;
     font-size: 16px;
   }
-
+  .merge-download { margin-top: 8px; min-height: 44px; }
   .app-merge-section .merge-stage {
-    height: 500px;
-    min-height: 500px;
+    height: clamp(390px, calc(var(--liftag-stable-vh) - 310px), 560px);
   }
-
 }
 
 @media (max-width: 620px) {
-  .app-merge-section {
-    min-height: var(--liftag-stable-vh-220);
-  }
-
-  .app-merge-sticky {
-    min-height: 0;
-  }
-
-  .app-merge-layout {
-    gap: clamp(8px, 2vh, 18px);
-  }
-
-  .app-merge-section .merge-copy-text {
-    margin-top: 14px;
-    font-size: 14px;
-    line-height: 1.45;
-  }
-
+  .app-merge-sticky { min-height: 605px; }
+  .app-merge-section .merge-copy-title { font-size: clamp(34px, 9.5vw, 48px); }
+  .app-merge-section .merge-copy-text { font-size: 15px; line-height: 1.45; }
   .app-merge-section .merge-stage {
-    height: clamp(290px, var(--liftag-stable-vh-39), 360px);
-    min-height: 290px;
+    height: clamp(284px, var(--liftag-stable-vh-39), 360px);
   }
 
   .merge-rings span {
@@ -1410,14 +1280,9 @@ onBeforeUnmount(() => {
   }
 
   .mock-icon {
-    width: 64px;
-    height: 64px;
-    border-radius: 17px;
-  }
-
-  .mock-icon-glyph {
-    width: 38px;
-    height: 38px;
+    width: clamp(46px, 15vw, 64px);
+    height: clamp(46px, 15vw, 64px);
+    border-radius: 25%;
   }
 
   .mock-app-caption {
@@ -1443,39 +1308,7 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (max-width: 620px) and (max-height: 700px) {
-  .app-merge-layout {
-    padding-top: 16px;
-  }
-}
-
-@media (max-width: 620px) and (max-height: 600px) {
-  .app-merge-layout {
-    gap: 0;
-  }
-
-  .app-merge-section .merge-copy-text {
-    display: none !important;
-  }
-
-  .app-merge-section .merge-stage {
-    height: 260px;
-    min-height: 260px;
-  }
-
-  .mock-icon {
-    width: 58px;
-    height: 58px;
-    border-radius: 15px;
-  }
-
-  .mock-icon-glyph {
-    width: 35px;
-    height: 35px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
+@media (max-height: 540px), (min-width: 621px) and (max-width: 980px) and (max-height: 740px), (prefers-reduced-motion: reduce) {
   .app-merge-section { min-height: 0; }
   .app-merge-sticky {
     position: relative;

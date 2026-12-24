@@ -10,15 +10,19 @@ const video = useTemplateRef<HTMLVideoElement>('video')
 const scanning = shallowRef(false)
 const playing = shallowRef(false)
 const open = shallowRef(false)
+// The exercise name waits, dimmed, until the first scan finds it.
+const armed = shallowRef(false)
+const found = shallowRef(false)
 let cut: ReturnType<typeof setTimeout> | undefined
 let observer: IntersectionObserver | undefined
 
 function play() {
+  found.value = true
   // A blocked or failed clip leaves the wide shot and the button in place.
   video.value?.play().catch(() => { scanning.value = false })
 }
 
-// The beam crosses the tag, then the picture cuts from the machine to its video.
+// The beam crosses the tag, then the camera pushes in from the machine to the rep.
 function scan(delay = 720) {
   if (scanning.value || !video.value) return
   scanning.value = true
@@ -34,6 +38,7 @@ function toggle() {
 
 onMounted(() => {
   let played = matchMedia('(prefers-reduced-motion: reduce)').matches
+  armed.value = !played
   observer = new IntersectionObserver(([entry]) => {
     if (!entry?.isIntersecting) {
       clearTimeout(cut)
@@ -58,13 +63,12 @@ onBeforeUnmount(() => {
     <div class="container">
       <SectionTitle id="scan-title" :max="1240">{{ t('marketing.scan.title') }}</SectionTitle>
 
-      <div id="demo" class="scene" :class="{ scanning, open }">
+      <div id="demo" class="scene" :class="{ scanning, open, armed, found }">
         <div class="tag">
           <div class="sticker" @click="toggle">
             <img :src="sticker" :alt="t('marketing.scan.tagAlt')" width="827" height="874" loading="lazy" decoding="async" draggable="false">
           </div>
-          <p>{{ t('marketing.scan.tag') }}</p>
-          <button type="button" @click="toggle">
+          <button type="button" :class="{ opened: open }" @click="toggle">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path v-if="playing" d="M8 5v14M16 5v14" />
               <path v-else-if="open" d="m7 4 12 8-12 8z" />
@@ -72,6 +76,7 @@ onBeforeUnmount(() => {
             </svg>
             {{ t(`marketing.scan.${playing ? 'pause' : open ? 'play' : 'scan'}`) }}
           </button>
+          <p>{{ t('marketing.scan.tag') }}</p>
         </div>
 
         <div ref="film" class="film">
@@ -110,7 +115,7 @@ onBeforeUnmount(() => {
      create a stacking context. */
   isolation: isolate;
   overflow: clip;
-  padding-top: clamp(76px, 8.4vw, 124px);
+  padding-top: clamp(64px, 6.4vw, 96px);
   color: var(--liftag-chalk);
   background: var(--liftag-ink);
 }
@@ -118,7 +123,7 @@ onBeforeUnmount(() => {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: center;
-  margin-top: clamp(28px, 3.6vw, 56px);
+  margin-top: clamp(24px, 2.6vw, 40px);
 }
 p {
   margin: 0;
@@ -130,14 +135,16 @@ p {
 .tag { grid-area: 1 / 1 / 2 / 4; position: relative; z-index: 1; }
 .sticker {
   position: relative;
-  width: clamp(200px, 21.5vw, 306px);
+  width: clamp(190px, 19.4vw, 280px);
   overflow: hidden;
   cursor: pointer;
   border-radius: 9% / 8.5%;
   transform: perspective(900px) rotateX(2deg) rotateY(13deg);
   transform-origin: left;
   box-shadow: 1px 1px #4a4d45, 2px 2px #34362f, 4px 4px #1d1f1a, 26px 38px 56px #000c;
+  transition: transform .5s var(--ease-out-expo);
 }
+.sticker:active { transform: perspective(900px) rotateX(1deg) rotateY(4deg) scale(.985); }
 .sticker img { width: 100%; height: auto; }
 .sticker::after {
   content: '';
@@ -149,28 +156,31 @@ p {
   background: linear-gradient(transparent, rgb(204 255 0 / .3));
 }
 /* Above the shadow the sticker throws. */
-.tag p { position: relative; z-index: 1; margin-top: 26px; max-width: 19em; }
+.tag :is(p, button) { position: relative; z-index: 1; }
+.tag p { margin-top: 18px; max-width: 19em; }
 button {
   display: inline-flex;
   align-items: center;
   gap: .7em;
   min-height: 52px;
-  margin-top: 20px;
+  margin-top: 24px;
   padding: 0 22px;
   border: 0;
   border-radius: 12px;
-  color: var(--liftag-chalk);
-  background: #30322b;
-  box-shadow: inset 0 1px #ffffff2e, inset 0 -1px #0007;
+  color: var(--liftag-ink);
+  background: var(--liftag-primary);
+  box-shadow: inset 0 1px #ffffff80, inset 0 -1px #0005;
   font: 650 17px/1.1 var(--liftag-font-body);
   font-stretch: 112%;
   white-space: nowrap;
   transition: color .2s, background-color .2s, transform .3s var(--ease-out-expo);
 }
+button.opened { color: var(--liftag-chalk); background: #30322b; box-shadow: inset 0 1px #ffffff2e, inset 0 -1px #0007; }
 button:active { transform: translateY(2px); }
 button:focus-visible { outline: 2px solid var(--liftag-chalk); outline-offset: 4px; }
 @media (hover: hover) {
   button:hover { color: var(--liftag-ink); background: var(--liftag-chalk); }
+  .sticker:hover:not(:active) { transform: perspective(900px) rotateX(1deg) rotateY(5deg); }
 }
 svg { flex: none; width: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
 
@@ -186,14 +196,18 @@ svg { flex: none; width: 20px; fill: none; stroke: currentColor; stroke-width: 2
     linear-gradient(90deg, transparent 3%, black 22% 84%, transparent),
     linear-gradient(transparent, black 9% 82%, transparent);
   mask-composite: intersect;
+  /* The lifter is 1.73 times larger in the video. Scaling both shots around
+     this point keeps the same person in the same place through the cut. */
+  transform-origin: 49% 57%;
 }
-video { opacity: 0; pointer-events: none; }
-.open video { opacity: 1; }
+video { opacity: 0; pointer-events: none; transform: scale(.578); }
+.open video { opacity: 1; transform: none; }
+.open img.shot { transform: scale(1.73); }
 .open :is(img.shot, .wire, .mounted) { opacity: 0; }
 .wire {
   position: absolute;
   top: 44%;
-  left: 9%;
+  left: 7%;
   right: 67%;
   height: 1px;
   background: color-mix(in oklab, var(--liftag-chalk) 45%, transparent);
@@ -228,28 +242,43 @@ h3 {
   text-transform: uppercase;
 }
 h3:lang(sk) { font-size: clamp(40px, 5.1vw, 75px); }
+/* The scan carries on through the name. The padding keeps Slovak accents
+   inside the painted box. */
+.armed h3 {
+  padding-block: .2em;
+  margin-block: -.2em calc(22px - .2em);
+  color: transparent;
+  background: linear-gradient(100deg, var(--liftag-chalk) 0 44%, var(--liftag-primary) 50%, color-mix(in oklab, var(--liftag-chalk) 46%, var(--liftag-ink)) 56%) 100% 0 / 230% 100%;
+  background-clip: text;
+}
+.armed.found h3 { background-position: 0 0; }
 .match p + p { margin-top: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .scanning .sticker::after { animation: beam .72s cubic-bezier(.45, 0, .3, 1); }
-  .scanning .wire::after { animation: carry .3s .42s cubic-bezier(.6, 0, .8, .2) both; }
-  .open h3 { animation: lock .7s var(--ease-out-expo); }
+  .scanning .sticker::after { animation: beam .62s cubic-bezier(.45, 0, .3, 1); }
+  .scanning .wire::after { animation: carry .26s .36s cubic-bezier(.6, 0, .8, .2) both; }
+  .scanning .mounted { animation: read .5s .6s var(--ease-out-expo) both; }
+  .shot { transition: transform .85s cubic-bezier(.7, 0, .15, 1), opacity .34s .2s; }
+  :is(.wire, .mounted) { transition: opacity .3s .55s; }
+  .open :is(.wire, .mounted) { transition: opacity .12s; }
+  .armed.found h3 { transition: background-position .9s cubic-bezier(.45, 0, .2, 1); }
 }
 @keyframes beam { to { transform: translateY(300%); } }
 @keyframes carry { to { transform: scaleX(1); } }
-@keyframes lock { from { clip-path: inset(-20% 100% -5% 0); } to { clip-path: inset(-20% -2% -5% 0); } }
+@keyframes read { from { outline-offset: 16px; } }
 
 @media (max-width: 860px) {
   .scene { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); column-gap: clamp(18px, 5vw, 40px); }
   .tag { display: contents; }
   .sticker { grid-area: 1 / 1 / 3 / 2; align-self: start; width: 100%; max-width: 280px; z-index: 1; }
   .tag p { grid-area: 1 / 2; margin: 0; align-self: end; }
-  button { grid-area: 2 / 2; justify-self: start; align-self: start; min-height: 48px; margin-top: 16px; padding: 0 14px; gap: .5em; font-size: 16px; }
+  button { grid-area: 2 / 2; align-self: start; justify-content: center; min-height: 50px; margin-top: 14px; padding: 0 12px; gap: .5em; font-size: 16px; }
   /* Wider than the screen: the section trims the empty sides of the shot. */
   .film { grid-area: 3 / 1 / 4 / 3; justify-self: center; width: min(136vw, 800px); margin-top: 8px; }
   .wire { display: none; }
   .match { grid-area: 4 / 1 / 5 / 3; margin-top: clamp(-56px, -9vw, -28px); }
   .match p { max-width: 32em; }
-  h3, h3:lang(sk) { margin-bottom: 16px; font-size: clamp(44px, 13.4vw, 92px); }
+  h3, h3:lang(sk) { margin-bottom: 16px; font-size: clamp(38px, 13.4vw, 92px); }
+  .armed h3 { margin-bottom: calc(16px - .2em); }
 }
 </style>

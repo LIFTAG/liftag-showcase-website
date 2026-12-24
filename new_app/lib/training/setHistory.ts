@@ -1,6 +1,9 @@
-// Both the paper graph and the logger use the same sample sessions.
+// The rack shows load and reps. The logger, notebook and chart plot the
+// volume of those same sets, including the visitor's set when available.
+export const pulldownHistory = [[40, 8], [40, 9], [42.5, 8], [45, 7], [45, 8], [47.5, 8]] as const
+
 export function setHistory(volume?: number) {
-  const values = [280, 300, 290, 330, 355, 360, 355, 380]
+  const values = pulldownHistory.map(([kg, reps]) => kg * reps)
   if (volume !== undefined) values.push(volume)
   const min = Math.min(...values)
   const range = Math.max(...values) - min

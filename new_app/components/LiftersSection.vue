@@ -4,13 +4,27 @@ import { en, sk } from '~/i18n/messages/marketing'
 const { t, tm, rt } = useI18n({ useScope: 'local', messages: { en, sk } })
 const { href } = useSiteLocale()
 
-// One chest day in the app, in the order a lifter meets the screens.
-const SCREENS = ['exercises', 'active-session', 'log-set', 'history', 'progression']
-const SIZES = '(min-width: 960px) clamp(290px, 27vw, 380px), min(70vw, 300px)'
+// One chest day in the app, in the order a lifter meets the screens. `tap` is
+// the control on that screen that leads to the next one: x, y, width, height
+// and corner radius. `look` is the height a cropped phone centres on. Both are
+// pixels of the 800 × 1739 captures. `finger` is where on the control the tap
+// lands, in percent, clear of its label.
+const WIDTH = 800
+const HEIGHT = 1739
+const SCREENS = [
+  { name: 'exercises', tap: [407, 317, 365, 243, 16], finger: [50, 50], look: 300 },
+  { name: 'active-session', tap: [33, 796, 734, 141, 30], finger: [60, 50], look: 850 },
+  { name: 'log-set', tap: [28, 1046, 744, 111, 56], finger: [84, 50], look: 830 },
+  { name: 'history', tap: [563, 821, 63, 63, 32], finger: [50, 50], look: 690 },
+  { name: 'progression', tap: [56, 988, 716, 310, 24], finger: [80, 70], look: 1130 },
+] as const
+const LAST = SCREENS.length - 1
+const SIZES = '(min-width: 960px) min(27vw, 380px), min(82vw, 340px)'
+const SWIPE = 40
 
 const steps = computed(() =>
   (tm('marketing.lifters.steps') as Array<{ title: string, body: string, alt: string }>).map((step, i) => {
-    const src = `/assets/screens/${SCREENS[i]}`
+    const src = `/assets/screens/${SCREENS[i]!.name}`
     return {
       title: rt(step.title),
       body: rt(step.body),
@@ -23,103 +37,168 @@ const steps = computed(() =>
 
 const active = ref(0)
 const previous = ref(-1)
+/** Set when the phone itself was tapped, so the next screen opens from there. */
+const tapped = ref(false)
+const spot = useTemplateRef<HTMLElement>('spot')
 
-function show(index: number) {
-  if (index === active.value) return
+const spotStyle = computed(() => {
+  const { tap: [x, y, width, height, radius], finger } = SCREENS[active.value]!
+  return {
+    '--finger-x': `${finger[0]}%`,
+    '--finger-y': `${finger[1]}%`,
+    left: `${x / WIDTH * 100}%`,
+    top: `${y / HEIGHT * 100}%`,
+    width: `${width / WIDTH * 100}%`,
+    height: `${height / HEIGHT * 100}%`,
+    borderRadius: `calc(var(--device) * ${radius / WIDTH})`,
+  }
+})
+const phoneStyle = computed(() => {
+  const { tap: [x, y, width, height], finger } = SCREENS[Math.max(0, previous.value)]!
+  return {
+    '--look': SCREENS[active.value]!.look / WIDTH,
+    '--from-x': `${(x + width * finger[0] / 100) / WIDTH * 100}%`,
+    '--from-y': `${(y + height * finger[1] / 100) / HEIGHT * 100}%`,
+  }
+})
+
+function show(index: number, fromPhone = false) {
+  if (index === active.value || index < 0 || index > LAST) return
   previous.value = active.value
   active.value = index
+  tapped.value = fromPhone
 }
 
-// Below this width every step sits open in a swipeable row, so the headings
-// stop being buttons. CSS owns the layout; this only keeps the semantics honest.
-const compact = ref(false)
-let compactMql: MediaQueryList | null = null
-const syncCompact = () => { compact.value = compactMql?.matches ?? false }
+async function advance() {
+  show(active.value + 1, true)
+  if (active.value < LAST) return
+  // The last screen's control is a link, so keyboard focus has to move to it.
+  await nextTick()
+  spot.value?.focus({ preventScroll: true })
+}
 
-onMounted(() => {
-  compactMql = window.matchMedia('(max-width: 959.98px)')
-  compactMql.addEventListener('change', syncCompact)
-  syncCompact()
-})
-onBeforeUnmount(() => compactMql?.removeEventListener('change', syncCompact))
+let start: { x: number, y: number } | null = null
+let swiped = false
+
+function down(event: PointerEvent) {
+  swiped = false
+  start = event.pointerType === 'mouse' ? null : { x: event.clientX, y: event.clientY }
+}
+
+function up(event: PointerEvent) {
+  if (!start) return
+  const dx = event.clientX - start.x
+  const dy = event.clientY - start.y
+  start = null
+  if (Math.abs(dx) < SWIPE || Math.abs(dx) < Math.abs(dy)) return
+  swiped = true
+  show(active.value + (dx < 0 ? 1 : -1))
+}
+
+/** A swipe that starts on the tap target must not count as a tap as well. */
+function guard(event: MouseEvent) {
+  if (!swiped) return
+  swiped = false
+  event.preventDefault()
+  event.stopPropagation()
+}
 </script>
 
 <template>
   <section id="lifters" class="lifters">
     <div class="container">
       <div class="lifters__grid">
-        <div class="lifters__panel" aria-hidden="true" />
-
         <div class="lifters__intro">
           <h2 class="display lifters__title">{{ t('marketing.lifters.title') }}</h2>
           <p class="lifters__lead">{{ t('marketing.lifters.lead') }}</p>
         </div>
 
         <div
-          class="lifters__rail"
-          :class="{ 'is-moving': previous >= 0, 'is-upward': previous > active }"
-          :role="compact ? 'region' : undefined"
-          :aria-label="compact ? t('marketing.lifters.screens') : undefined"
-          :tabindex="compact ? 0 : undefined"
+          class="lifters__stage"
+          role="group"
+          :aria-label="t('marketing.lifters.screens')"
+          @pointerdown="down"
+          @pointerup="up"
+          @pointercancel="start = null"
+          @click.capture="guard"
         >
-          <ol class="lifters__steps">
-            <li
+          <div
+            class="lifters__phone"
+            :class="{ 'is-moving': previous >= 0, 'is-upward': previous > active, 'is-tapped': tapped }"
+            :style="phoneStyle"
+          >
+            <img
               v-for="(step, i) in steps"
               :key="step.src"
-              class="step"
               :class="{ 'is-active': active === i, 'is-previous': previous === i }"
+              :src="step.src"
+              :srcset="step.srcset"
+              :sizes="SIZES"
+              :alt="step.alt"
+              :width="WIDTH"
+              :height="HEIGHT"
+              loading="lazy"
+              decoding="async"
+              draggable="false"
             >
-              <div class="step__copy">
-                <h3 class="step__title">
-                  <span v-if="compact" class="step__label">{{ step.title }}</span>
-                  <button
-                    v-else
-                    type="button"
-                    class="step__label"
-                    :aria-expanded="active === i"
-                    :aria-disabled="active === i || undefined"
-                    :aria-controls="`lifters-step-${i}`"
-                    @click="show(i)"
-                  >{{ step.title }}</button>
-                </h3>
-                <div :id="`lifters-step-${i}`" class="step__fold">
-                  <div class="step__body">
-                    <p>
-                      {{ step.body }}
-                      <i18n-t v-if="i === 0" keypath="marketing.lifters.libraryPrompt" tag="span">
-                        <template #pullUp>
-                          <NuxtLink :to="href('/exercises/pull-up')">{{ t('marketing.lifters.libraryLinkPullUp') }}</NuxtLink>
-                        </template>
-                        <template #overheadPress>
-                          <NuxtLink :to="href('/exercises/standing-barbell-overhead-press')">{{ t('marketing.lifters.libraryLinkOverheadPress') }}</NuxtLink>
-                        </template>
-                        <template #romanianDeadlift>
-                          <NuxtLink :to="href('/exercises/barbell-romanian-deadlift-rdl')">{{ t('marketing.lifters.libraryLinkRomanianDeadlift') }}</NuxtLink>
-                        </template>
-                      </i18n-t>
-                    </p>
-                    <NuxtLink v-if="i === 0" :to="href('/exercises')" class="step__link">
-                      {{ t('marketing.lifters.libraryLink') }}
-                    </NuxtLink>
-                  </div>
-                </div>
-              </div>
-
-              <figure class="step__screen" :aria-hidden="!compact && active !== i ? true : undefined">
-                <img
-                  :src="step.src"
-                  :srcset="step.srcset"
-                  :sizes="SIZES"
-                  :alt="step.alt"
-                  width="800"
-                  height="1739"
-                  loading="lazy"
-                  decoding="async"
-                >
-              </figure>
-            </li>
-          </ol>
+            <button
+              v-if="active < LAST"
+              type="button"
+              class="lifters__spot"
+              :style="spotStyle"
+              :aria-label="steps[active + 1]!.title"
+              @click="advance"
+            />
+            <a
+              v-else
+              ref="spot"
+              href="#progress"
+              class="lifters__spot"
+              :style="spotStyle"
+              :aria-label="t('marketing.progress.title')"
+            />
+          </div>
+          <span class="sr-only" role="status">{{ tapped ? `${steps[active]!.title}. ${steps[active]!.body}` : '' }}</span>
         </div>
+
+        <ol class="lifters__steps">
+          <li v-for="(step, i) in steps" :key="step.src" class="step" :class="{ 'is-active': active === i }">
+            <h3 class="step__title">
+              <button
+                type="button"
+                class="step__label"
+                :aria-expanded="active === i"
+                :aria-disabled="active === i || undefined"
+                :aria-controls="`lifters-step-${i}`"
+                @click="show(i)"
+              >
+                {{ step.title }}
+                <span class="step__hole" aria-hidden="true" />
+              </button>
+            </h3>
+            <div :id="`lifters-step-${i}`" class="step__fold">
+              <div class="step__body">
+                <p>
+                  {{ step.body }}
+                  <i18n-t v-if="i === 0" keypath="marketing.lifters.libraryPrompt" tag="span">
+                    <template #pullUp>
+                      <NuxtLink :to="href('/exercises/pull-up')">{{ t('marketing.lifters.libraryLinkPullUp') }}</NuxtLink>
+                    </template>
+                    <template #overheadPress>
+                      <NuxtLink :to="href('/exercises/standing-barbell-overhead-press')">{{ t('marketing.lifters.libraryLinkOverheadPress') }}</NuxtLink>
+                    </template>
+                    <template #romanianDeadlift>
+                      <NuxtLink :to="href('/exercises/barbell-romanian-deadlift-rdl')">{{ t('marketing.lifters.libraryLinkRomanianDeadlift') }}</NuxtLink>
+                    </template>
+                  </i18n-t>
+                </p>
+                <NuxtLink v-if="i === 0" :to="href('/exercises')" class="step__link">
+                  {{ t('marketing.lifters.libraryLink') }}
+                </NuxtLink>
+              </div>
+            </div>
+          </li>
+        </ol>
       </div>
     </div>
   </section>
@@ -133,8 +212,13 @@ onBeforeUnmount(() => compactMql?.removeEventListener('change', syncCompact))
   background: var(--liftag-ink);
 }
 
+.lifters__grid {
+  --device: min(82vw, 340px);
+  --slab: clamp(50px, 13.6vw, 64px);
+}
+
 .lifters__intro {
-  padding-block: clamp(72px, 20vw, 104px) 40px;
+  padding-block: clamp(64px, 18vw, 96px) 32px;
 }
 
 .lifters__title {
@@ -143,51 +227,182 @@ onBeforeUnmount(() => compactMql?.removeEventListener('change', syncCompact))
 
 .lifters__lead {
   max-width: 36em;
-  margin: 24px 0 0;
+  margin: 18px 0 0;
   font-size: clamp(17px, 1.3vw, 20px);
   line-height: 1.5;
   color: color-mix(in oklch, var(--liftag-chalk) 80%, var(--liftag-ink));
   text-wrap: pretty;
 }
 
-/* Small screens: the whole workout side by side on lime, one swipe per step. */
-.lifters__panel {
-  display: none;
-}
-
-.lifters__rail {
+/* Small screens: a close-up of the phone that pans to the part each step is
+   about, so the app's own type stays readable and all five steps still fit
+   under it. */
+.lifters__stage {
+  --window: clamp(300px, 41svh, 430px);
+  position: relative;
+  height: var(--window);
   margin-inline: calc(50% - 50vw);
-  padding-inline: calc(50vw - 50%);
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: thin;
-  scrollbar-color: var(--liftag-ink) transparent;
-  color: var(--liftag-ink);
+  overflow: clip;
+  touch-action: pan-y;
   background: var(--liftag-primary);
 }
 
-.lifters__rail:focus-visible {
-  outline: 3px solid var(--liftag-ink);
-  outline-offset: -6px;
+.lifters__phone {
+  position: relative;
+  width: var(--device);
+  aspect-ratio: 800 / 1739;
+  margin-inline: auto;
+  border-radius: calc(var(--device) * 0.13);
+  background: var(--liftag-ink);
+  box-shadow:
+    0 0 0 calc(var(--device) * 0.026) var(--liftag-ink),
+    0 0 0 calc(var(--device) * 0.026 + 1.5px) oklch(42% 0.01 210);
+  transform: translateY(clamp(
+    var(--window) - var(--device) * 2.174 - 32px,
+    var(--window) / 2 - var(--device) * var(--look),
+    32px
+  ));
+  transition: transform 760ms var(--ease-out-expo);
 }
 
+.lifters__phone img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  visibility: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.lifters__phone img.is-previous {
+  z-index: 1;
+  visibility: visible;
+}
+
+.lifters__phone img.is-active {
+  z-index: 2;
+  visibility: visible;
+}
+
+.is-moving img.is-active {
+  animation: lifters-screen-rise 620ms var(--ease-out-expo);
+}
+
+.is-moving.is-upward img.is-active {
+  animation-name: lifters-screen-drop;
+}
+
+/* Tapping the phone opens the next screen from under the finger. */
+.is-moving.is-tapped img.is-active {
+  animation: lifters-screen-open 720ms var(--ease-out-quart);
+}
+
+/* The app's own button is the control. It gets a chalk edge and a fingertip
+   that presses it; on the next screen both glide to the next button. */
+.lifters__spot {
+  position: absolute;
+  z-index: 3;
+  display: block;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: 0 0 0 2px var(--liftag-chalk);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    left 620ms var(--ease-out-expo),
+    top 620ms var(--ease-out-expo),
+    width 620ms var(--ease-out-expo),
+    height 620ms var(--ease-out-expo),
+    border-radius 620ms var(--ease-out-expo),
+    background-color 160ms ease;
+}
+
+.lifters__spot::before,
+.lifters__spot::after {
+  content: '';
+  position: absolute;
+  left: var(--finger-x);
+  top: var(--finger-y);
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 50%;
+}
+
+.lifters__spot::before {
+  background: color-mix(in oklch, var(--liftag-chalk) 42%, transparent);
+  box-shadow: inset 0 0 0 2px var(--liftag-chalk), 0 3px 12px #0008;
+  animation: lifters-press 2.4s var(--ease-out-quart) infinite;
+}
+
+.lifters__spot::after {
+  box-shadow: 0 0 0 2px var(--liftag-chalk);
+  opacity: 0;
+  animation: lifters-ripple 2.4s var(--ease-out-quart) infinite;
+}
+
+.lifters__spot:active {
+  background: color-mix(in oklch, var(--liftag-chalk) 26%, transparent);
+}
+
+.lifters__spot:focus-visible {
+  outline: 3px solid var(--liftag-primary);
+  outline-offset: 3px;
+}
+
+/* The steps are plates on a weight stack: the chosen one is lime and pinned. */
 .lifters__steps {
-  display: flex;
-  gap: 32px;
-  width: max-content;
   margin: 0;
-  padding: 48px 16px 56px 0;
+  padding: 0 0 28px;
   list-style: none;
 }
 
 .step {
-  --device: min(70vw, 300px);
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  width: var(--device);
-  scroll-snap-align: center;
+  position: relative;
+  isolation: isolate;
+  transition: color 220ms ease;
+}
+
+.step::before,
+.step::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-inline: calc(50% - 50vw);
+  pointer-events: none;
+}
+
+.step::before {
+  inset-block: 0;
+  background: var(--liftag-primary);
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 460ms var(--ease-out-expo);
+}
+
+.step::after {
+  top: 0;
+  height: 1px;
+  background: var(--liftag-rule);
+}
+
+/* Under an open first step this is the ledge the phone stands behind. */
+.step:first-child::after {
+  height: 3px;
+  background: var(--liftag-ink);
+}
+
+.step.is-active {
+  color: var(--liftag-ink);
+}
+
+.step.is-active::before {
+  transform: none;
 }
 
 .step__title {
@@ -195,28 +410,87 @@ onBeforeUnmount(() => compactMql?.removeEventListener('change', syncCompact))
 }
 
 .step__label {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
   width: 100%;
+  height: var(--slab);
   padding: 0;
   border: 0;
   font-family: var(--liftag-font-display);
-  font-size: clamp(22px, 7.2vw, 31px);
+  font-size: clamp(25px, 8vw, 42px);
   font-weight: 900;
   font-stretch: 76%;
-  line-height: 1.05;
+  line-height: 1;
   letter-spacing: -0.01em;
   text-align: left;
   text-transform: uppercase;
+  white-space: nowrap;
   color: inherit;
   background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.step__label:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -4px;
+}
+
+.step.is-active .step__label {
+  cursor: default;
+}
+
+.step__hole {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--liftag-primary) 0 5px, transparent 5.5px) no-repeat center / 0 0, #030403;
+  box-shadow:
+    inset 0 2px 3px #000,
+    0 0 0 2px color-mix(in oklch, var(--liftag-chalk) 52%, var(--liftag-ink));
+  transition: box-shadow 220ms ease;
+}
+
+.step.is-active .step__hole {
+  background-size: 100% 100%, auto;
+  box-shadow: 0 0 0 2px var(--liftag-ink);
+}
+
+.step__fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition:
+    grid-template-rows 460ms var(--ease-out-expo),
+    visibility 0s 460ms;
+}
+
+.step.is-active .step__fold {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.step__body {
+  min-height: 0;
+  margin-left: -6px;
+  padding-left: 6px;
+  overflow: hidden;
 }
 
 .step__body p {
   max-width: 46ch;
-  margin: 12px 0 0;
+  margin: 0;
   font-size: clamp(16px, 1.25vw, 18px);
   line-height: 1.5;
   text-wrap: pretty;
+}
+
+.step__body > :last-child {
+  margin-bottom: 20px;
 }
 
 .step__body a {
@@ -234,6 +508,10 @@ onBeforeUnmount(() => compactMql?.removeEventListener('change', syncCompact))
   margin-top: 4px;
 }
 
+.step__body > .step__link {
+  margin-bottom: 8px;
+}
+
 .step__body a:focus-visible {
   outline: 2px solid var(--liftag-ink);
   outline-offset: 2px;
@@ -243,32 +521,28 @@ onBeforeUnmount(() => compactMql?.removeEventListener('change', syncCompact))
   .step__body a:hover {
     text-decoration-thickness: 3px;
   }
+
+  .step:not(.is-active) .step__label:hover {
+    color: var(--liftag-primary);
+  }
+
+  .step:not(.is-active) .step__label:hover .step__hole {
+    box-shadow: inset 0 2px 3px #000, 0 0 0 2px var(--liftag-primary);
+  }
+
+  .lifters__spot:hover {
+    background: color-mix(in oklch, var(--liftag-chalk) 14%, transparent);
+  }
 }
 
-/* The screen fills the device at close to the app's real size. */
-.step__screen {
-  order: -1;
-  margin: 0;
-  border-radius: calc(var(--device) * 0.13);
-  box-shadow:
-    0 0 0 calc(var(--device) * 0.026) var(--liftag-ink),
-    0 0 0 calc(var(--device) * 0.026 + 1.5px) oklch(42% 0.01 210);
-}
-
-.step__screen img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: inherit;
-}
-
-/* Wide screens: the open step turns lime and joins the panel holding its screen. */
+/* Wide screens: the open step runs into the lime panel that holds the phone,
+   and the whole phone fits in the window next to it. */
 @media (min-width: 960px) {
   .lifters__grid {
     --panel: clamp(358px, 42%, 560px);
-    --device: clamp(290px, 27vw, 380px);
-    --pad: clamp(72px, 7vw, 112px);
-    --slab: clamp(58px, 5.4vw, 80px);
+    --device: clamp(280px, min(27vw, (100svh - 168px) / 2.174), 380px);
+    --pad: clamp(64px, 6vw, 96px);
+    --slab: clamp(56px, 5.2vw, 76px);
     position: relative;
     isolation: isolate;
     box-sizing: border-box;
@@ -276,11 +550,28 @@ onBeforeUnmount(() => compactMql?.removeEventListener('change', syncCompact))
     padding-block: var(--pad);
   }
 
-  .lifters__panel {
-    display: block;
+  .lifters__stage {
+    position: static;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+  }
+
+  .lifters__stage::before {
+    content: '';
     position: absolute;
+    z-index: -1;
     inset: 0 -50vw 0 calc(100% - var(--panel));
     background: var(--liftag-primary);
+  }
+
+  /* Centred in the lime that is actually visible, which runs past the container. */
+  .lifters__phone {
+    position: absolute;
+    top: 50%;
+    right: calc((var(--panel) - var(--device) - (100vw - 100%) / 2) / 2);
+    transform: translateY(-50%);
+    transition: none;
   }
 
   .lifters__intro {
@@ -293,88 +584,33 @@ onBeforeUnmount(() => compactMql?.removeEventListener('change', syncCompact))
     font-size: clamp(60px, 6.7vw, 100px);
   }
 
-  .lifters__rail {
-    width: calc(100% - var(--panel));
-    margin: clamp(36px, 3.6vw, 56px) 0 0;
-    padding: 0;
-    overflow: visible;
-    color: inherit;
-    background: none;
-  }
-
   .lifters__steps {
-    display: block;
-    width: auto;
-    min-height: calc(var(--slab) * 5 + 184px);
+    width: calc(100% - var(--panel));
+    min-height: calc(var(--slab) * 5 + 176px);
+    margin-top: clamp(32px, 3.2vw, 48px);
     padding: 0;
   }
 
-  .step {
-    --device: inherit;
-    display: block;
-    width: auto;
+  .step::before,
+  .step::after {
+    inset-inline: -50vw 0;
   }
 
-  .step__copy {
-    position: relative;
-    isolation: isolate;
-    transition: color 220ms ease;
-  }
-
-  .step__copy::before,
-  .step__copy::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    left: -50vw;
-    pointer-events: none;
-  }
-
-  .step__copy::before {
-    inset-block: 0;
+  .step::before {
     right: -1px;
-    background: var(--liftag-primary);
     transform: scaleX(0);
     transform-origin: right;
-    transition: transform 560ms var(--ease-out-expo);
   }
 
-  .step__copy::after {
-    top: 0;
-    right: 0;
+  .step:first-child::after {
     height: 1px;
     background: var(--liftag-rule);
   }
 
   .step__label {
-    display: flex;
-    align-items: center;
-    height: var(--slab);
+    box-sizing: border-box;
+    padding-right: 32px;
     font-size: clamp(38px, 4.05vw, 60px);
-    line-height: 1;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-
-  .step__label:focus-visible {
-    outline: 3px solid currentColor;
-    outline-offset: -5px;
-  }
-
-  .step__fold {
-    display: grid;
-    grid-template-rows: 0fr;
-    visibility: hidden;
-    transition:
-      grid-template-rows 560ms var(--ease-out-expo),
-      visibility 0s 560ms;
-  }
-
-  .step__body {
-    min-height: 0;
-    margin-left: -6px;
-    padding-left: 6px;
-    overflow: hidden;
   }
 
   .step__body p {
@@ -383,63 +619,6 @@ onBeforeUnmount(() => compactMql?.removeEventListener('change', syncCompact))
 
   .step__body > :last-child {
     margin-bottom: 24px;
-  }
-
-  .step.is-active .step__copy {
-    color: var(--liftag-ink);
-  }
-
-  .step.is-active .step__copy::before {
-    transform: none;
-  }
-
-  .step.is-active .step__label {
-    cursor: default;
-  }
-
-  .step.is-active .step__fold {
-    grid-template-rows: 1fr;
-    visibility: visible;
-    transition-delay: 0s;
-  }
-
-  /* Centred in the lime that is actually visible, which runs past the container. */
-  .step__screen {
-    position: absolute;
-    top: 50%;
-    right: calc((var(--panel) - var(--device) - (100vw - 100%) / 2) / 2);
-    width: var(--device);
-    visibility: hidden;
-    transform: translateY(-50%);
-  }
-
-  .step.is-previous .step__screen {
-    z-index: 1;
-    visibility: visible;
-  }
-
-  .step.is-active .step__screen {
-    z-index: 2;
-    visibility: visible;
-  }
-
-  .is-moving .step.is-active .step__screen img {
-    animation: lifters-screen-rise 620ms var(--ease-out-expo);
-  }
-
-  .is-moving.is-upward .step.is-active .step__screen img {
-    animation-name: lifters-screen-drop;
-  }
-}
-
-/* A closed step reaches out of the lime panel towards the pointer. */
-@media (min-width: 960px) and (hover: hover) and (pointer: fine) {
-  .step:not(.is-active) .step__label:hover {
-    color: var(--liftag-primary);
-  }
-
-  .step:not(.is-active) .step__copy:hover::before {
-    transform: scaleX(0.03);
   }
 }
 
@@ -453,14 +632,35 @@ onBeforeUnmount(() => compactMql?.removeEventListener('change', syncCompact))
   to { clip-path: inset(0); }
 }
 
+@keyframes lifters-screen-open {
+  from { clip-path: circle(0 at var(--from-x) var(--from-y)); }
+  to { clip-path: circle(125% at var(--from-x) var(--from-y)); }
+}
+
+@keyframes lifters-press {
+  0%, 24%, 100% { transform: scale(1); }
+  12% { transform: scale(0.74); }
+}
+
+@keyframes lifters-ripple {
+  0%, 10% { opacity: 0; transform: scale(0.74); }
+  14% { opacity: 1; }
+  46%, 100% { opacity: 0; transform: scale(1.7); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .step__copy,
-  .step__copy::before,
+  .lifters__phone,
+  .lifters__spot,
+  .step,
+  .step::before,
+  .step__hole,
   .step__fold {
     transition: none !important;
   }
 
-  .step__screen img {
+  .lifters__phone img,
+  .lifters__spot::before,
+  .lifters__spot::after {
     animation: none !important;
   }
 }

@@ -7,9 +7,35 @@ const reps = defineModel<number>('reps', { required: true })
 defineEmits<{ log: [] }>()
 const { t, n } = useI18n({ useScope: 'local', messages: { en, sk } })
 const volume = computed(() => weight.value * reps.value)
-const points = computed(() => setHistory(volume.value).map(([x, y]) => [5 + x * 240, 50 - 44 * y]))
-const line = computed(() => points.value.map(p => p.join(',')).join(' '))
+const change = computed(() => volume.value - 47.5 * 8)
+
+// The graph glides to a new volume because its whole scale can move at once.
+// The figures above it are exact straight away.
+const drawn = shallowRef(volume.value)
+let frame = 0
+watch(volume, to => {
+  cancelAnimationFrame(frame)
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    drawn.value = to
+    return
+  }
+  const from = drawn.value
+  const start = performance.now()
+  function glide(now: number) {
+    const time = Math.min(1, Math.max(0, (now - start) / 380))
+    drawn.value = from + (to - from) * (1 - (1 - time) ** 3)
+    if (time < 1) frame = requestAnimationFrame(glide)
+  }
+  frame = requestAnimationFrame(glide)
+})
+onBeforeUnmount(() => cancelAnimationFrame(frame))
+
+const points = computed(() => setHistory(drawn.value).map(([x, y]) => [5 + x * 240, 46 - 39 * y] as const))
+const history = computed(() => points.value.slice(0, -1).join(' '))
+const last = computed(() => points.value.at(-2)!)
 const latest = computed(() => points.value.at(-1)!)
+// Each log draws the check mark and rings the new point again.
+const stamp = shallowRef(0)
 </script>
 
 <template>
@@ -43,26 +69,35 @@ const latest = computed(() => points.value.at(-1)!)
         <HomeSetValue v-model="reps" field="reps" :step="1" :min="1" :max="30" />
       </div>
 
-      <button type="button" class="log" @click="$emit('log')">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
-          <path d="m3 12 6 6L21 6" />
+      <button type="button" class="log" @click="stamp++; $emit('log')">
+        <svg :key="stamp" :class="{ stamp }" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true">
+          <path d="m3 12 6 6L21 6" pathLength="1" />
         </svg>
         {{ t('training.logSet') }}
       </button>
 
       <div class="volume">
-        <div>{{ t('training.volume') }} <b :key="volume">{{ n(volume) }} kg</b></div>
-        <svg viewBox="0 0 250 60" fill="none" aria-hidden="true">
+        <div>
+          {{ t('training.volume') }}
+          <span class="sr-only">{{ change ? t('training.comparison', { change: n(change, { signDisplay: 'always' }) }) : t('training.matched') }}</span>
+          <i v-if="change" :class="{ up: change > 0 }" aria-hidden="true">{{ n(change, { signDisplay: 'always' }) }}</i>
+          <b :key="volume">{{ n(volume) }} kg</b>
+        </div>
+        <svg viewBox="0 0 250 53" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <defs>
             <linearGradient id="training-volume" x2="0" y2="1">
-              <stop stop-color="currentColor" stop-opacity=".28" />
+              <stop stop-color="currentColor" stop-opacity=".42" />
               <stop offset="1" stop-color="currentColor" stop-opacity="0" />
             </linearGradient>
           </defs>
-          <path d="M5 6H245M5 29H245M5 52H245" stroke="currentColor" stroke-opacity=".14" stroke-dasharray="3 4" />
-          <polygon :points="`5,60 ${line} ${latest[0]},60`" fill="url(#training-volume)" />
-          <polyline :points="line" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" />
-          <circle :cx="latest[0]" :cy="latest[1]" r="4.4" fill="currentColor" />
+          <!-- The dashes carry last time's volume across to the set being entered. -->
+          <path class="mark" :d="`M5 ${last[1]}H245`" stroke-opacity=".5" stroke-dasharray="1 5" />
+          <polyline class="mark" :points="history" stroke-opacity=".62" stroke-width="2.2" />
+          <polygon :points="`${last[0]},53 ${last} ${latest} ${latest[0]},53`" fill="url(#training-volume)" />
+          <path :d="`M${last}L${latest}`" stroke="currentColor" stroke-width="3.4" />
+          <circle class="mark" :cx="last[0]" :cy="last[1]" r="3.4" fill="#101113" stroke-width="2" />
+          <circle :cx="latest[0]" :cy="latest[1]" r="5" fill="currentColor" />
+          <circle v-if="stamp" :key="stamp" class="ring" :cx="latest[0]" :cy="latest[1]" r="5" stroke="currentColor" stroke-width="2" />
         </svg>
       </div>
       <span class="home-line" aria-hidden="true" />
@@ -139,21 +174,23 @@ const latest = computed(() => points.value.at(-1)!)
   justify-content: space-between;
   color: oklch(76% .005 105);
 }
-.last { margin: 3cqw 6% 0; }
+.last { margin: 3.6cqw 6% 0; }
 .last b { color: var(--chalk); }
-.adjust { height: 55cqw; }
 .adjust {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  align-items: center;
-  margin-inline: 3%;
+  height: 62cqw;
+  margin: 4.5cqw 3% 3cqw;
 }
 .log {
+  position: relative;
   width: 88%;
   margin: 0 6%;
-  min-height: max(40px, 16cqw);
+  height: 17cqw;
+  padding: 0 0 .6cqw;
   border: none;
   background: var(--liftag-primary);
+  box-shadow: inset 0 .4cqw #ffffff8c, inset 0 -1.1cqw #59700080;
   color: var(--ink);
   font: 700 5.5cqw/1 var(--liftag-font-headline);
   letter-spacing: -.02em;
@@ -163,27 +200,55 @@ const latest = computed(() => points.value.at(-1)!)
   justify-content: center;
   gap: 2cqw;
   border-radius: 30cqw;
-  transition: background .2s;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
+/* The gaps around the button count as the button. */
+.log::before { content: ''; position: absolute; inset: -3cqw 0 -4cqw; }
 .log svg { width: 6cqw; }
-.log:active { background: oklch(78% .19 113); }
-.log:focus-visible { outline: 2px solid var(--chalk); outline-offset: 3px; }
-@media (hover: hover) { .log:hover { background: var(--chalk); } }
-.volume {
-  margin: 6cqw 6% 0;
-  font-size: 4.4cqw;
-}
-.volume svg { width: 100%; display: block; color: var(--liftag-primary); margin-top: 3cqw; }
-.volume b { color: var(--liftag-primary); }
+.log:focus-visible { outline: .8cqw solid var(--chalk); outline-offset: .8cqw; }
+@media (hover: hover) { .log:hover { background: oklch(94% .19 118); } }
+.log:active { background: oklch(82% .2 122); box-shadow: inset 0 .8cqw #59700080; }
+.volume { margin: 5.6cqw 6% 0; }
+.volume div { gap: 2.4cqw; white-space: nowrap; }
+.volume i { margin-left: auto; font-style: normal; }
+.volume .up { color: var(--liftag-primary); }
+.volume b { color: var(--chalk); }
+.volume svg { width: 100%; display: block; overflow: visible; color: var(--liftag-primary); margin-top: 2.4cqw; }
+.mark { stroke: var(--chalk); }
+.ring { opacity: 0; transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: no-preference) {
-  .volume b { animation: note-in .45s var(--ease); }
+  .log { transition: background-color .2s, box-shadow .2s, transform .3s var(--ease); }
+  .log:active { transform: translateY(.7cqw) scale(.985); transition-duration: .05s; }
+  .volume b { animation: settle .26s var(--ease); }
+  .stamp path { stroke-dasharray: 1; animation: draw .3s ease-out; }
+  .ring { animation: ring .6s ease-out; }
 }
-@keyframes note-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes settle { from { opacity: .3; } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes ring { from { opacity: 1; } to { opacity: 0; transform: scale(4); } }
 .home-line {
   position: absolute;
   inset: auto 33% 1.6%;
   border-radius: 10px;
   height: 1.25cqw;
   background: var(--chalk);
+}
+/* Here the phone is about 130px wide. The controls take the room of the logo,
+   which the page header already shows, and the text grows to stay readable. */
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .brand { display: none; }
+  .exercise { margin-top: 12.5cqw; }
+  .exercise strong { font-size: 10.6cqw; }
+  .exercise strong:lang(sk) { font-size: 9.4cqw; }
+  .last, .volume div { font-size: 6.4cqw; }
+  .volume div { gap: 1.8cqw; letter-spacing: -.02em; }
+  .last { margin-top: 2.4cqw; }
+  .adjust { height: 69cqw; margin-block: 3.4cqw 2.4cqw; }
+  .log { height: 26cqw; font-size: 7.8cqw; }
+  .log::before { inset-block: -2.4cqw -5cqw; }
+  .log svg { width: 8.4cqw; }
+  .volume { margin-top: 5cqw; }
+  .volume svg { margin-top: 1.6cqw; }
 }
 </style>
