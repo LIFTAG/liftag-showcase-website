@@ -14,7 +14,10 @@ const names = ['lift', 'scan', 'log', 'progress'] as const
 const weight = shallowRef(50)
 const reps = shallowRef(8)
 const logged = shallowRef(false)
-const { scene, near, live, reduced, dragging, interactive, paused, pause, play, select, step, down, move, release } = useTrainingFilm(weight, reps, artwork('sticker'))
+const {
+  scene, near, live, reduced, dragging, interactive, instructionActive, instructionAuto,
+  paused, pause, play, select, step, down, move, release,
+} = useTrainingFilm(weight, reps, artwork('sticker'))
 watch(near, visible => emit('visible', visible))
 
 const chapter = computed(() => names[scene.value])
@@ -110,7 +113,9 @@ useHead({ link: [
           @pointerdown="pause"
           @focusin="pause"
         >
-          <HomeSetLogger v-model:weight="weight" v-model:reps="reps" @log="logSet" />
+          <HomeSetLogger v-model:weight="weight" v-model:reps="reps" @log="logSet">
+            <HomeInstructionPreview :active="instructionActive" :autoplay="instructionAuto" />
+          </HomeSetLogger>
         </div>
       </div>
       <div ref="timeline" class="console" :class="{ paused }" role="group" :aria-label="t('training.chapters')" @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)">

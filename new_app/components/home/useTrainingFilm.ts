@@ -15,7 +15,10 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
   const mouse = useSharedMouse().latest
   const scene = shallowRef(0)
   const live = shallowRef(false)
-  const paused = shallowRef(true)
+  // Opening the logger holds the scene while its own instruction can play.
+  // The visitor's explicit pause stops both.
+  const hold = shallowRef<'demo' | 'pause' | null>('pause')
+  const paused = computed(() => hold.value !== null)
   const dragging = shallowRef(false)
   const reduced = shallowRef(false)
   const interactive = shallowRef(false)
@@ -26,7 +29,10 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
   let elapsed = 0
   let opening = true
   let entry = 0
-  let covered = false
+  const visible = shallowRef(true)
+  const inView = computed(() => near.value && visible.value)
+  const instructionActive = computed(() => interactive.value && inView.value && !dragging.value)
+  const instructionAuto = computed(() => !reduced.value && hold.value !== 'pause')
   let position = 0
   let destination = 0
   let start = 0
@@ -43,13 +49,13 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
   let load = 0
 
   function wake() {
-    if (covered || !near.value || document.hidden || frame) return
+    if (!inView.value || frame) return
     frame = requestAnimationFrame(tick)
   }
 
   function tick(now: number) {
     frame = 0
-    if (covered || !near.value || document.hidden) {
+    if (!inView.value) {
       last = 0
       return
     }
@@ -81,12 +87,12 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
       scene.value = mod(Math.round(position))
     }
     interactive.value = scene.value === 2 && !dragging.value && travel === 1
-    const hold = scene.value === 2 ? 8 : 4.3
+    const dwell = scene.value === 2 ? 8 : 4.3
     if (running && travel === 1 && !dragging.value) {
       elapsed += dt
-      if (elapsed >= hold) go(destination + 1, 'auto')
+      if (elapsed >= dwell) go(destination + 1, 'auto')
     }
-    if (running) timeline.value?.style.setProperty('--played', String(elapsed / hold))
+    if (running) timeline.value?.style.setProperty('--played', String(elapsed / dwell))
     if (opening) entry = time < 1.8 && !reduced.value ? Math.sin(Math.PI * time / 1.8) ** 2 : 0
     else if (!dragging.value) entry *= reduced.value ? 0 : Math.exp(-7 * dt)
     if (live.value) studio?.draw(position, time, tiltX, tiltY, entry, load, weight.value, reps.value)
@@ -95,7 +101,7 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
   }
 
   function pause() {
-    paused.value = true
+    hold.value ??= 'demo'
   }
 
   function go(to: number, source: 'click' | 'auto' | 'drag' = 'click') {
@@ -122,8 +128,7 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
   }
 
   function play() {
-    if (!paused.value) return pause()
-    paused.value = false
+    hold.value = paused.value ? null : 'pause'
     wake()
   }
 
@@ -171,9 +176,8 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
     studio?.resize(canvas.value.clientWidth, canvas.value.clientHeight)
     wake()
   }
-  function navChanged() {
-    covered = document.documentElement.hasAttribute('data-liftag-nav-open')
-    if (!covered) wake()
+  function visibilityChanged() {
+    visible.value = !document.hidden && !document.documentElement.hasAttribute('data-liftag-nav-open')
   }
   function lost() {
     live.value = false
@@ -187,17 +191,17 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
   onMounted(async () => {
     motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     motion.addEventListener('change', setMotion)
-    document.addEventListener('visibilitychange', wake)
-    window.addEventListener('liftag:nav-open-change', navChanged)
+    document.addEventListener('visibilitychange', visibilityChanged)
+    window.addEventListener('liftag:nav-open-change', visibilityChanged)
     stopMouse = onMouseEvent(() => {
       if (live.value && paused.value && !reduced.value && !dragging.value) wake()
     })
-    navChanged()
+    visibilityChanged()
     reduced.value = motion.matches
-    paused.value = reduced.value
+    hold.value = reduced.value ? 'pause' : null
     observer = new ResizeObserver(resize)
     observer.observe(canvas.value!)
-    watch([near, weight, reps], wake)
+    watch([inView, weight, reps], wake)
     try {
       const sticker = new Image()
       sticker.src = stickerUrl
@@ -225,8 +229,8 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
   onBeforeUnmount(() => {
     cancelAnimationFrame(frame)
     stopMouse()
-    document.removeEventListener('visibilitychange', wake)
-    window.removeEventListener('liftag:nav-open-change', navChanged)
+    document.removeEventListener('visibilitychange', visibilityChanged)
+    window.removeEventListener('liftag:nav-open-change', visibilityChanged)
     motion.removeEventListener('change', setMotion)
     canvas.value?.removeEventListener('webglcontextlost', lost)
     canvas.value?.removeEventListener('webglcontextrestored', restored)
@@ -234,5 +238,5 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerU
     studio?.dispose()
   })
 
-  return { scene, near, live, reduced, dragging, interactive, paused, pause, play, select, step, down, move, release }
+  return { scene, near, live, reduced, dragging, interactive, instructionActive, instructionAuto, paused, pause, play, select, step, down, move, release }
 }

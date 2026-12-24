@@ -30,7 +30,7 @@ const latest = computed(() => points.value.at(-1)!)
         LIFTAG
       </div>
       <div class="exercise">
-        <img src="/assets/img/lat-pulldown.webp" alt="" width="600" height="335" draggable="false">
+        <slot />
         <strong>{{ t('training.liftName') }}</strong>
       </div>
       <div class="last">
@@ -125,12 +125,6 @@ const latest = computed(() => points.value.at(-1)!)
 }
 .brand img { width: 8.3cqw; height: auto; }
 .exercise { position: relative; }
-.exercise img {
-  width: 100%;
-  height: 51cqw;
-  object-fit: cover;
-  mask-image: linear-gradient(transparent, black 15%, black 57%, transparent);
-}
 .exercise strong {
   position: absolute;
   left: 6%;
