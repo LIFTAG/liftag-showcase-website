@@ -1,7 +1,8 @@
 import {
-  BoxGeometry, CircleGeometry, ExtrudeGeometry, MathUtils, MeshBasicMaterial, OctahedronGeometry, Path, PlaneGeometry, Shape,
+  BoxGeometry, ExtrudeGeometry, MathUtils, MeshBasicMaterial, OctahedronGeometry, Path, PlaneGeometry, Shape,
   type Group,
 } from 'three'
+import { LOGO_MARK_PATH, LOGO_VIEWBOX, MARK_CENTER_X, MARK_CENTER_Y } from '../../utils/brand/logoEntry'
 import { group, part, print, repeat, ring, turn, type Finishes } from './workshop'
 
 const tau = Math.PI * 2
@@ -81,24 +82,33 @@ export function buildWeights(parent: Group, m: Finishes) {
     ctx.font = 'bold 143px "Space Grotesk", sans-serif'
     ctx.fillText('LIFTAG', 0, 153)
   }) })
-  const scale = print(512, ctx => {
-    ctx.fillStyle = '#181a16'
-    for (let i = 0; i < 80; i++) {
-      ctx.rotate(tau / 80)
-      if (i % 5 === 4) ctx.fillRect(-6, -475, 12, 38)
-      else ctx.fillRect(-3, -475, 6, 18)
-    }
-    ctx.font = 'bold 152px "Space Grotesk", sans-serif'
-    ctx.textAlign = 'center'
-    ctx.fillText('KG', 0, 332)
-    ctx.font = 'bold 85px "Space Grotesk", sans-serif'
-    for (const [i, letter] of [...'LIFTAG'].entries()) {
-      ctx.save()
-      ctx.rotate((i - 2.5) * .175)
-      ctx.fillText(letter, 0, -323)
-      ctx.restore()
-    }
+
+  // The octagonal insert sits inside the round shoulder. Both ends
+  // share one die and the same print of the LIFTAG lockup.
+  const die = new Shape()
+  die.moveTo(-.71, -.29).lineTo(-.71, .29)
+  die.lineTo(-.29, .71).lineTo(.29, .71).lineTo(.71, .29)
+  die.lineTo(.71, -.29).lineTo(.29, -.71).lineTo(-.29, -.71).closePath()
+  const insert = new ExtrudeGeometry(die, {
+    depth: .042, bevelSize: .034, bevelThickness: .022, bevelSegments: 4,
   })
+  const badge = new PlaneGeometry(1.5, 1.5)
+  const ink = new MeshBasicMaterial({ transparent: true, depthWrite: false, map: print(512, ctx => {
+    ctx.fillStyle = '#eceee8'
+    ctx.save()
+    ctx.translate(-192, -314)
+    ctx.scale(154 / LOGO_VIEWBOX, 154 / LOGO_VIEWBOX)
+    ctx.translate(-MARK_CENTER_X, -MARK_CENTER_Y)
+    ctx.fill(new Path2D(LOGO_MARK_PATH))
+    ctx.restore()
+    ctx.textAlign = 'center'
+    ctx.font = 'italic bold 109px "Space Grotesk", sans-serif'
+    ctx.fillText('LIFTAG', 86, -275, 368)
+    ctx.fillStyle = '#d1ff04'
+    for (const x of [-216, 118]) ctx.fillRect(x, 332, 98, 18)
+    ctx.font = 'bold 142px "Space Grotesk", sans-serif'
+    ctx.fillText('KG', 0, 390)
+  }) })
 
   function head(side: 1 | -1) {
     const body = group(parent)
@@ -114,15 +124,11 @@ export function buildWeights(parent: Group, m: Finishes) {
     // fluted shoulder compresses into the thin lip of the weight plate.
     const cap = group(body)
     cap.rotation.y = side > 0 ? 0 : Math.PI
-    ring(cap, m.recess, .001, .909, .086, 0)
-    ring(cap, m.alloy, .819, .86, .054, .05)
-    ring(cap, m.enamel, .0001, .814, .08, .045)
-    part(cap, new CircleGeometry(.815, 96), new MeshBasicMaterial({
-      map: scale, alphaTest: .38,
-    }), .087)
-    const mark = part(cap, digits, m.obsidian, .096)
-    mark.position.y = .085
-    mark.scale.set(.765, .79, .63)
+    ring(cap, m.recess, 0, .897, .075, 0)
+    part(cap, insert, m.graphite, .043)
+    part(cap, insert, m.rubber, .05).scale.set(.944, .944, 1)
+    part(cap, badge, ink, .118)
+    part(cap, digits, m.ivory, .125).scale.set(.818, .784, .8)
     const ribs = repeat(body, new BoxGeometry(.034, .019, .373), m.rubber, 128, (matrix, i) => {
       const a = i * tau / 128
       matrix.makeRotationZ(a).setPosition(-1.217 * Math.sin(a), 1.217 * Math.cos(a), -.056)
