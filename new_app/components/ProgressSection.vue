@@ -892,12 +892,24 @@ onBeforeUnmount(takeOver)
   padding: 6px 12px;
   border-radius: 5px;
   white-space: nowrap;
-  translate: calc((50 - var(--x)) * .34%) 0;
+  /* Let the date follow the collar until one edge reaches the plot. */
+  translate: clamp(calc(50% - var(--x) * 1cqw), 0px, calc((100 - var(--x)) * 1cqw - 50%)) 0;
+  pointer-events: none;
 }
 .plot__stage:active .plot__when,
 .plot__range:focus-visible ~ .plot__stage .plot__when { opacity: 1; }
 @media (hover: hover) {
   .plot__stage:hover .plot__when { opacity: 1; }
+}
+@media (max-width: 959px) {
+  /* Clear the bottom weight and keep the first collar's focus ring on screen. */
+  .plot__field { left: 20px; }
+  .plot__when { top: calc(100% + 10px); bottom: auto; }
+  .plot__stage:active .plot__month,
+  .plot__range:focus-visible ~ .plot__stage .plot__month { opacity: 0; }
+}
+@media (max-width: 959px) and (hover: hover) {
+  .plot__stage:hover .plot__month { opacity: 0; }
 }
 .progress__screen { position: relative; }
 .record-medal {

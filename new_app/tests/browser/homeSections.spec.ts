@@ -55,7 +55,9 @@ test('Slovak guide comparison, version plates and notebook follow the selected i
   await question.press('Enter')
   await expect(question).toHaveAttribute('aria-expanded', 'true')
   await expect(faq.locator('.sheet span')).toHaveText('04')
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width)
+  // WebKit on Windows reserves a scrollbar gutter inside the viewport.
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+  expect(overflow).toBe(0)
   await page.locator('footer a[href="#top"]').click()
   await expect(page.locator('#top h1')).toBeInViewport()
 })
