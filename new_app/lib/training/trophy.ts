@@ -100,6 +100,10 @@ export function buildCup(parent: Group, m: Finishes) {
   ], 144), m.gold)
   ring(metal, m.gold, .235, .351, .102, -.132)
   ring(metal, m.gold, 1.204, 1.283, .054, 2.042)
+  // Tiny concentric cuts at the lip and foot give a changing highlight
+  // as the cup turns, with a warmer shadow under each ridge.
+  ring(metal, m.gold, 1.188, 1.252, .021, 1.942)
+  ring(metal, m.gold, .621, .664, .048, -1.237)
   const ear = handle()
   for (const sign of [-1, 1]) {
     const loop = part(cup, ear, m.gold)
@@ -112,6 +116,8 @@ export function buildCup(parent: Group, m: Finishes) {
   const relief = star()
   const bronze = m.gold.clone()
   bronze.color.setHex(0x875019)
+  ring(medal, bronze, .55, .599, .052, -.022)
+  ring(medal, m.gold, .56, .602, .04, .009)
   part(medal, relief, bronze, -.003).scale.set(1.085, 1.085, .88)
   part(medal, relief, m.gold, .025)
   return pivot

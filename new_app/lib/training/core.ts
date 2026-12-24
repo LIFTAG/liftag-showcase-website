@@ -5,7 +5,7 @@ import {
 import { encode } from 'uqr'
 import { group, part, print, repeat, ring, type Finishes } from './workshop'
 
-// Corresponding points on a turned end cap, a square machine tag, a phone
+// Corresponding points on the machine tag, a phone
 // and the plinth. The identical topology lets the GPU interpolate the entire
 // bevel while keeping the normals continuous in both directions.
 function housing(inset: number, depth: number) {
@@ -45,15 +45,14 @@ function housing(inset: number, depth: number) {
       indices,
     }
   }
-  const cap = surface(.854, .854, .854)
   const tag = surface(1.63, 1.8, .36)
   const phone = surface(1.278, 2.58, .425)
   const base = surface(1.035, .804, .115)
   const geo = new BufferGeometry()
-  geo.setIndex(cap.indices)
+  geo.setIndex(tag.indices)
   for (const name of ['position', 'normal'] as const) {
-    geo.setAttribute(name, cap[name])
-    geo.morphAttributes[name] = [tag[name], phone[name], base[name]]
+    geo.setAttribute(name, tag[name])
+    geo.morphAttributes[name] = [phone[name], base[name]]
   }
   return geo
 }
@@ -63,21 +62,18 @@ function housing(inset: number, depth: number) {
 function buildCode(body: Group) {
   const { data, size } = encode('https://liftag.fit/get', { border: 3, ecc: 'M' })
   const pitch = 2.48 / size
-  const cells = data.flatMap((row, y) => row.flatMap((black, x) => {
-    const corner = Math.min(x, size - x - 1) + Math.min(y, size - y - 1) === 0
-    return black || corner ? [] : [{
-      x: (x - (size - 1) / 2) * pitch,
-      y: ((size - 1) / 2 - y) * pitch - .13,
-      lag: .23 * y / size + .085 * Math.sin(x * 13 + y * 7),
-    }]
-  }))
+  const cells = data.flatMap((row, y) => row.flatMap((black, x) => black ? [] : [{
+    x: (x - (size - 1) / 2) * pitch,
+    y: ((size - 1) / 2 - y) * pitch - .13,
+    lag: .23 * y / size + .085 * Math.sin(x * 13 + y * 7),
+  }]))
   const tiles = new InstancedMesh(new BoxGeometry(1, 1, .014), new MeshBasicMaterial({ color: 0xf0f2e7 }), cells.length)
   tiles.frustumCulled = false
   body.add(tiles)
   const matrix = new Matrix4()
   let previous = -1
   return (scan: number, phone: number) => {
-    if (scan === previous) return
+    if (scan === previous && (scan === 0 || scan === 1)) return
     previous = scan
     tiles.visible = scan > .05
     if (!tiles.visible) return
@@ -131,17 +127,23 @@ export function buildCore(parent: Group, m: Finishes) {
     ctx.fillText('LIFTAG', 0, 80)
   })
   part(tag, new PlaneGeometry(1.29, 1.29), new MeshBasicMaterial({ map: label, alphaTest: .4 }), .14).position.y = 1.35
-  const frame = group(tag)
-  const corner = new BoxGeometry(.53, .066, .078)
+  for (const sign of [-1, 1]) {
+    const bolt = group(tag)
+    bolt.position.set(sign * 1.295, 1.418, .134)
+    ring(bolt, m.alloy, 0, .079, .032, 0)
+    part(bolt, new BoxGeometry(.1, .018, .008), m.recess, .016).rotation.z = sign * .72
+  }
+  const frame = group(body)
+  const corner = new BoxGeometry(.41, .042, .045)
   repeat(frame, corner, m.enamel, 8, (mat, i) => {
     const a = Math.PI / 2 * Math.floor(i / 2)
-    const x = i % 2 ? 1.70 : 1.93
-    const y = i % 2 ? 1.93 : 1.70
+    const x = i % 2 ? 1.55 : 1.74
+    const y = i % 2 ? 1.74 : 1.55
     mat.makeRotationZ(a + (i % 2 ? 0 : Math.PI / 2))
-    mat.setPosition(x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a), .38)
+    mat.setPosition(x * Math.cos(a) - y * Math.sin(a), 1.105 * (x * Math.sin(a) + y * Math.cos(a)), .218)
   })
-  const laser = group(tag)
-  part(laser, new BoxGeometry(3.04, .019, .027), new MeshBasicMaterial({ color: 0xe9ff8c }), .36)
+  const laser = group(body)
+  part(laser, new BoxGeometry(2.84, .016, .027), new MeshBasicMaterial({ color: 0xe9ff8c }), .36)
   const flare = print(128, ctx => {
     const gradient = ctx.createLinearGradient(0, -500, 0, 500)
     gradient.addColorStop(0, 'rgba(190,255,0,0)')
@@ -157,22 +159,26 @@ export function buildCore(parent: Group, m: Finishes) {
   return {
     body,
     deform(scan: number, phone: number, podium: number, time: number) {
+      const face = 1 - podium - phone
       for (const mesh of panels) {
         const shape = mesh.morphTargetInfluences!
-        shape[0] = scan
-        shape[1] = phone
-        shape[2] = podium
+        shape[0] = phone
+        shape[1] = podium
       }
       power.visible = phone > .8
       power.scale.setScalar(Math.max(0, phone * 5 - 4))
-      code(scan, phone)
-      const checkSize = Math.sin(Math.PI * Math.min(1, podium * 1.91)) * (phone > 0 ? 1 : 0)
+      code(face, phone)
+      const checkSize = Math.sin(Math.PI * Math.min(1, podium * 2.5)) * (phone > 0 ? 1 : 0)
       badge.visible = checkSize > .03
       badge.scale.setScalar(checkSize)
       badge.position.set(0, .6 * podium, .14 + checkSize * .28)
-      tag.visible = scan > .45
-      const scale = Math.max(.001, (scan - .45) / .55)
+      tag.visible = face > .5
+      const scale = MathUtils.smoothstep(face, .5, 1)
       tag.scale.set(scale, scale, 1)
+      const lock = MathUtils.smoothstep(scan, .65, .96)
+      frame.visible = laser.visible = lock > .001
+      frame.scale.setScalar(lock)
+      laser.scale.setScalar(lock)
       laser.position.y = Math.sin(time * 2.15) * 1.45
       frame.position.z = .12 * Math.cos(time * 2.15)
     },

@@ -3,25 +3,25 @@ export const en = {
     lift: {
       title: 'For lifters.',
       accent: 'By lifters.',
-      lead: 'Scan gym equipment, log your sets and see how much stronger you’re getting. All in LIFTAG.',
+      lead: 'Scan a machine’s tag to see your last set. Log the next one and track your progress.',
       label: 'Lift',
     },
     scan: {
-      title: 'One scan.',
-      accent: 'Your lift.',
-      lead: 'Scan a LIFTAG tag to see how to set up the machine and what you lifted last time.',
+      title: 'Scan the',
+      accent: 'machine.',
+      lead: 'Point your camera at the tag to see a setup video and your last set on this machine.',
       label: 'Scan',
     },
     log: {
       title: 'Make every',
       accent: 'rep count.',
-      lead: 'Try the set logger. Adjust the weight and reps on the phone, then log your set.',
+      lead: 'Try it on the phone. Change the weight or reps, then log your set to see how you did.',
       label: 'Log',
     },
     progress: {
       title: 'See your',
       accent: 'progress.',
-      lead: 'Follow your lifts over time. Spot new personal records and see your weekly training volume grow.',
+      lead: 'Track how much you lift each week and spot new personal records for each exercise.',
       label: 'Progress',
     },
     download: 'Download free',
@@ -56,13 +56,13 @@ export const sk = {
     lift: {
       title: 'Pre nás,',
       accent: 'čo cvičíme.',
-      lead: 'Naskenuj stroj, zapisuj si série a sleduj, ako silnieš. Všetko v aplikácii LIFTAG.',
+      lead: 'Naskenuj stroj a pozri si, koľko si zdvihol minule. Zapíš si sériu a sleduj, ako silnieš.',
       label: 'Tréning',
     },
     scan: {
       title: 'Jeden sken.',
       accent: 'Tvoj cvik.',
-      lead: 'Naskenuj štítok LIFTAG. Uvidíš, ako si nastaviť stroj aj koľko si zdvihol minule.',
+      lead: 'Namier fotoaparát na štítok. Uvidíš video s nastavením stroja aj svoju poslednú sériu.',
       label: 'Sken',
     },
     log: {
@@ -74,7 +74,7 @@ export const sk = {
     progress: {
       title: 'Sleduj svoj',
       accent: 'pokrok.',
-      lead: 'Sleduj svoje výkony pri každom cviku. Pozri si osobné rekordy aj to, ako rastie tvoj týždenný objem tréningu.',
+      lead: 'Pozri si svoje osobné rekordy aj to, ako sa mení tvoj objem tréningu každý týždeň.',
       label: 'Pokrok',
     },
     download: 'Stiahnuť zdarma',

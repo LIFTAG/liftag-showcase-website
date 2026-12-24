@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { setHistory } from '~/lib/training/setHistory'
 import { en, sk } from '~/i18n/messages/trainingHero'
 
 const weight = defineModel<number>('weight', { required: true })
@@ -6,12 +7,7 @@ const reps = defineModel<number>('reps', { required: true })
 defineEmits<{ log: [] }>()
 const { t, n } = useI18n({ useScope: 'local', messages: { en, sk } })
 const volume = computed(() => weight.value * reps.value)
-const points = computed(() => {
-  const values = [280, 300, 290, 330, 355, 360, 355, 380, volume.value]
-  const min = Math.min(...values)
-  const range = Math.max(...values) - min
-  return values.map((v, i) => [5 + i * 30, 50 - 44 * (v - min) / range])
-})
+const points = computed(() => setHistory(volume.value).map(([x, y]) => [5 + x * 240, 50 - 44 * y]))
 const line = computed(() => points.value.map(p => p.join(',')).join(' '))
 const latest = computed(() => points.value.at(-1)!)
 </script>

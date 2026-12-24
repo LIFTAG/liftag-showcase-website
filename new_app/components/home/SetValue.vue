@@ -47,6 +47,15 @@ button {
   height: max(26px, 14.5cqw);
   border-radius: 6cqw;
   touch-action: manipulation;
+  position: relative;
+}
+/* The logger is projected onto the phone. Expand the tap area into the
+   space around each arrow without changing the visible layout. */
+button::after {
+  content: '';
+  position: absolute;
+  width: 100%;
+  min-height: var(--hit-size, 100%);
 }
 button:disabled { opacity: .35; }
 button:focus-visible { outline: 2px solid var(--liftag-primary); }

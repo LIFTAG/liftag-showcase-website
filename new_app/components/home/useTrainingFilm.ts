@@ -1,9 +1,12 @@
 import type { createStudio } from '~/lib/training/studio'
 
 const mod = (position: number) => ((position % 4) + 4) % 4
-const ease = (t: number) => (1 - Math.cos(t * Math.PI)) / 2
+// Build speed early and spend the last part of the move braking. A scrub
+// already has momentum at release, so it only needs the braking part.
+const ease = (t: number) => 1 - (1 - t) ** 3 * (1 + 3 * t)
+const brake = (t: number) => 1 - (1 - t) ** 3
 
-export function useTrainingFilm(weight: Ref<number>) {
+export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>) {
   const timeline = useTemplateRef<HTMLElement>('timeline')
   const panel = useTemplateRef<HTMLElement>('panel')
   const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
@@ -22,10 +25,14 @@ export function useTrainingFilm(weight: Ref<number>) {
   let time = 0
   let elapsed = 0
   let opening = true
+  let entry = 0
+  let covered = false
   let position = 0
   let destination = 0
   let start = 0
   let travel = 1
+  let duration = 1
+  let curve = ease
   let pointer = -1
   let grip = 0
   let from = 0
@@ -35,13 +42,13 @@ export function useTrainingFilm(weight: Ref<number>) {
   let load = 0
 
   function wake() {
-    if (!near.value || document.hidden || frame) return
+    if (covered || !near.value || document.hidden || frame) return
     frame = requestAnimationFrame(tick)
   }
 
   function tick(now: number) {
     frame = 0
-    if (!near.value || document.hidden) {
+    if (covered || !near.value || document.hidden) {
       last = 0
       return
     }
@@ -56,30 +63,39 @@ export function useTrainingFilm(weight: Ref<number>) {
     const targetLoad = Math.tanh((weight.value - 50) / 10) * .28
     load += (targetLoad - load) * (reduced.value ? 1 : 1 - Math.exp(-10 * dt))
     if (travel < 1 && !dragging.value) {
-      travel = reduced.value ? 1 : Math.min(1, travel + dt / (.54 + .91 * Math.abs(destination - start)))
-      position = start + (destination - start) * ease(travel)
+      travel = reduced.value ? 1 : Math.min(1, travel + dt / duration)
+      position = start + (destination - start) * curve(travel)
     }
-    scene.value = mod(Math.round(position))
+    // A direct jump to the demo passes through Scan. Keep the two requested
+    // headings legible instead of flashing the intervening one for a frame.
+    if (!dragging.value && travel < 1 && Math.abs(destination - start) > 1.5) {
+      if (Math.abs(position - destination) < .82) scene.value = mod(destination)
+    } else {
+      scene.value = mod(Math.round(position))
+    }
     interactive.value = scene.value === 2 && !dragging.value && travel === 1
-    const hold = scene.value === 2 ? 8 : 5
+    const hold = scene.value === 2 ? 8 : 4.3
     if (running && travel === 1 && !dragging.value) {
       elapsed += dt
-      if (elapsed >= hold) go(destination + 1, true)
+      if (elapsed >= hold) go(destination + 1, 'auto')
     }
-    timeline.value?.style.setProperty('--played', String(elapsed / hold))
-    const entry = opening && time < 1.8 ? Math.sin(Math.PI * time / 1.8) ** 2 : 0
-    if (live.value) studio?.draw(position, time, tiltX, tiltY, entry, load)
+    if (running) timeline.value?.style.setProperty('--played', String(elapsed / hold))
+    if (opening) entry = time < 1.8 && !reduced.value ? Math.sin(Math.PI * time / 1.8) ** 2 : 0
+    else if (!dragging.value) entry *= reduced.value ? 0 : Math.exp(-7 * dt)
+    if (live.value) studio?.draw(position, time, tiltX, tiltY, entry, load, weight.value, reps.value)
     if (!dragging.value && (running || travel < 1 || Math.abs(targetLoad - load) > .001)) wake()
     else last = 0
   }
 
   function pause() {
     paused.value = true
-    opening = false
   }
 
-  function go(to: number, automatic = false) {
-    if (!automatic) opening = false
+  function go(to: number, source: 'click' | 'auto' | 'drag' = 'click') {
+    opening = false
+    const gap = Math.abs(to - position)
+    curve = source === 'drag' ? brake : ease
+    duration = source === 'auto' ? 1.65 : source === 'drag' ? .13 + .65 * gap : .5 + .57 * gap
     interactive.value = false
     start = position
     destination = to
@@ -129,7 +145,8 @@ export function useTrainingFilm(weight: Ref<number>) {
     const delta = (grip - event.clientX) / distance
     const snap = Math.abs(delta) > .14 ? Math.sign(delta) * Math.max(1, Math.round(Math.abs(delta))) : 0
     const tap = Math.abs(event.clientX - grip) < 5
-    go(Math.round(from) + (event.type === 'pointercancel' ? 0 : tap ? 1 : snap))
+    const target = Math.round(from) + (event.type !== 'pointerup' ? 0 : tap ? 1 : snap)
+    go(target, tap ? 'click' : 'drag')
   }
 
   let observer: ResizeObserver
@@ -144,6 +161,10 @@ export function useTrainingFilm(weight: Ref<number>) {
     studio?.resize(canvas.value.clientWidth, canvas.value.clientHeight)
     wake()
   }
+  function navChanged() {
+    covered = document.documentElement.hasAttribute('data-liftag-nav-open')
+    if (!covered) wake()
+  }
   function lost() {
     live.value = false
   }
@@ -157,11 +178,13 @@ export function useTrainingFilm(weight: Ref<number>) {
     motion = window.matchMedia('(prefers-reduced-motion: reduce)')
     motion.addEventListener('change', setMotion)
     document.addEventListener('visibilitychange', wake)
+    window.addEventListener('liftag:nav-open-change', navChanged)
+    navChanged()
     reduced.value = motion.matches
     paused.value = reduced.value
     observer = new ResizeObserver(resize)
     observer.observe(canvas.value!)
-    watch([near, weight], wake)
+    watch([near, weight, reps], wake)
     try {
       const [{ createStudio }] = await Promise.all([
         import('~/lib/training/studio'),
@@ -169,7 +192,7 @@ export function useTrainingFilm(weight: Ref<number>) {
       ])
       if (!canvas.value || !screen.value) return
       studio = createStudio(canvas.value, screen.value)
-      if (!studio) return
+      if (!studio) return wake()
       canvas.value.addEventListener('webglcontextlost', lost)
       canvas.value.addEventListener('webglcontextrestored', restored)
       resize()
@@ -186,6 +209,7 @@ export function useTrainingFilm(weight: Ref<number>) {
   onBeforeUnmount(() => {
     cancelAnimationFrame(frame)
     document.removeEventListener('visibilitychange', wake)
+    window.removeEventListener('liftag:nav-open-change', navChanged)
     motion.removeEventListener('change', setMotion)
     canvas.value?.removeEventListener('webglcontextlost', lost)
     canvas.value?.removeEventListener('webglcontextrestored', restored)

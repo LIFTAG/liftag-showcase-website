@@ -1,6 +1,6 @@
 import {
   CanvasTexture, DataTexture, DoubleSide, Group, InstancedMesh,
-  LatheGeometry, Line, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshMatcapMaterial,
+  LatheGeometry, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, MeshMatcapMaterial,
   SRGBColorSpace, Vector2,
   type BufferGeometry, type Material, type Object3D,
 } from 'three'
@@ -8,7 +8,7 @@ import {
 // Paint a small studio reflection map once per finish. Each pixel is the
 // normal of a mirror ball. The same strip lights then sweep across the turned
 // edges, the polished sleeve and the much softer urethane as the rig turns.
-function finish(base: number[] | 'gold', spec = [0, 0, 0], softness = .32, grain = 0) {
+function finish(sweep: { value: number }, base: number[] | 'gold', spec = [0, 0, 0], softness = .32, grain = 0) {
   const size = 256
   const pixels = new Uint8Array(size * size * 4)
   const light = (distance: number, width: number) => {
@@ -40,18 +40,24 @@ function finish(base: number[] | 'gold', spec = [0, 0, 0], softness = .32, grain
           + (1.15 + .63 * v) * left + 1.18 * edge + .65 * fill + (1.09 - .42 * v) * softbox
           + .84 * pin + 1.09 * ceiling - .125 * light(theta - .35, .145)
         pixels[(j * size + i) * 4] = Math.min(255, 265 * energy)
-        pixels[(j * size + i) * 4 + 1] = Math.min(255, 178 * energy)
-        pixels[(j * size + i) * 4 + 2] = Math.min(255, 67 * energy + 108 * Math.max(0, energy - 1.18))
+        pixels[(j * size + i) * 4 + 1] = Math.min(255, 184 * energy)
+        pixels[(j * size + i) * 4 + 2] = Math.min(255, 91 * energy + 128 * Math.max(0, energy - 1.08))
       } else {
-        const key = light(v - .22 * u - .68, .18) * light(front - .28, .63)
-        const strip = light(u + .85 + v * .13, .075) * light(front, .7)
+        // A warm overhead bank and a cool one behind the right shoulder.
+        // Narrow black flags between them leave a dark line in polished metal.
+        const theta = Math.atan2(u, front)
+        const key = light(v - .21 * u - .69, .18) * light(front - .28, .63)
+        const strip = light(theta + 1.53 + .34 * v, .155) * light(v, .84)
         const bounce = light(v + .81 - .11 * u, .06) * light(front + .18, .43)
-        const side = light(u - .64 + .14 * v, .12) * light(front + .5, .47)
+        const right = light(theta - 2.13 + .18 * v, .27)
+        const edge = light(theta + 2.67 - .22 * v, .16) * light(v - .22, .72)
+        const horizon = light(v + .22, .18) * light(theta - .23, .79)
         const rim = (1 - z) ** 3
-        const diffuse = .38 + .47 * z + .34 * y - .18 * x
-        const white = key + .86 * strip + .65 * bounce + .16 * Math.max(0, y) + 1.32 * rim
+        const diffuse = .39 + .55 * z + .37 * y - .17 * x
+        const warm = key + .9 * strip + .55 * bounce + edge + .28 * horizon
+        const cool = .18 * Math.max(0, y) + 1.23 * rim + 1.06 * right
         for (let k = 0; k < 3; k++) {
-          const reflection = white + side * [1.05, 1.35, .29][k] + rim * x * [.14, .2, -.36][k]
+          const reflection = warm * [1.12, 1.065, .94][k] + cool * [.62, .83, 1.18][k]
           pixels[(j * size + i) * 4 + k] = Math.min(255, Math.max(0, base[k] * diffuse + spec[k] * reflection))
         }
       }
@@ -65,15 +71,22 @@ function finish(base: number[] | 'gold', spec = [0, 0, 0], softness = .32, grain
   matcap.generateMipmaps = true
   matcap.needsUpdate = true
   const material = new MeshMatcapMaterial({ matcap, side: DoubleSide })
-  if (grain) {
+  if (grain || base === 'gold') {
     // Moulded surface speckle is fixed to the part, independent of the lights.
     material.onBeforeCompile = shader => {
       shader.uniforms.grain = { value: grain }
+      shader.uniforms.sweep = sweep
       shader.vertexShader = 'varying vec3 localPos;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', '#include <begin_vertex>\nlocalPos = position;')
-      shader.fragmentShader = 'uniform float grain; varying vec3 localPos;\n' + shader.fragmentShader.replace(
+      shader.fragmentShader = 'uniform float sweep; uniform float grain; varying vec3 localPos;\n' + shader.fragmentShader.replace(
         '#include <colorspace_fragment>', `
           #include <colorspace_fragment>
+          float strip = vViewPosition.x - .42 * vViewPosition.y + sweep;
+          float width = abs(strip + .35 * normal.x);
+          float broad = 1. - smoothstep(.02, 1.03, width);
+          float pin = 1. - smoothstep(.01, .068, width);
+          float catchLight = smoothstep(-.4, .94, dot(normal, vec3(-.57, .71, .414)));
+          gl_FragColor.rgb += (.108 * broad + .115 * pin) * catchLight;
           vec3 p = fract(floor(localPos * 240.) * vec3(.1031, .1030, .0973));
           p += dot(p, p.yzx + 33.33);
           gl_FragColor.rgb += grain * (fract((p.x+p.y)*p.z)-.5);
@@ -83,16 +96,17 @@ function finish(base: number[] | 'gold', spec = [0, 0, 0], softness = .32, grain
   return material
 }
 
-export function finishes() {
+export function finishes(sweep: { value: number }) {
   return {
-    obsidian: finish([12, 13, 16], [68, 65, 61], .41, .02),
-    ivory: finish([249, 253, 245], [74, 79, 81], .46),
-    rubber: finish([32, 35, 40], [70, 76, 84], .57, .067),
-    graphite: finish([24, 27, 31], [108, 116, 124], .32, .025),
-    recess: finish([9, 11, 13], [22, 24, 29], .52),
-    alloy: finish([52, 59, 67], [235, 239, 249], .18),
-    gold: finish('gold'),
-    enamel: finish([221, 255, 0], [98, 129, 80], .3),
+    obsidian: finish(sweep, [12, 13, 16], [68, 65, 61], .41, .02),
+    ivory: finish(sweep, [249, 253, 245], [74, 79, 81], .46),
+    rubber: finish(sweep, [26, 30, 38], [71, 74, 79], .46, .049),
+    graphite: finish(sweep, [19, 23, 30], [102, 108, 118], .26, .023),
+    recess: finish(sweep, [9, 11, 13], [22, 24, 29], .52),
+    alloy: finish(sweep, [72, 81, 87], [222, 226, 227], .15, .008),
+    gold: finish(sweep, 'gold', undefined, .26, .011),
+    enamel: finish(sweep, [210, 253, 0], [66, 65, 72], .49, .024),
+    signal: finish(sweep, [255, 76, 34], [96, 95, 78], .4),
   }
 }
 
@@ -154,7 +168,7 @@ export function print(size: number, draw: (ctx: CanvasRenderingContext2D) => voi
 export function disposeRig(root: Object3D) {
   const resources = new Set<{ dispose(): void }>()
   root.traverse(object => {
-    if (!(object instanceof Mesh || object instanceof Line)) return
+    if (!(object instanceof Mesh)) return
     if (object instanceof InstancedMesh) resources.add(object)
     resources.add(object.geometry)
     resources.add(object.material)

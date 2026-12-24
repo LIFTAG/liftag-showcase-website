@@ -58,3 +58,21 @@ test('reduced motion and the WebGL fallback keep the Slovak demo usable', async 
   await demo.getByRole('button', { name: 'Zapísať sériu' }).click()
   await expect(hero.locator('[role=status]')).toContainText('Rovnaký objem ako minule')
 })
+
+test('each Slovak scene keeps its heading, actions and transport in reach on a small phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/sk', { waitUntil: 'domcontentloaded' })
+  const hero = page.getByRole('region', { name: 'Spoznaj LIFTAG' })
+  await expect(hero.locator('canvas')).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  const controls = hero.getByRole('group', { name: 'Spoznaj LIFTAG' })
+  for (const name of ['Tréning', 'Sken', 'Zápis', 'Pokrok']) {
+    const button = controls.getByRole('button', { name, exact: true })
+    await button.click()
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await expect(controls).toBeInViewport({ ratio: 1 })
+    await expect(hero.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 })
+    await expect(hero.getByRole('link')).toBeInViewport({ ratio: 1 })
+  }
+})

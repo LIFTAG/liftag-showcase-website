@@ -1,5 +1,5 @@
 import {
-  ExtrudeGeometry, MathUtils, MeshBasicMaterial, OctahedronGeometry, Path, PlaneGeometry, Shape,
+  BoxGeometry, CircleGeometry, ExtrudeGeometry, MathUtils, MeshBasicMaterial, OctahedronGeometry, Path, PlaneGeometry, Shape,
   type Group,
 } from 'three'
 import { group, part, print, repeat, ring, turn, type Finishes } from './workshop'
@@ -38,8 +38,8 @@ function twenty() {
   })
 }
 
-// The numbered face lifts out of the near head and becomes the scan tag.
-export function buildWeights(parent: Group, cap: Group, m: Finishes) {
+// Both ends are complete, even when the axle turns past the camera.
+export function buildWeights(parent: Group, m: Finishes) {
   const shell = profile([
     [.28, -.731, .28, -.141], [.49, -.731, .4, -.141],
     [.53, -.71, .47, -.11], [.9, -.71, 1.22, -.11],
@@ -78,10 +78,17 @@ export function buildWeights(parent: Group, cap: Group, m: Finishes) {
     ctx.textAlign = 'center'
     ctx.fillText('KG', 0, 130)
   }) })
-  const number = group(cap)
-  part(number, digits, m.ivory).position.y = .107
-  part(number, units, kg).position.y = -.505
-  number.position.z = .131
+  const scale = print(512, ctx => {
+    ctx.fillStyle = '#181a16'
+    for (let i = 0; i < 80; i++) {
+      ctx.rotate(tau / 80)
+      if (i % 5 === 4) ctx.fillRect(-6, -475, 12, 38)
+      else ctx.fillRect(-3, -475, 6, 18)
+    }
+    ctx.font = 'bold 152px "Space Grotesk", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText('KG', 0, 332)
+  })
 
   function head(side: 1 | -1) {
     const body = group(parent)
@@ -93,6 +100,24 @@ export function buildWeights(parent: Group, cap: Group, m: Finishes) {
     // Mirror just the metal and rubber so the inlaid stripe faces out
     // on both ends but the two plate markings remain readable.
     for (const mesh of surfaces) mesh.scale.z = side
+    // A pressure-fit end cap sinks through the sleeve as it opens. The
+    // fluted shoulder compresses into the thin lip of the weight plate.
+    const cap = group(body)
+    cap.rotation.y = side > 0 ? 0 : Math.PI
+    ring(cap, m.recess, .001, .909, .086, 0)
+    ring(cap, m.alloy, .819, .86, .054, .05)
+    ring(cap, m.enamel, .0001, .814, .08, .045)
+    part(cap, new CircleGeometry(.815, 96), new MeshBasicMaterial({
+      map: scale, alphaTest: .38,
+    }), .087)
+    const mark = part(cap, digits, m.obsidian, .096)
+    mark.position.y = .085
+    mark.scale.set(.765, .79, .63)
+    const ribs = repeat(body, new BoxGeometry(.034, .019, .373), m.rubber, 128, (matrix, i) => {
+      const a = i * tau / 128
+      matrix.makeRotationZ(a).setPosition(-1.217 * Math.sin(a), 1.217 * Math.cos(a), -.056)
+    })
+    const trim = ring(body, m.alloy, 1.194, 1.221, .028, 0)
     const stamp = group(body)
     const value = part(stamp, digits, m.ivory)
     const unit = part(stamp, units, kg)
@@ -100,9 +125,16 @@ export function buildWeights(parent: Group, cap: Group, m: Finishes) {
     unit.position.y = -.77
     return {
       body,
-      deform(amount: number) {
+      deform(amount: number, podium: number) {
         for (const mesh of surfaces) mesh.morphTargetInfluences![0] = amount
-        const embossed = MathUtils.smoothstep(amount, .56, .96)
+        const closed = 1 - MathUtils.smoothstep(amount, 0, .66)
+        cap.visible = ribs.visible = trim.visible = closed > .001
+        cap.position.z = side * (.716 - .57 * amount)
+        cap.scale.setScalar(closed)
+        ribs.scale.set(1 + .288 * amount, 1 + .288 * amount, closed)
+        trim.position.z = side * (.214 - .265 * amount)
+        trim.scale.set(1 + .285 * amount, 1 + .285 * amount, closed)
+        const embossed = MathUtils.smoothstep(amount, .56, .96) * (1 - MathUtils.smoothstep(podium, .55, .91))
         stamp.visible = embossed > .001
         stamp.position.z = MathUtils.lerp(side > 0 ? .681 : .71, .11, amount) + .005
         value.scale.setScalar(.68 * embossed)
@@ -115,12 +147,10 @@ export function buildWeights(parent: Group, cap: Group, m: Finishes) {
   const far = head(-1)
   return {
     near: near.body, far: far.body,
-    deform(lift: number) {
-      const amount = MathUtils.smoothstep(1 - lift, .065, .59)
-      near.deform(amount)
-      far.deform(amount)
-      number.visible = lift > .71
-      number.scale.setScalar(MathUtils.smoothstep(lift, .71, .95))
+    deform(lift: number, podium: number) {
+      const amount = MathUtils.smoothstep(1 - lift, .045, .78)
+      near.deform(amount, podium)
+      far.deform(amount, podium)
     },
   }
 }
@@ -145,4 +175,29 @@ export function buildBar(parent: Group, m: Finishes) {
     matrix.makeRotationZ(a).setPosition(-r * Math.sin(a), r * Math.cos(a), (row - 21) * .038)
   })
   return shaft
+}
+
+// Small change plates, with a polished insert and the mass printed twice so
+// the number is legible as the plates turn over.
+export function changePlate(parent: Group, m: Finishes, mass: string, rubber: Finishes['signal']) {
+  const plate = group(parent)
+  part(plate, turn([
+    [.28, -.106], [.36, -.106], [.4, -.087], [.79, -.087], [.85, -.133],
+    [.95, -.133], [1, -.081], [1, .081], [.95, .133], [.85, .133],
+    [.79, .087], [.4, .087], [.36, .106], [.28, .106],
+  ], 64), rubber)
+  ring(plate, m.alloy, .22, .304, .226, 0)
+  const map = print(256, ctx => {
+    ctx.fillStyle = rubber === m.signal ? '#fffbe6' : '#12171d'
+    ctx.textAlign = 'center'
+    ctx.font = 'bold 180px "Space Grotesk", sans-serif'
+    ctx.fillText(mass, 0, -235, 445)
+    ctx.fillText('KG', 0, 360)
+    for (const sign of [-1, 1]) ctx.fillRect(sign * 298 - 49, -10, 98, 20)
+  })
+  const ink = new MeshBasicMaterial({ map, alphaTest: .45 })
+  const stamp = new PlaneGeometry(2, 2)
+  part(plate, stamp, ink, .094)
+  part(plate, stamp, ink, -.094).rotation.y = Math.PI
+  return plate
 }

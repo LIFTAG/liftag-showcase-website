@@ -403,6 +403,7 @@ onBeforeUnmount(() => {
     :class="{
       'is-open': open,
       'is-scrolled': scrolled,
+      'is-home': isHomeLike,
       'is-deferred': props.deferred,
       'is-deferred-in': props.deferred && props.visible,
     }"
@@ -599,6 +600,24 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+/* Keep the top of the training scene clear of the nav's light sweep. */
+.site-nav.is-home:not(.is-scrolled, .is-open)::before,
+.site-nav.is-home:not(.is-scrolled, .is-open)::after,
+.site-nav.is-home:not(.is-scrolled, .is-open) .nav-entry-beam,
+.site-nav.is-home:not(.is-scrolled, .is-open) .nav-app-cta::before,
+.site-nav.is-home:not(.is-scrolled, .is-open) .nav-logo__mark::before {
+  display: none;
+}
+.site-nav.is-home:not(.is-scrolled, .is-open) .nav-app-cta { box-shadow: none; }
+.site-nav.is-home:not(.is-scrolled, .is-open) .nav-logo__img { filter: none; }
+@media (min-width: 1200px) {
+  .site-nav.is-home {
+    padding-inline: max(4vw, var(--liftag-safe-left)) max(4vw, var(--liftag-safe-right));
+  }
+  .site-nav.is-home .nav-logo { gap: 5px; }
+  .site-nav.is-home .nav-logo__img { width: 35px; height: 35px; }
+  .site-nav.is-home .nav-logo__wordmark { font-size: 25px; }
+}
 /* The scrolled/open surface lives here rather than in the `:style` binding on
    the element: an inline background outranks any stylesheet rule, so a
    translucent glass background declared here would silently lose to it and the

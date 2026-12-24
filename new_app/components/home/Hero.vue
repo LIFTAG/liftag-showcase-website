@@ -9,7 +9,7 @@ const names = ['lift', 'scan', 'log', 'progress'] as const
 const weight = shallowRef(50)
 const reps = shallowRef(8)
 const logged = shallowRef(false)
-const { scene, near, live, reduced, dragging, interactive, paused, pause, play, select, step, down, move, release } = useTrainingFilm(weight)
+const { scene, near, live, reduced, dragging, interactive, paused, pause, play, select, step, down, move, release } = useTrainingFilm(weight, reps)
 watch(near, visible => emit('visible', visible))
 
 const chapter = computed(() => names[scene.value])
@@ -47,7 +47,7 @@ useHead({ link: [{ rel: 'preload', as: 'image', href: '/assets/training/lift.web
 </script>
 
 <template>
-  <section class="training-hero" :data-scene="chapter" :aria-label="t('training.chapters')">
+  <section class="training-hero" :class="{ result }" :data-scene="chapter" :aria-label="t('training.chapters')">
     <div class="training-layout">
       <div class="training-copy">
         <h1 id="training-title" :aria-label="t('training.lift.title') + ' ' + t('training.lift.accent')">
@@ -61,13 +61,13 @@ useHead({ link: [{ rel: 'preload', as: 'image', href: '/assets/training/lift.web
         <div class="hero-cta">
           <NuxtLink :to="href('/get')" class="install">
             {{ t('training.download') }}
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13" /></svg>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v13m-5-5 5 5 5-5M4 16v2q0 3 3 3h10q3 0 3-3v-2" /></svg>
           </NuxtLink>
           <button ref="action" type="button" class="try" @click="trySet">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path v-if="logged" d="M4 10a8 8 0 1 1 1 7M4 3v7h7" />
               <path v-else-if="interactive" d="m3 12 6 6L21 6" />
-              <path v-else d="M3 9V5q0-2 2-2h4m6 0h4q2 0 2 2v4m0 6v4q0 2-2 2h-4m-6 0H5q-2 0-2-2v-4M2 12h20" />
+              <path v-else d="m6 4 13 8-13 8z" fill="currentColor" />
             </svg>
             {{ t(logged ? 'training.reset' : interactive ? 'training.logSet' : 'training.try') }}
           </button>
@@ -81,6 +81,7 @@ useHead({ link: [{ rel: 'preload', as: 'image', href: '/assets/training/lift.web
         @pointermove="move"
         @pointerup="release"
         @pointercancel="release"
+        @lostpointercapture="release"
         @keydown.left.prevent="step(-1)"
         @keydown.right.prevent="step(1)"
       >
@@ -129,20 +130,20 @@ useHead({ link: [{ rel: 'preload', as: 'image', href: '/assets/training/lift.web
 
 <style scoped>
 .training-hero {
-  --chalk: #f5f6ef;
+  --chalk: #fffdf6;
   --ink: #0c0e0e;
   --ease: cubic-bezier(.16, 1, .3, 1);
-  --light: 170 204 64;
+  --light: 119 165 214;
   padding-block: 0 !important;
   overflow: clip;
   isolation: isolate;
   position: relative;
   color: var(--chalk);
-  background: #080a0b;
+  background: #0c111a;
 }
-.training-hero[data-scene="scan"] { --light: 40 202 156; }
-.training-hero[data-scene="log"] { --light: 91 127 195; }
-.training-hero[data-scene="progress"] { --light: 255 157 33; }
+.training-hero[data-scene="scan"] { --light: 73 183 174; }
+.training-hero[data-scene="log"] { --light: 116 126 222; }
+.training-hero[data-scene="progress"] { --light: 243 161 86; }
 .training-hero::before, .training-hero::after {
   content: '';
   position: absolute;
@@ -151,18 +152,20 @@ useHead({ link: [{ rel: 'preload', as: 'image', href: '/assets/training/lift.web
   z-index: -2;
 }
 .training-hero::before {
-  background: radial-gradient(ellipse 75% 100% at 82% 30%, #364049, #14191d 52%, transparent 98%);
+  background:
+    radial-gradient(ellipse 75% 100% at 75% 15%, #304361, transparent 90%),
+    linear-gradient(165deg, #0d1117 18%, #131e31 53%, #101620 79%, #0c1016 95%);
 }
 .training-hero::after {
-  background-color: rgb(var(--light) / .34);
-  mask-image: radial-gradient(ellipse 54% 60% at 78% 53%, black, transparent 93%);
-  transition: background-color 1.35s;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 165 165' width='165' height='165' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='t'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23t)' d='M0 0H165V165H0z'/%3E%3C/svg%3E") repeat;
+  opacity: .31;
+  mix-blend-mode: soft-light;
 }
 .training-layout {
   width: min(100%, 1860px);
   margin: auto;
   min-height: 100svh;
-  padding: calc(86px + var(--liftag-safe-top)) max(6.6vw, var(--liftag-safe-right)) max(4.6svh, var(--liftag-safe-bottom)) max(6.6vw, var(--liftag-safe-left));
+  padding: calc(86px + var(--liftag-safe-top)) max(5.65vw, var(--liftag-safe-right)) max(4.6svh, var(--liftag-safe-bottom)) max(5.65vw, var(--liftag-safe-left));
   display: grid;
   grid-template-columns: 43% 57%;
   grid-template-rows: minmax(auto, 1fr) auto;
@@ -172,11 +175,16 @@ useHead({ link: [{ rel: 'preload', as: 'image', href: '/assets/training/lift.web
 .training-copy > * { pointer-events: auto; width: fit-content; }
 .training-copy .sr-only { width: 1px; }
 #training-title {
-  margin: 0 0 0 -.044em;
-  font: 650 clamp(68px, min(7.7vw, 13.6svh), 146px)/.98 var(--liftag-font-headline);
-  letter-spacing: -.069em;
-  word-spacing: .04em;
+  margin: 0 0 0 -.046em;
+  font: 700 clamp(68px, min(8.47vw, 15.25svh), 156px)/.965 var(--liftag-font-nav);
+  letter-spacing: .004em;
+  word-spacing: .045em;
+  -webkit-text-stroke: .014em;
+  text-transform: uppercase;
+  transform: skewX(-5deg);
 }
+#training-title:lang(sk) { line-height: 1.115; }
+.result #training-title { font-variant-numeric: tabular-nums; }
 #training-title span, #training-title b {
   display: block;
   width: fit-content;
@@ -187,10 +195,10 @@ useHead({ link: [{ rel: 'preload', as: 'image', href: '/assets/training/lift.web
 .lead {
   font: 400 clamp(17px, 1.36vw, 23px)/1.5 var(--liftag-font-body);
   letter-spacing: -.027em;
-  color: #d3d5d4;
+  color: #d4d9e3;
   margin-top: clamp(24px, 3.65svh, 42px);
-  max-width: min(24em, 99%);
-  min-height: 4.5em;
+  max-width: min(23.5em, 99%);
+  min-height: 3em;
 }
 .lead p { margin: 0; text-wrap: pretty; }
 button, .hero-cta a {
@@ -204,26 +212,26 @@ button, .hero-cta a {
   cursor: pointer;
   transition: color .25s, background-color .25s, border-color .25s, transform .38s var(--ease);
 }
-.hero-cta { display: flex; align-items: center; gap: 14px; margin-top: clamp(16px, 2.6svh, 32px); }
+.hero-cta { display: flex; align-items: center; gap: 14px; margin-top: clamp(22px, 3.65svh, 42px); }
 .hero-cta :is(a, button) {
   font: 650 clamp(16px, 1.18vw, 21px)/1 var(--liftag-font-headline);
   letter-spacing: -.035em;
   text-decoration: none;
-  height: clamp(55px, 4.26vw, 72px);
+  height: clamp(52px, 3.95vw, 67px);
   padding: 0 clamp(22px, 1.82vw, 36px);
   border-radius: 100px;
   gap: 13px;
   white-space: nowrap;
 }
-.hero-cta .install { background: var(--liftag-primary); color: var(--ink); gap: 26px; }
+.hero-cta .install { background: var(--liftag-primary); color: var(--ink); gap: 20px; }
 .hero-cta .try, .round { border: 1px solid #ffffff50; }
 svg { width: 1.24em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 :is(button, a):focus-visible { outline: 2px solid var(--chalk); outline-offset: 5px; }
 .studio {
   position: relative;
   justify-self: center;
-  width: min(136%, 108svh, 1180px);
-  margin: -7% 0 -7% 8%;
+  width: min(131%, 104svh, 1180px);
+  margin: -7% 0 -7% 2.4%;
   aspect-ratio: 1.2;
   cursor: grab;
   user-select: none;
@@ -238,15 +246,17 @@ svg { width: 1.24em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke
   z-index: -1;
 }
 .studio::before {
-  inset: 9% 8%;
-  background-color: rgb(var(--light) / .36);
+  inset: 4% 1%;
+  background-color: rgb(var(--light) / .51);
   mask-image: radial-gradient(closest-side, black, transparent);
   transition: background-color 1s;
 }
 .studio::after {
-  inset: 82% 9% 1%;
-  background: radial-gradient(closest-side, #02030299, transparent);
+  inset: 82% 16% 1%;
+  background: radial-gradient(closest-side, #02060dc7, transparent);
+  transition: inset 1s;
 }
+[data-scene="progress"] .studio::after { inset: 87% 22% 0; }
 canvas, .still { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .logger-glass {
   position: absolute;
@@ -260,6 +270,7 @@ canvas, .still { display: block; position: absolute; inset: 0; width: 100%; heig
 .fallback .logger-glass { opacity: 0 !important; }
 [data-scene="log"] .fallback .logger-glass {
   opacity: 1 !important;
+  clip-path: none !important;
   width: 30%;
   height: auto;
   aspect-ratio: 310/653;
@@ -280,29 +291,32 @@ canvas, .still { display: block; position: absolute; inset: 0; width: 100%; heig
 .round { width: 48px; height: 48px; border-radius: 50%; }
 .play { width: 44px; height: 44px; }
 .play svg { width: 17px; fill: currentColor; stroke: none; }
-.chapters { display: flex; gap: 6px; }
+.chapters { display: flex; gap: 10px; }
 .chapters button {
   position: relative;
-  padding-top: 5px;
+  padding-top: 16px;
   height: 46px;
-  width: clamp(76px, 7.3vw, 130px);
+  width: clamp(72px, 6.7vw, 126px);
   justify-content: flex-start;
-  font: 550 clamp(14px, 1.06vw, 19px)/1 var(--liftag-font-headline);
-  letter-spacing: -.025em;
-  color: #b7baba;
+  font: 550 clamp(13px, 1.015vw, 18px)/1 var(--liftag-font-headline);
+  letter-spacing: -.015em;
+  color: #b7bfcc;
 }
 .chapters button::before, .chapters button::after {
   position: absolute;
   content: '';
-  inset: 3px 0 auto;
-  height: 2px;
-  background: #ffffff33;
+  inset: 1px 0 auto;
+  height: 10px;
+  color: #e0eeff50;
+  background:
+    linear-gradient(currentColor, currentColor) 0 center / 2px 100% no-repeat,
+    repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 6.25%) 0 center / 100% 50% no-repeat;
 }
-.chapters button::after { transform: scaleX(0); transform-origin: left; background: var(--liftag-primary); }
+.chapters button::after { clip-path: inset(0 100% 0 0); color: var(--liftag-primary); }
 .chapters button[aria-pressed=true] { color: var(--liftag-primary); }
-.chapters button[aria-pressed=true]::after { transform: scaleX(var(--played, 0)); }
-.chapters button[aria-pressed=true]::before { background: #d3ff0052; }
-.paused .chapters button[aria-pressed=true]::after { transform: none; }
+.chapters button[aria-pressed=true]::after { clip-path: inset(0 calc((1 - var(--played, 0)) * 100%) 0 0); }
+.chapters button[aria-pressed=true]::before { color: #d3ff0075; }
+.paused .chapters button[aria-pressed=true]::after { clip-path: none; }
 .directions { display: flex; align-items: center; margin-left: auto; gap: 10px; }
 .directions span { margin-right: 14px; font: 500 14px/1 var(--liftag-font-body); letter-spacing: -.02em; color: #cbceca; }
 @media (hover: hover) {
@@ -310,12 +324,12 @@ canvas, .still { display: block; position: absolute; inset: 0; width: 100%; heig
   .chapters button:hover { color: white; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  #training-title b { animation: rise .82s var(--ease) backwards; }
-  #training-title .training-accent b { animation-delay: .065s; }
+  #training-title b { animation: rise .76s var(--ease) backwards; }
+  #training-title .training-accent b { animation-delay: .09s; }
   .lead p { animation: reveal .8s var(--ease) backwards; }
 }
 @keyframes rise {
-  from { transform: translateY(.5em); clip-path: inset(0 -10% 100%); opacity: 0; }
+  from { transform: translate(-.19em, .7em) skewX(-7deg); clip-path: inset(0 -10% 100%); opacity: 0; }
   to { transform: none; clip-path: inset(-30% -10%); opacity: 1; }
 }
 @keyframes reveal { from { transform: translateY(14px); opacity: 0; } }
@@ -325,38 +339,52 @@ canvas, .still { display: block; position: absolute; inset: 0; width: 100%; heig
 @media (max-width: 1050px) {
   .training-layout { padding-inline: max(4vw, var(--liftag-safe-left)) max(4vw, var(--liftag-safe-right)); }
   .hero-cta { gap: 10px; }
+  .studio { width: min(126%, 104svh); }
   .hero-cta :is(a, button) { padding-inline: 16px; gap: 10px; font-size: 15px; }
 }
-@media (max-width: 760px), (max-aspect-ratio: 4/5) {
-  .training-hero::after { mask-image: radial-gradient(ellipse 85% 43% at 50% 68%, black, transparent); }
+@media (min-width: 761px) and (max-width: 910px) {
+  .hero-cta :is(a, button) { font-size: 14px; padding-inline: 12px; }
+  .hero-cta .install svg { display: none; }
+}
+@media (min-width: 761px) and (aspect-ratio > 1/1) {
+  #training-title:lang(sk) { font-size: min(7.92vw, 14.6svh, 147px); }
+}
+@media (max-width: 760px), (max-aspect-ratio: 1/1) {
+  .training-hero::before { background: radial-gradient(ellipse 105% 65% at 60% 65%, #314462, transparent); }
   .training-layout {
     grid-template-columns: 100%;
     grid-template-rows: auto 1fr auto;
     justify-items: center;
-    padding: calc(90px + var(--liftag-safe-top)) 5% max(36px, var(--liftag-safe-bottom));
+    padding: calc(99px + var(--liftag-safe-top)) 5% max(26px, var(--liftag-safe-bottom));
   }
   .training-copy { text-align: center; width: 100%; }
   .training-copy > * { margin-inline: auto; }
-  #training-title { margin: 0 auto; font-size: min(16vw, 8.15svh, 100px); }
+  #training-title { margin: 0 auto; font-size: min(18.1vw, 9.25svh, 110px); }
   #training-title span { margin: auto; }
-  .lead { font-size: clamp(15px, 3.97vw, 19px); max-width: min(26em, 100%); line-height: 1.39; min-height: 4.17em; margin-top: 16px; }
+  .lead { font-size: clamp(15px, 3.97vw, 19px); max-width: min(26em, 100%); line-height: 1.39; min-height: 2.78em; margin-top: 16px; }
   .lead p { text-wrap: balance; }
+  .logger-glass { --hit-size: 58px; }
+  .fallback .logger-glass { --hit-size: 24px; }
   .hero-cta { margin-top: 18px; }
   .hero-cta :is(a,button) { height: 48px; padding-inline: 16px; }
-  .studio { width: min(138%, 59svh, 735px); min-width: min(125%, 410px); margin: -5% 0; }
+  .studio { width: min(126%, 52svh, 735px); min-width: min(116%, 370px); margin: -3% 0; }
   .console { width: 100%; gap: 14px; }
   .directions { display: none; }
-  .chapters { flex: 1; }
+  .chapters { flex: 1; gap: 6px; }
   .chapters button { width: auto; flex: 1; justify-content: center; font-size: 14px; }
   .play { width: 40px; height: 40px; }
 }
 @media (max-width: 760px) and (max-height: 780px) {
-  .training-layout { padding-top: calc(80px + var(--liftag-safe-top)); }
+  .training-layout { padding-block: calc(86px + var(--liftag-safe-top)) max(12px, var(--liftag-safe-bottom)); }
   .lead, .hero-cta { margin-top: 12px; }
 }
 @media (max-width: 390px) {
   .hero-cta :is(a,button) { padding-inline: 11px; font-size: 14px; gap: 7px; height: 44px; }
   .chapters button { font-size: 13px; }
+}
+@media (max-width: 760px) and (max-height: 714px) {
+  #training-title { font-size: min(17vw, 8.7svh); }
+  .studio { min-width: min(110%, 340px); margin: -5% 0; }
 }
 @media (max-width: 348px) {
   .hero-cta :is(a,button) { padding-inline: 10px; font-size: 13px; }
@@ -364,5 +392,6 @@ canvas, .still { display: block; position: absolute; inset: 0; width: 100%; heig
   .console { gap: 8px; }
   .chapters { gap: 4px; }
   .chapters button { font-size: 12px; }
+  .lead { font-size: 14px; }
 }
 </style>
