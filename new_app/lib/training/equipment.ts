@@ -71,12 +71,15 @@ export function buildWeights(parent: Group, m: Finishes) {
     [.189, -.807, .209, -.143],
   ])
   const digits = twenty()
-  const units = new PlaneGeometry(.71, .71)
+  const units = new PlaneGeometry(1.15, 1.15)
   const kg = new MeshBasicMaterial({ alphaTest: .4, map: print(256, ctx => {
     ctx.fillStyle = '#e9ece6'
-    ctx.font = 'bold 370px "Space Grotesk", sans-serif'
+    ctx.font = 'bold 223px "Space Grotesk", sans-serif'
     ctx.textAlign = 'center'
-    ctx.fillText('KG', 0, 130)
+    ctx.fillText('KG', 0, -4)
+    ctx.fillStyle = '#dbf95a'
+    ctx.font = 'bold 143px "Space Grotesk", sans-serif'
+    ctx.fillText('LIFTAG', 0, 153)
   }) })
   const scale = print(512, ctx => {
     ctx.fillStyle = '#181a16'
@@ -88,6 +91,13 @@ export function buildWeights(parent: Group, m: Finishes) {
     ctx.font = 'bold 152px "Space Grotesk", sans-serif'
     ctx.textAlign = 'center'
     ctx.fillText('KG', 0, 332)
+    ctx.font = 'bold 85px "Space Grotesk", sans-serif'
+    for (const [i, letter] of [...'LIFTAG'].entries()) {
+      ctx.save()
+      ctx.rotate((i - 2.5) * .175)
+      ctx.fillText(letter, 0, -323)
+      ctx.restore()
+    }
   })
 
   function head(side: 1 | -1) {

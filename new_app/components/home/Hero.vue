@@ -4,13 +4,17 @@ import { fitStack } from '~/lib/training/fit'
 import { useTrainingFilm } from './useTrainingFilm'
 
 const { t, n } = useI18n({ useScope: 'local', messages: { en, sk } })
-const { href } = useSiteLocale()
+const { href, locale } = useSiteLocale()
+const artwork = (name: string) => {
+  const suffix = locale.value === 'sk' && name !== 'progress' ? '-sk' : ''
+  return `/assets/training/${name}${suffix}.${name === 'sticker' ? 'png' : 'webp'}`
+}
 const emit = defineEmits<{ visible: [boolean] }>()
 const names = ['lift', 'scan', 'log', 'progress'] as const
 const weight = shallowRef(50)
 const reps = shallowRef(8)
 const logged = shallowRef(false)
-const { scene, near, live, reduced, dragging, interactive, paused, pause, play, select, step, down, move, release } = useTrainingFilm(weight, reps)
+const { scene, near, live, reduced, dragging, interactive, paused, pause, play, select, step, down, move, release } = useTrainingFilm(weight, reps, artwork('sticker'))
 watch(near, visible => emit('visible', visible))
 
 const chapter = computed(() => names[scene.value])
@@ -55,7 +59,7 @@ function logSet() {
 
 useHead({ link: [
   { rel: 'preload', as: 'font', href: '/assets/fonts/anybody.woff2', type: 'font/woff2', crossorigin: '' },
-  { rel: 'preload', as: 'image', href: '/assets/training/lift.webp', type: 'image/webp' },
+  { rel: 'preload', as: 'image', href: artwork('lift'), type: 'image/webp' },
 ] })
 </script>
 
@@ -98,7 +102,7 @@ useHead({ link: [
         @keydown.right.prevent="step(1)"
       >
         <canvas :style="{ visibility: live ? 'visible' : 'hidden' }" ref="canvas" aria-hidden="true" />
-        <img v-if="!live" class="still" :src="`/assets/training/${chapter}.webp`" width="1440" height="1200" fetchpriority="high" alt="" draggable="false">
+        <img v-if="!live" class="still" :src="artwork(chapter)" width="1440" height="1200" fetchpriority="high" alt="" draggable="false">
         <div
           ref="screen"
           class="logger-glass"
@@ -261,7 +265,15 @@ svg { width: 1.24em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke
   transition: inset 1s;
 }
 [data-scene="progress"] .studio::after { inset: 87% 22% 0; }
-canvas, .still { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+canvas, .still {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mask-image: linear-gradient(transparent, black 7%, black 95%, transparent);
+}
 .logger-glass {
   position: absolute;
   width: 310px;

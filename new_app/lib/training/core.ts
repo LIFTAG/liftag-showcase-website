@@ -1,8 +1,7 @@
 import {
-  BoxGeometry, BufferGeometry, Float32BufferAttribute, InstancedMesh, MathUtils, Matrix4, MeshBasicMaterial, PlaneGeometry,
+  BoxGeometry, BufferGeometry, CanvasTexture, Float32BufferAttribute, MathUtils, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace,
   type Group,
 } from 'three'
-import { encode } from 'uqr'
 import { group, part, print, repeat, ring, type Finishes } from './workshop'
 
 // Corresponding points on the machine tag, a phone
@@ -45,7 +44,7 @@ function housing(inset: number, depth: number) {
       indices,
     }
   }
-  const tag = surface(1.63, 1.8, .36)
+  const tag = surface(1.63, 1.72, .339)
   const phone = surface(1.278, 2.58, .425)
   const base = surface(1.035, .804, .115)
   const geo = new BufferGeometry()
@@ -57,41 +56,61 @@ function housing(inset: number, depth: number) {
   return geo
 }
 
-// The negative space of the QR is made from separate ceramic tiles. They
-// settle in rows, then fly up into the top of the logger as the glass grows.
-function buildCode(body: Group) {
-  const { data, size } = encode('https://liftag.fit/get', { border: 3, ecc: 'M' })
-  const pitch = 2.48 / size
-  const cells = data.flatMap((row, y) => row.flatMap((black, x) => black ? [] : [{
-    x: (x - (size - 1) / 2) * pitch,
-    y: ((size - 1) / 2 - y) * pitch - .13,
-    lag: .23 * y / size + .085 * Math.sin(x * 13 + y * 7),
-  }]))
-  const tiles = new InstancedMesh(new BoxGeometry(1, 1, .014), new MeshBasicMaterial({ color: 0xf0f2e7 }), cells.length)
-  tiles.frustumCulled = false
-  body.add(tiles)
-  const matrix = new Matrix4()
-  let previous = -1
-  return (scan: number, phone: number) => {
-    if (scan === previous && (scan === 0 || scan === 1)) return
-    previous = scan
-    tiles.visible = scan > .05
-    if (!tiles.visible) return
-    for (let i = 0; i < cells.length; i++) {
-      const cell = cells[i]
-      const t = MathUtils.smoothstep(scan - cell.lag, .115, .68)
-      const wave = Math.sin(Math.PI * t)
-      const angle = cell.x * 2.34 + 1.1 * (1 - t)
-      const w = (pitch + .001) * t
-      matrix.makeScale(w, w, t)
-      matrix.setPosition(
-        cell.x * t + wave * Math.cos(angle) * .69,
-        cell.y * t + (1 - t) * (phone > 0 ? 1.86 : 0) + wave * Math.sin(angle) * .46,
-        .15 + wave * (.64 + cell.lag),
-      )
-      tiles.setMatrixAt(i, matrix)
+// Signature, standard size. Exported with the dashboard's renderQrStickerSvg
+// and renderQrStickerPngBlob, substituting https://liftag.fit/get for the
+// machine deep link. Die-cut the print along its 9% corner radius.
+function buildSticker(body: Group, image: HTMLImageElement) {
+  const paper = document.createElement('canvas')
+  paper.width = image.naturalWidth
+  paper.height = image.naturalHeight
+  const ctx = paper.getContext('2d')!
+  ctx.beginPath()
+  ctx.roundRect(0, 0, paper.width, paper.height, paper.width * .09 + 1)
+  ctx.clip()
+  ctx.drawImage(image, 0, 0)
+  const map = new CanvasTexture(paper)
+  map.colorSpace = SRGBColorSpace
+  map.anisotropy = 4
+
+  // Keep the original UVs on each tile as the printed face peels up into
+  // the phone. Six independent vertices per tile let the seams open up.
+  const width = 3.125
+  const height = width * paper.height / paper.width
+  const columns = 21
+  const rows = 22
+  const grid = new PlaneGeometry(width, height, columns, rows).toNonIndexed()
+  const sticker = part(body, grid, new MeshBasicMaterial({ map, alphaTest: .48 }), .134)
+  const vertices = grid.attributes.position
+  const flat = vertices.array.slice()
+  const cells = Array.from({ length: columns * rows }, (_, i) => {
+    const x = i % columns
+    const y = Math.floor(i / columns)
+    return {
+      center: width * ((x + .5) / columns - .5),
+      lag: .23 * y / rows + .078 * Math.sin(x * 13 + y * 7),
     }
-    tiles.instanceMatrix.needsUpdate = true
+  })
+  let previous = 1
+  return (face: number, phone: number) => {
+    if (face === previous && (face === 0 || face === 1)) return
+    previous = face
+    sticker.visible = face > .035
+    if (!sticker.visible) return
+    if (face === 1) vertices.array.set(flat)
+    else {
+      for (let i = 0; i < cells.length; i++) {
+        const { center, lag } = cells[i]
+        const t = MathUtils.smoothstep(face - lag, .11, .68)
+        const wave = Math.sin(Math.PI * t)
+        const angle = center * 2.34 + 1.1 * (1 - t)
+        const dx = wave * Math.cos(angle) * .69
+        const dy = (1 - t) * (phone > 0 ? 1.86 : 0) + wave * Math.sin(angle) * .46
+        for (let j = i * 6; j < (i + 1) * 6; j++) {
+          vertices.setXYZ(j, flat[j * 3] * t + dx, flat[j * 3 + 1] * t + dy, wave * (.64 + lag))
+        }
+      }
+    }
+    vertices.needsUpdate = true
   }
 }
 
@@ -107,7 +126,7 @@ function confirmation(body: Group, m: Finishes) {
   return badge
 }
 
-export function buildCore(parent: Group, m: Finishes) {
+export function buildCore(parent: Group, m: Finishes, image: HTMLImageElement) {
   const body = group(parent)
   const panels = [
     part(body, housing(0, .17), m.alloy),
@@ -117,22 +136,8 @@ export function buildCore(parent: Group, m: Finishes) {
   ]
   const power = part(body, new BoxGeometry(.06, .48, .084), m.alloy)
   power.position.set(1.275, .82, 0)
-  const tag = group(body)
-  const code = buildCode(body)
+  const sticker = buildSticker(body, image)
   const badge = confirmation(body, m)
-  const label = print(512, ctx => {
-    ctx.fillStyle = '#d1ff04'
-    ctx.font = 'bold 232px "Space Grotesk", sans-serif'
-    ctx.textAlign = 'center'
-    ctx.fillText('LIFTAG', 0, 80)
-  })
-  part(tag, new PlaneGeometry(1.29, 1.29), new MeshBasicMaterial({ map: label, alphaTest: .4 }), .14).position.y = 1.35
-  for (const sign of [-1, 1]) {
-    const bolt = group(tag)
-    bolt.position.set(sign * 1.295, 1.418, .134)
-    ring(bolt, m.alloy, 0, .079, .032, 0)
-    part(bolt, new BoxGeometry(.1, .018, .008), m.recess, .016).rotation.z = sign * .72
-  }
   const frame = group(body)
   const corner = new BoxGeometry(.41, .042, .045)
   repeat(frame, corner, m.enamel, 8, (mat, i) => {
@@ -140,10 +145,10 @@ export function buildCore(parent: Group, m: Finishes) {
     const x = i % 2 ? 1.55 : 1.74
     const y = i % 2 ? 1.74 : 1.55
     mat.makeRotationZ(a + (i % 2 ? 0 : Math.PI / 2))
-    mat.setPosition(x * Math.cos(a) - y * Math.sin(a), 1.105 * (x * Math.sin(a) + y * Math.cos(a)), .218)
+    mat.setPosition(x * Math.cos(a) - y * Math.sin(a), 1.055 * (x * Math.sin(a) + y * Math.cos(a)), .218)
   })
   const laser = group(body)
-  part(laser, new BoxGeometry(2.84, .016, .027), new MeshBasicMaterial({ color: 0xe9ff8c }), .36)
+  part(laser, new BoxGeometry(2.84, .016, .027), new MeshBasicMaterial({ color: 0xe9ff8c, transparent: true, opacity: .48, depthWrite: false }), .36)
   const flare = print(128, ctx => {
     const gradient = ctx.createLinearGradient(0, -500, 0, 500)
     gradient.addColorStop(0, 'rgba(190,255,0,0)')
@@ -154,8 +159,8 @@ export function buildCore(parent: Group, m: Finishes) {
     ctx.fillStyle = gradient
     ctx.fillRect(-500, -500, 1000, 1000)
   })
-  part(laser, new PlaneGeometry(3.1, .41),
-    new MeshBasicMaterial({ map: flare, transparent: true, depthWrite: false }), .365)
+  part(laser, new PlaneGeometry(3.1, .32),
+    new MeshBasicMaterial({ map: flare, transparent: true, opacity: .76, depthWrite: false }), .365)
   return {
     body,
     deform(scan: number, phone: number, podium: number, time: number) {
@@ -169,19 +174,16 @@ export function buildCore(parent: Group, m: Finishes) {
       }
       power.visible = phone > .8
       power.scale.setScalar(Math.max(0, phone * 5 - 4))
-      code(face, phone)
+      sticker(face, phone)
       const checkSize = Math.sin(Math.PI * Math.min(1, podium * 2.5)) * (phone > 0 ? 1 : 0)
       badge.visible = checkSize > .03
       badge.scale.setScalar(checkSize)
       badge.position.set(0, .6 * podium, .14 + checkSize * .28)
-      tag.visible = face > .5
-      const scale = MathUtils.smoothstep(face, .5, 1)
-      tag.scale.set(scale, scale, 1)
       const lock = MathUtils.smoothstep(scan, .65, .96)
       frame.visible = laser.visible = lock > .001
       frame.scale.setScalar(lock)
       laser.scale.setScalar(lock)
-      laser.position.y = Math.sin(time * 2.15) * 1.45
+      laser.position.y = Math.cos(time * 2.15) * 1.25
       frame.position.z = .12 * Math.cos(time * 2.15)
     },
   }

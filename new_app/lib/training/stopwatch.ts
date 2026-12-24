@@ -37,6 +37,8 @@ export function buildWatch(parent: Group, m: Finishes) {
       ctx.fillText(String(i || 60), 318 * Math.sin(a), -318 * Math.cos(a))
     }
     ctx.fillStyle = '#192129'
+    ctx.font = 'bold 81px "Space Grotesk", sans-serif'
+    ctx.fillText('LIFTAG', 0, -146)
     ctx.beginPath()
     ctx.arc(0, 127, 87, 0, tau)
     ctx.fill()

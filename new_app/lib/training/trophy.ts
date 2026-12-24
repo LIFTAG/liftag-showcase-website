@@ -1,8 +1,9 @@
 import {
-  BufferGeometry, CatmullRomCurve3, ExtrudeGeometry, Float32BufferAttribute, Shape, TubeGeometry, Vector3,
+  BufferGeometry, CatmullRomCurve3, ExtrudeGeometry, Float32BufferAttribute, MeshBasicMaterial, PlaneGeometry, Shape, TubeGeometry, Vector3,
   type Group,
 } from 'three'
-import { group, part, repeat, ring, turn, type Finishes } from './workshop'
+import { buildGlints } from './effects'
+import { group, part, print, repeat, ring, turn, type Finishes } from './workshop'
 
 // Two pressed halves meet along the raised vein of each laurel leaf.
 export function buildLaurels(parent: Group, m: Finishes) {
@@ -21,24 +22,38 @@ export function buildLaurels(parent: Group, m: Finishes) {
   leaf.setAttribute('position', new Float32BufferAttribute(vertices, 3))
   leaf.computeVertexNormals()
   const path = new CatmullRomCurve3([
-    new Vector3(.94, -2.05, 0), new Vector3(2.07, -1.65, .21), new Vector3(2.78, -.77, .12),
-    new Vector3(3.03, .31, -.16), new Vector3(2.86, 1.42, -.39),
+    new Vector3(1.92, -1.89, .12), new Vector3(2.51, -1.32, .19), new Vector3(2.86, -.68, .12),
+    new Vector3(3.06, .31, -.08), new Vector3(2.91, 1.42, -.135),
   ])
   const stem = new TubeGeometry(path, 48, .026, 8)
   for (const sign of [-1, 1]) {
-    const branch = group(wreath)
+    // Give each stem its own foot outside the plate stack. During
+    // assembly the whole branch unfolds about that point.
+    const foot = group(wreath)
+    foot.position.copy(path.points[0])
+    foot.position.x *= sign
+    const branch = group(foot)
     branch.scale.x = sign
+    branch.position.copy(foot.position).negate()
     part(branch, stem, m.gold)
-    repeat(branch, leaf, m.gold, 17, (mat, i) => {
-      const u = .054 + Math.floor(i / 2) * .116
+    repeat(branch, leaf, m.gold, 15, (mat, i) => {
+      const u = .036 + Math.floor(i / 2) * .136
       const tangent = path.getTangentAt(u)
-      const spread = i === 16 ? 0 : i % 2 ? .59 : -.72
+      const spread = i === 14 ? 0 : i % 2 ? .56 : -.68
       const angle = Math.atan2(-tangent.x, tangent.y) + spread
-      const size = .62 + .18 * Math.sin(Math.PI * u)
+      const size = .545 + .193 * Math.sin(Math.PI * u)
       mat.makeRotationZ(angle).scale(new Vector3(size, size, size)).setPosition(path.getPointAt(u))
     })
   }
-  return wreath
+  return (amount: number, bend: number, breathe: number) => {
+    wreath.visible = amount > .001
+    if (!wreath.visible) return
+    wreath.position.z = -.27 - bend
+    for (const foot of wreath.children) {
+      foot.rotation.x = .076 * breathe + 1.21 * (1 - amount)
+      foot.scale.setScalar(amount)
+    }
+  }
 }
 
 // The inside edge follows the outside with a gradual taper into the bowl.
@@ -107,6 +122,21 @@ function plinth(cup: Group, m: Finishes) {
   block(2.11, .13, 1.66, .05, -2.114)
   block(2.01, .058, 1.56, .023, -2.033, m.gold)
   block(1.93, .458, 1.51, .063, -1.822, m.obsidian)
+  const plate = block(1.427, .304, .04, .016, -1.818, m.gold)
+  plate.position.z = .766
+  const engraving = print(512, ctx => {
+    ctx.font = 'bold 182px "Space Grotesk", sans-serif'
+    ctx.fillStyle = '#39220a'
+    ctx.textAlign = 'center'
+    ctx.fillText('LIFTAG', 0, 65)
+    for (const side of [-1, 1]) {
+      ctx.beginPath()
+      ctx.arc(side * 432, 0, 17, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  })
+  part(cup, new PlaneGeometry(1.423, 1.423),
+    new MeshBasicMaterial({ map: engraving, alphaTest: .45 }), .79).position.y = -1.818
 }
 
 export function buildCup(parent: Group, m: Finishes) {
@@ -157,5 +187,5 @@ export function buildCup(parent: Group, m: Finishes) {
   ring(medal, m.gold, .56, .602, .04, .009)
   part(medal, relief, bronze, -.003).scale.set(1.085, 1.085, .88)
   part(medal, relief, m.gold, .025)
-  return pivot
+  return { cup: pivot, glint: buildGlints(cup) }
 }

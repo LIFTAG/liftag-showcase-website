@@ -6,7 +6,7 @@ const mod = (position: number) => ((position % 4) + 4) % 4
 const ease = (t: number) => 1 - (1 - t) ** 3 * (1 + 3 * t)
 const brake = (t: number) => 1 - (1 - t) ** 3
 
-export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>) {
+export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>, stickerUrl: string) {
   const timeline = useTemplateRef<HTMLElement>('timeline')
   const panel = useTemplateRef<HTMLElement>('panel')
   const canvas = useTemplateRef<HTMLCanvasElement>('canvas')
@@ -199,12 +199,15 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>) {
     observer.observe(canvas.value!)
     watch([near, weight, reps], wake)
     try {
+      const sticker = new Image()
+      sticker.src = stickerUrl
       const [{ createStudio }] = await Promise.all([
         import('~/lib/training/studio'),
+        sticker.decode(),
         document.fonts.load('700 32px "Space Grotesk"'),
       ])
       if (!canvas.value || !screen.value) return
-      studio = createStudio(canvas.value, screen.value)
+      studio = createStudio(canvas.value, screen.value, sticker)
       if (!studio) return wake()
       canvas.value.addEventListener('webglcontextlost', lost)
       canvas.value.addEventListener('webglcontextrestored', restored)

@@ -1,14 +1,15 @@
 import {
-  BoxGeometry, Euler, MathUtils, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer,
+  Euler, MathUtils, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer,
 } from 'three'
+import { buildChalk, buildCircuit, buildConfetti, buildPlot, buildSpotlight } from './effects'
 import { buildLogbook, buildPencil } from './logbook'
 import { buildMeasure } from './measure'
-import { buildLens, buildPlayKey } from './optics'
+import { buildLens, buildNfc } from './optics'
 import { buildWatch } from './stopwatch'
 import { buildCup, buildLaurels } from './trophy'
 import { buildBar, buildWeights, changePlate } from './equipment'
 import { buildCore } from './core'
-import { disposeRig, finishes, group, part } from './workshop'
+import { disposeRig, finishes, group } from './workshop'
 
 const { smoothstep, degToRad } = MathUtils
 const tau = Math.PI * 2
@@ -16,7 +17,7 @@ const cameraZ = 15.6
 const field = 6.8
 const focalAngle = 2 * Math.atan(field / (2 * cameraZ)) / degToRad(1)
 
-export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) {
+export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement, sticker: HTMLImageElement) {
   const context = canvas.getContext('webgl2', { antialias: true, alpha: true, powerPreference: 'low-power' })
   if (!context) return null
   const renderer = new WebGLRenderer({ canvas, context, alpha: true })
@@ -28,25 +29,27 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) 
   const m = finishes(sweep)
   const axle = group(rig)
   const bar = buildBar(axle, m)
-  const hub = buildCore(rig, m)
+  const hub = buildCore(rig, m, sticker)
   const weights = buildWeights(rig, m)
   const dial = group(rig)
   const { watch, hand } = buildWatch(dial, m)
   const lens = buildLens(dial, m)
   lens.rotation.y = Math.PI
-  const key = buildPlayKey(rig, m)
+  const nfc = buildNfc(rig, m)
   const { near, far } = weights
   const logbook = buildLogbook(rig, m)
   const pencil = buildPencil(rig, m)
   const { book } = logbook
   const red = changePlate(rig, m, '2.5', m.signal)
   const white = changePlate(rig, m, '1.25', m.ivory)
-  const cup = buildCup(hub.body, m)
+  const { cup, glint } = buildCup(hub.body, m)
+  const chalk = buildChalk(rig)
+  const circuit = buildCircuit(rig)
+  const plot = buildPlot(rig)
+  const spotlight = buildSpotlight(rig)
   const laurels = buildLaurels(rig, m)
   const measure = buildMeasure(rig)
-  const ribbon = new BoxGeometry(.083, .238, .018)
-  const foil = Array.from({ length: 28 }, (_, i) =>
-    part(rig, ribbon, [m.gold, m.alloy, m.enamel][i % 3]))
+  const confetti = buildConfetti(rig, m)
 
   let pixels = 1
   const center = new Vector3()
@@ -168,7 +171,7 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) 
     hub.deform(scan, phone, win, time)
 
     // Both dials share an axis. Turn the watch over while the dumbbell
-    // opens, then retract the camera and its play key behind the glass.
+    // opens, then retract the camera and NFC inlay behind the glass.
     const flip = smoothstep(scan + phone, .17, .85)
     const dialSize = smoothstep(lift + scan, .27, .84)
     dial.visible = dialSize > .001
@@ -186,11 +189,15 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) 
     lens.scale.setScalar(smoothstep(flip, 0, .5))
     lens.position.z = -.47 * (1 - flip)
 
-    const play = smoothstep(scan, .31, .87)
-    key.visible = play > .001
-    key.position.set(2.24 * scan + (.33 + phone) * bend, -1.49 * scan + .115 * breathe, .91 - 1.5 * (1 - play))
-    key.rotation.set(.24 + .11 * breathe, -.55 + .115 * Math.sin(time) + (1 - play) * Math.PI, .13 - .57 * bend)
-    key.scale.setScalar(.66 * play)
+    const signal = smoothstep(scan, .29, .87)
+    const { tag } = nfc
+    tag.visible = signal > .001
+    if (tag.visible) {
+      tag.position.set(2.28 * scan + (.35 + phone) * bend, -1.44 * scan + .115 * breathe, .81 - 1.5 * (1 - signal))
+      tag.rotation.set(.28 + .11 * breathe, -.54 + .145 * Math.sin(time) + (1 - signal) * Math.PI, .17 - .57 * bend)
+      tag.scale.setScalar(.627 * signal)
+      nfc.transmit(time)
+    }
 
     // The change plates spin away with the handle. They return only when
     // the two big plates reassemble into the dumbbell.
@@ -218,20 +225,13 @@ export function createStudio(canvas: HTMLCanvasElement, screen: HTMLDivElement) 
     measure(time, phone, load)
 
     const flourish = smoothstep(win, .5, .97)
-    laurels.visible = flourish > .001
-    laurels.position.set(0, -1.77 * (1 - flourish), -.47 - bend)
-    laurels.scale.set(flourish, flourish, 1)
-    laurels.rotation.x = .18 * breathe + 1.21 * (1 - flourish)
-    for (let i = 0; i < foil.length; i++) {
-      const bit = foil[i]
-      bit.visible = flourish > .001
-      if (!bit.visible) continue
-      const a = i * 2.4 + time * .26
-      bit.position.set((3.22 + .74 * Math.sin(i * 42)) * Math.cos(a), 2.62 * Math.sin(a),
-        Math.cos(i * 16 + time) * 1.43)
-      bit.rotation.set(i + time * 1.4, i * .72 + time, a - 1.7)
-      bit.scale.setScalar(flourish * (.8 + .35 * Math.cos(i)))
-    }
+    laurels(flourish, bend, breathe)
+    confetti(flourish, time)
+    chalk(lift, time, entrance)
+    circuit(scan, time)
+    plot(phone, time, kg !== undefined && reps !== undefined ? kg * reps : undefined)
+    spotlight(flourish, time)
+    if (cup.visible) glint(time)
     renderer.render(scene, camera)
     projectScreen(phone, scan)
   }

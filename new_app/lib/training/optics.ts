@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, CircleGeometry, ExtrudeGeometry, MeshBasicMaterial, Shape, type Group,
+  BoxGeometry, CircleGeometry, MeshBasicMaterial, RingGeometry, type Group,
 } from 'three'
 import { group, part, print, repeat, ring, turn, type Finishes } from './workshop'
 
@@ -63,19 +63,48 @@ export function buildLens(parent: Group, m: Finishes) {
   return lens
 }
 
-// A raised, rubberised play key for the exercise tutorial.
-export function buildPlayKey(parent: Group, m: Finishes) {
-  const key = group(parent)
-  const mark = new Shape()
-  mark.moveTo(-.52, -.68).lineTo(-.52, .68)
-  mark.quadraticCurveTo(-.52, .96, -.26, .815).lineTo(.86, .157)
-  mark.quadraticCurveTo(1.11, 0, .86, -.157).lineTo(-.26, -.815)
-  mark.quadraticCurveTo(-.52, -.96, -.52, -.68)
-  const shape = new ExtrudeGeometry(mark, {
-    depth: .167, bevelThickness: .08, bevelSize: .09, bevelSegments: 6,
+// A round NFC inlay. The copper turns run to the two contact pads
+// at six o'clock, with the silicon die bridging the ends of the loop.
+export function buildNfc(parent: Group, m: Finishes) {
+  const tag = group(parent)
+  ring(tag, m.ivory, 0, 1, .104, 0)
+  ring(tag, m.alloy, .977, 1.004, .026, -.018)
+  const copper = m.alloy.clone()
+  copper.color.setHex(0xf49653)
+  for (let i = 0; i < 5; i++) {
+    const radius = .674 + .057 * i
+    ring(tag, copper, radius, radius + .035, .012, .057)
+  }
+  for (const sign of [-1, 1]) {
+    part(tag, new BoxGeometry(.205, .293, .021), copper, .07).position.setX(sign * .139).setY(-.74)
+    part(tag, new BoxGeometry(.123, .146, .025), m.gold, .086).position.setX(sign * .149).setY(-.743)
+  }
+  part(tag, new BoxGeometry(.234, .218, .075), m.graphite, .112).position.y = -.743
+  const label = print(384, ctx => {
+    ctx.fillStyle = ctx.strokeStyle = '#131e2e'
+    ctx.lineWidth = 48
+    ctx.lineCap = 'round'
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath()
+      ctx.arc(0, 65, 95 + i * 87, -Math.PI * .72, -Math.PI * .28)
+      ctx.stroke()
+    }
+    ctx.font = 'bold 249px "Space Grotesk", sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillText('NFC', 0, 224)
   })
-  part(key, shape, m.alloy, -.22)
-  part(key, shape, m.graphite, -.11).scale.setScalar(1.026)
-  part(key, shape, m.enamel, .027)
-  return key
+  part(tag, new CircleGeometry(.68, 64), new MeshBasicMaterial({ map: label, alphaTest: .4 }), .061)
+
+  const pulses = Array.from({ length: 3 }, () => part(tag, new RingGeometry(.988, 1, 96),
+    new MeshBasicMaterial({ color: 0x8fffee, transparent: true, depthWrite: false }), -.07))
+  return {
+    tag,
+    transmit(time: number) {
+      for (const [i, pulse] of pulses.entries()) {
+        const t = (time * .62 + i / pulses.length) % 1
+        pulse.scale.setScalar(1.05 + t * 1.1)
+        pulse.material.opacity = .78 * (1 - t) ** 2
+      }
+    },
+  }
 }
