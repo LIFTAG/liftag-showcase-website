@@ -1,8 +1,45 @@
 import {
-  BufferGeometry, ExtrudeGeometry, Float32BufferAttribute, Shape,
+  BufferGeometry, CatmullRomCurve3, ExtrudeGeometry, Float32BufferAttribute, Shape, TubeGeometry, Vector3,
   type Group,
 } from 'three'
-import { group, part, ring, turn, type Finishes } from './workshop'
+import { group, part, repeat, ring, turn, type Finishes } from './workshop'
+
+// Two pressed halves meet along the raised vein of each laurel leaf.
+export function buildLaurels(parent: Group, m: Finishes) {
+  const wreath = group(parent)
+  const leaf = new BufferGeometry()
+  const vertices = []
+  for (const sign of [-1, 1]) {
+    for (let i = 0; i < 10; i++) {
+      const a = i / 10
+      const b = (i + 1) / 10
+      const edge = (t: number) => [sign * .145 * Math.sin(Math.PI * t), t, .19 * t * t]
+      const vein = (t: number) => [0, t, .19 * t * t + .079 * Math.sin(Math.PI * t)]
+      vertices.push(...vein(a), ...edge(a), ...vein(b), ...vein(b), ...edge(a), ...edge(b))
+    }
+  }
+  leaf.setAttribute('position', new Float32BufferAttribute(vertices, 3))
+  leaf.computeVertexNormals()
+  const path = new CatmullRomCurve3([
+    new Vector3(.94, -2.05, 0), new Vector3(2.07, -1.65, .21), new Vector3(2.78, -.77, .12),
+    new Vector3(3.03, .31, -.16), new Vector3(2.86, 1.42, -.39),
+  ])
+  const stem = new TubeGeometry(path, 48, .026, 8)
+  for (const sign of [-1, 1]) {
+    const branch = group(wreath)
+    branch.scale.x = sign
+    part(branch, stem, m.gold)
+    repeat(branch, leaf, m.gold, 17, (mat, i) => {
+      const u = .054 + Math.floor(i / 2) * .116
+      const tangent = path.getTangentAt(u)
+      const spread = i === 16 ? 0 : i % 2 ? .59 : -.72
+      const angle = Math.atan2(-tangent.x, tangent.y) + spread
+      const size = .62 + .18 * Math.sin(Math.PI * u)
+      mat.makeRotationZ(angle).scale(new Vector3(size, size, size)).setPosition(path.getPointAt(u))
+    })
+  }
+  return wreath
+}
 
 // The inside edge follows the outside with a gradual taper into the bowl.
 // Cast both handles from the same die.

@@ -17,6 +17,44 @@ test('the 3D logger carries the set into the result and resets', async ({ page }
   await expect(demo.locator('output')).toHaveText(['50 kg', '8'])
 })
 
+test('the paused logger follows the cursor and lets visitors drag from the phone', async ({ page, isMobile }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' })
+  const hero = page.getByRole('region', { name: 'Explore LIFTAG' })
+  const canvas = hero.locator('canvas')
+  await expect(canvas).toBeVisible()
+  await hero.getByRole('button', { name: 'Try a set' }).click()
+  const demo = hero.getByRole('group', { name: 'Try logging a set' })
+  await expect(demo).toBeVisible()
+  await expect(hero.getByRole('button', { name: 'Play animation' })).toBeVisible()
+
+  if (!isMobile) {
+    const { width, height } = page.viewportSize()!
+    const center = () => demo.evaluate(el => {
+      const box = el.getBoundingClientRect()
+      return box.left + box.width / 2
+    })
+    const stage = (await canvas.boundingBox())!
+    const middle = stage.x + stage.width / 2
+    await page.mouse.move(20, height / 2)
+    await expect.poll(center).toBeLessThan(middle - 6)
+    await page.mouse.move(width - 20, height / 2)
+    await expect.poll(center).toBeGreaterThan(middle + 6)
+  }
+  await demo.getByRole('button', { name: 'Add one rep' }).click()
+  await expect(demo.locator('output').last()).toHaveText('9')
+  // WebKit can scroll the top of the phone under the sticky nav when
+  // clicking the rep control. Start the drag on the visible photo.
+  if (isMobile) await demo.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  const photo = demo.locator('.exercise img')
+  await photo.hover()
+  const box = (await photo.boundingBox())!
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2 - (await canvas.boundingBox())!.width * .36, box.y + box.height / 2, { steps: 5 })
+  await page.mouse.up()
+  await expect(hero).toHaveAttribute('data-scene', 'progress')
+  await expect(hero.locator('h1')).toContainText('See your')
+})
+
 test('drag and keyboard navigation both work with playback paused', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' })
   const hero = page.getByRole('region', { name: 'Explore LIFTAG' })

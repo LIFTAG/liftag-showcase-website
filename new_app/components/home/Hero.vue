@@ -264,8 +264,8 @@ canvas, .still { display: block; position: absolute; inset: 0; width: 100%; heig
   height: 653px;
   left: calc(50% - 155px);
   top: calc(50% - 326.5px);
-  cursor: auto;
 }
+.logger-glass :deep(button:enabled) { cursor: pointer; }
 .logger-glass[inert] { pointer-events: none; }
 .fallback .logger-glass { opacity: 0 !important; }
 [data-scene="log"] .fallback .logger-glass {

@@ -159,7 +159,9 @@ export function buildCore(parent: Group, m: Finishes) {
   return {
     body,
     deform(scan: number, phone: number, podium: number, time: number) {
-      const face = 1 - podium - phone
+      // On the return to Lift, let the cup retract before the QR tiles
+      // start assembling on the surface of its base.
+      const face = phone > 0 ? scan : 1 - MathUtils.smoothstep(podium, .025, .48)
       for (const mesh of panels) {
         const shape = mesh.morphTargetInfluences!
         shape[0] = phone

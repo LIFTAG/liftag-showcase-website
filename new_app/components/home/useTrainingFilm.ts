@@ -34,6 +34,7 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>) {
   let duration = 1
   let curve = ease
   let pointer = -1
+  let onGlass = false
   let grip = 0
   let from = 0
   let distance = 0
@@ -55,10 +56,16 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>) {
     const dt = last ? Math.min((now - last) / 1000, .08) : 0
     last = now
     const running = !paused.value && !reduced.value
-    if (running && !dragging.value) {
-      time += dt
-      tiltX += (mouse.mx - tiltX) * (1 - Math.exp(-5 * dt))
-      tiltY += (mouse.my - tiltY) * (1 - Math.exp(-5 * dt))
+    if (running && !dragging.value) time += dt
+    // Pausing the timeline keeps the current pose, but the visitor can
+    // still look around it. Stop drawing once the pointer motion settles.
+    let tilting = false
+    if (reduced.value) tiltX = tiltY = 0
+    else if (!dragging.value && live.value) {
+      const follow = 1 - Math.exp(-9 * dt)
+      tiltX += (mouse.mx - tiltX) * follow
+      tiltY += (mouse.my - tiltY) * follow
+      tilting = Math.max(Math.abs(mouse.mx - tiltX), Math.abs(mouse.my - tiltY)) > .001
     }
     const targetLoad = Math.tanh((weight.value - 50) / 10) * .28
     load += (targetLoad - load) * (reduced.value ? 1 : 1 - Math.exp(-10 * dt))
@@ -83,7 +90,7 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>) {
     if (opening) entry = time < 1.8 && !reduced.value ? Math.sin(Math.PI * time / 1.8) ** 2 : 0
     else if (!dragging.value) entry *= reduced.value ? 0 : Math.exp(-7 * dt)
     if (live.value) studio?.draw(position, time, tiltX, tiltY, entry, load, weight.value, reps.value)
-    if (!dragging.value && (running || travel < 1 || Math.abs(targetLoad - load) > .001)) wake()
+    if (!dragging.value && (running || tilting || travel < 1 || Math.abs(targetLoad - load) > .001)) wake()
     else last = 0
   }
 
@@ -121,7 +128,9 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>) {
   }
 
   function down(event: PointerEvent) {
-    if (!event.isPrimary || event.button !== 0 || (event.target as Element).closest('.logger-glass')) return
+    const target = event.target as Element
+    if (!event.isPrimary || event.button !== 0 || target.closest('button')) return
+    onGlass = !!target.closest('.logger-glass')
     pointer = event.pointerId
     grip = event.clientX
     from = position
@@ -144,13 +153,14 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>) {
     dragging.value = false
     const delta = (grip - event.clientX) / distance
     const snap = Math.abs(delta) > .14 ? Math.sign(delta) * Math.max(1, Math.round(Math.abs(delta))) : 0
-    const tap = Math.abs(event.clientX - grip) < 5
+    const tap = !onGlass && Math.abs(event.clientX - grip) < 5
     const target = Math.round(from) + (event.type !== 'pointerup' ? 0 : tap ? 1 : snap)
     go(target, tap ? 'click' : 'drag')
   }
 
   let observer: ResizeObserver
   let motion: MediaQueryList
+  let stopMouse: () => void
   function setMotion() {
     reduced.value = motion.matches
     if (reduced.value) pause()
@@ -179,6 +189,9 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>) {
     motion.addEventListener('change', setMotion)
     document.addEventListener('visibilitychange', wake)
     window.addEventListener('liftag:nav-open-change', navChanged)
+    stopMouse = onMouseEvent(() => {
+      if (live.value && paused.value && !reduced.value && !dragging.value) wake()
+    })
     navChanged()
     reduced.value = motion.matches
     paused.value = reduced.value
@@ -208,6 +221,7 @@ export function useTrainingFilm(weight: Ref<number>, reps: Ref<number>) {
 
   onBeforeUnmount(() => {
     cancelAnimationFrame(frame)
+    stopMouse()
     document.removeEventListener('visibilitychange', wake)
     window.removeEventListener('liftag:nav-open-change', navChanged)
     motion.removeEventListener('change', setMotion)

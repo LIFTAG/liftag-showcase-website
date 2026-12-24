@@ -1,6 +1,21 @@
-import { BoxGeometry, MeshBasicMaterial, PlaneGeometry, TorusGeometry, type Group } from 'three'
+import { BoxGeometry, CylinderGeometry, MeshBasicMaterial, PlaneGeometry, TorusGeometry, type Group } from 'three'
 import { setHistory } from './setHistory'
-import { group, part, print, repeat, type Finishes } from './workshop'
+import { group, part, print, repeat, ring, turn, type Finishes } from './workshop'
+
+export function buildPencil(parent: Group, m: Finishes) {
+  const pencil = group(parent)
+  const wood = m.ivory.clone()
+  wood.color.setHex(0xf6c289)
+  part(pencil, new CylinderGeometry(.139, .139, 1.73, 6), m.enamel)
+  const tip = group(pencil)
+  tip.rotation.x = Math.PI / 2
+  part(tip, turn([[.132, .861], [.037, 1.17]], 6), wood)
+  part(tip, turn([[.037, 1.17], [.009, 1.27], [0, 1.275]], 16), m.graphite)
+  part(tip, turn([[.119, -1.04], [.119, -1.236], [.106, -1.258], [0, -1.258]], 40), m.signal)
+  ring(tip, m.alloy, 0, .143, .249, -.967)
+  for (const z of [-1.055, -1.017, -.918, -.88]) ring(tip, m.alloy, .14, .153, .022, z)
+  return pencil
+}
 
 // The last entry on the paper log follows the controls on the phone.
 // Paint only on a change to the set, keeping the coil and pages in 3D.

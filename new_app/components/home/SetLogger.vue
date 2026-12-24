@@ -26,11 +26,11 @@ const latest = computed(() => points.value.at(-1)!)
         </svg>
       </div>
       <div class="brand" aria-hidden="true">
-        <img src="/assets/logo.svg" alt="" width="24" height="24">
+        <img src="/assets/logo.svg" alt="" width="24" height="24" draggable="false">
         LIFTAG
       </div>
       <div class="exercise">
-        <img src="/assets/img/lat-pulldown.webp" alt="" width="600" height="335">
+        <img src="/assets/img/lat-pulldown.webp" alt="" width="600" height="335" draggable="false">
         <strong>{{ t('training.liftName') }}</strong>
       </div>
       <div class="last">

@@ -1,5 +1,5 @@
 import {
-  CanvasTexture, CatmullRomCurve3, DoubleSide, MeshBasicMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3, type Group,
+  CanvasTexture, CatmullRomCurve3, DoubleSide, MathUtils, MeshBasicMaterial, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3, type Group,
 } from 'three'
 import { part } from './workshop'
 
@@ -38,9 +38,9 @@ export function buildMeasure(parent: Group) {
   const tape = part(parent, cloth, material)
   tape.frustumCulled = false
   const knots = [
-    [-2.4, -.8, -1.6], [-2.93, .4, .39], [-2.23, 1.53, -1.22], [-.46, 2.55, -2.05],
-    [1.32, 1.93, -4.13], [3.28, .96, -3.27], [2.82, -.7, -.71],
-    [1.42, -1.94, -.88], [.09, -2.18, 1.69], [-1.46, -1.6, -.43],
+    [-2.45, -.85, -1.06], [-2.91, .37, -.32], [-2.23, 1.53, -.84], [-.46, 2.39, -1.23],
+    [1.48, 1.83, -1.82], [2.92, 1.05, -1.28], [2.75, -.61, -.49],
+    [1.42, -1.77, -.87], [.09, -2.19, -.3], [-1.46, -1.81, -1.34],
   ].map(([x, y, z]) => new Vector3(x, y, z))
   const path = new CatmullRomCurve3(knots.map(v => v.clone()), true)
   const curve = Array.from({ length: count + 1 }, () => new Vector3())
@@ -48,13 +48,18 @@ export function buildMeasure(parent: Group) {
   const across = new Vector3()
   const normal = new Vector3()
   const lamp = new Vector3(-.2, .79, .58).normalize()
-  return (time: number, phase: number, scan: number, phone: number, win: number, bend: number) => {
+  return (time: number, phone: number, load: number) => {
+    const unfurl = MathUtils.smoothstep(phone, .5, .95)
+    tape.visible = unfurl > .001
+    if (!tape.visible) return
+    tape.scale.setScalar(unfurl)
+    tape.rotation.z = .86 * (1 - unfurl) + load * .63
+    const phase = Math.PI + 1.38 * (1 - unfurl)
     for (const [i, v] of knots.entries()) {
       const a = i * tau / knots.length
       const t = a * 2 - time * .87 + 2 * phase
-      path.points[i].set(v.x * (1 - .06 * win) + .136 * Math.sin(t),
-        v.y * (1 - .09 * win - .085 * phone) + .21 * Math.sin(t * 1.5) + .4 * Math.cos(a) * Math.sin(phase),
-        v.z + .45 * Math.cos(t) - 2.86 * (scan + phone + win) - .81 * bend)
+      path.points[i].set(v.x + .136 * Math.sin(t), v.y + .21 * Math.sin(t * 1.5),
+        v.z + .32 * Math.cos(t))
     }
     let distance = 0
     for (let i = 0; i <= count; i++) {
@@ -75,7 +80,7 @@ export function buildMeasure(parent: Group) {
       for (let j = 0; j < 4; j++) {
         const k = i + (count + 1) * j
         const p = j === 0 ? .5 : j === 1 ? .455 : j === 2 ? -.455 : -.5
-        const extent = p * (.27 + .06 * bend + .061 * win)
+        const extent = p * .31
         const v = curve[i]
         position.setXYZ(k, v.x + across.x * extent, v.y + across.y * extent, v.z + across.z * extent)
         const c = light + (j === 0 ? .41 : j === 3 ? -.148 : 0)
