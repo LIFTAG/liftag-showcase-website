@@ -109,6 +109,8 @@ const loggingLabel = computed(() => {
   return (exercise.value?.loggingTypes ?? []).map((type) => labels[type] ?? type).join(' · ')
 })
 
+const metaLine = computed(() => [movementKind.value, loggingLabel.value].filter(Boolean).join(' · '))
+
 const machines = computed(() =>
   gymMachine.value
     ? [
@@ -360,61 +362,28 @@ useStickyMomentum(mediaRef)
         </NuxtLink>
       </nav>
 
-      <div class="ex-stage" :class="{ 'is-playing': heroPlaying }">
+      <div class="container ex-stage" :class="{ 'is-playing': heroPlaying }">
+        <header class="ex-head">
+          <h1 class="display ex-name">{{ name }}</h1>
+          <p v-if="metaLine" class="ex-meta">{{ metaLine }}</p>
+        </header>
+
         <div ref="mediaRef" class="ex-media">
           <div class="ex-media__mass">
-            <div class="ex-media__enter">
-              <CatalogVideoPlayer
-                :video-url="videoUrl"
-                :poster="exercise.imageUrl"
-                :name="imageAlt"
-                @playing="heroPlaying = $event"
-              >
-                <template #overlay>
-                  <div class="ex-hero-ui">
-                    <div class="ex-hero-scrim" aria-hidden="true" />
-                    <div class="ex-hero-overlay">
-                      <p class="ex-name ex-name--hero" aria-hidden="true">{{ name }}</p>
-                    </div>
-                  </div>
-                </template>
-              </CatalogVideoPlayer>
-              <div class="ex-lock" aria-hidden="true">
-                <span class="ex-lock__scan-rail">
-                  <span class="ex-lock__scan" />
-                </span>
-                <span class="ex-lock__frame">
-                  <i />
-                  <i />
-                  <i />
-                  <i />
-                </span>
-              </div>
-            </div>
+            <CatalogVideoPlayer
+              :video-url="videoUrl"
+              :poster="exercise.imageUrl"
+              :name="imageAlt"
+              @playing="heroPlaying = $event"
+            />
           </div>
         </div>
 
         <div class="ex-info">
-          <h1 class="display ex-name">{{ name }}</h1>
-
-          <p class="protocol ex-meta">
-            <template v-if="movementKind">{{ movementKind }} · </template>{{ loggingLabel }}
-          </p>
-
-          <CatalogMuscleChips
-            class="ex-muscles"
-            :locale="locale"
-            :primary="exercise.primaryCategory"
-            :secondary="secondaryMuscles"
-            :aria-label="chrome.musclesAria"
-            :name-for="muscleName"
-            :to-for="muscleTo"
-          />
-
-          <section v-if="showAnatomy" class="ex-anatomy">
-            <div class="ex-anatomy__head">
-              <h2 class="protocol ex-section-title">{{ chrome.anatomyHeading }}</h2>
-              <ul class="protocol ex-anatomy__legend">
+          <div class="ex-anatomy">
+            <div v-if="showAnatomy" class="ex-anatomy__head">
+              <h2 class="display ex-section-title">{{ chrome.anatomyHeading }}</h2>
+              <ul class="ex-anatomy__legend">
                 <li>
                   <span class="ex-anatomy__swatch ex-anatomy__swatch--primary" aria-hidden="true" />
                   {{ chrome.anatomyPrimary }}
@@ -425,7 +394,17 @@ useStickyMomentum(mediaRef)
                 </li>
               </ul>
             </div>
-            <div class="ex-anatomy__stage">
+
+            <CatalogMuscleChips
+              :locale="locale"
+              :primary="exercise.primaryCategory"
+              :secondary="secondaryMuscles"
+              :aria-label="chrome.musclesAria"
+              :name-for="muscleName"
+              :to-for="muscleTo"
+            />
+
+            <div v-if="showAnatomy" class="ex-anatomy__stage">
               <ClientOnly>
                 <CatalogExerciseAnatomy
                   :primary-slug="exercise.primaryCategory?.slug ?? null"
@@ -444,20 +423,20 @@ useStickyMomentum(mediaRef)
                 </template>
               </ClientOnly>
             </div>
-          </section>
+          </div>
 
           <p v-if="overview" class="ex-description">{{ overview }}</p>
 
           <div class="ex-log-panel">
-            <p class="protocol ex-log-panel__eyebrow">{{ chrome.inTheApp }}</p>
-            <GetAppBtn :label="chrome.getLiftag" />
+            <p class="ex-log-panel__eyebrow">{{ chrome.inTheApp }}</p>
             <p class="ex-log-panel__copy">
               {{ context ? chrome.contextLogCopy : chrome.logCopy(name) }}
             </p>
+            <GetAppBtn :label="chrome.getLiftag" />
           </div>
 
           <section v-if="machines.length" class="ex-machines" :aria-label="chrome.machinesAria">
-            <h2 class="protocol ex-section-title">{{ chrome.machinesHeading }}</h2>
+            <h2 class="display ex-section-title">{{ chrome.machinesHeading }}</h2>
             <ul class="ex-machine-list">
               <li v-for="machine in machines" :key="machine.id">
                 <a :href="machineExercisesHref(machine)" class="ex-machine-link">
@@ -477,64 +456,66 @@ useStickyMomentum(mediaRef)
         </div>
       </div>
 
-      <article class="container ex-article">
-        <section v-if="steps.length" class="ex-block" :aria-label="chrome.howToAria">
-          <h2 class="protocol ex-section-title">{{ chrome.howToHeading(name) }}</h2>
-          <ol class="ex-steps">
-            <li v-for="(step, stepIndex) in steps" :key="stepIndex">{{ step }}</li>
-          </ol>
-        </section>
+      <div v-if="steps.length || overlay || faqs.length" class="ex-manual">
+        <article class="container ex-article">
+          <section v-if="steps.length" class="ex-block" :aria-label="chrome.howToAria">
+            <h2 class="display ex-block__title">{{ chrome.howToHeading(name) }}</h2>
+            <ol class="ex-steps" role="list">
+              <li v-for="(step, stepIndex) in steps" :key="stepIndex">{{ step }}</li>
+            </ol>
+          </section>
 
-        <section v-if="overlay?.mistakes?.length" class="ex-block">
-          <h2 class="protocol ex-section-title">{{ chrome.commonMistakes }}</h2>
-          <ul class="ex-prose-list">
-            <li v-for="mistake in overlay.mistakes" :key="mistake.title">
-              <strong>{{ mistake.title }}.</strong>
-              {{ mistake.body }}
-            </li>
-          </ul>
-        </section>
+          <section v-if="overlay?.mistakes?.length" class="ex-block">
+            <h2 class="display ex-block__title">{{ chrome.commonMistakes }}</h2>
+            <ul class="ex-prose-list" role="list">
+              <li v-for="mistake in overlay.mistakes" :key="mistake.title">
+                <strong>{{ mistake.title }}.</strong>
+                {{ mistake.body }}
+              </li>
+            </ul>
+          </section>
 
-        <section v-if="overlay?.variations?.length" class="ex-block">
-          <h2 class="protocol ex-section-title">{{ chrome.variations }}</h2>
-          <ul class="ex-link-list">
-            <li v-for="variation in overlay.variations" :key="variation.slug">
-              <NuxtLink :to="exercisePath(variation.slug, locale)">{{ variation.name }}</NuxtLink>
-              — {{ variation.note }}
-            </li>
-          </ul>
-        </section>
+          <section v-if="overlay?.variations?.length" class="ex-block">
+            <h2 class="display ex-block__title">{{ chrome.variations }}</h2>
+            <ul class="ex-link-list" role="list">
+              <li v-for="variation in overlay.variations" :key="variation.slug">
+                <NuxtLink :to="exercisePath(variation.slug, locale)">{{ variation.name }}</NuxtLink>
+                — {{ variation.note }}
+              </li>
+            </ul>
+          </section>
 
-        <section v-if="overlay?.progressions?.length" class="ex-block">
-          <h2 class="protocol ex-section-title">{{ chrome.progressions }}</h2>
-          <ol class="ex-steps">
-            <li v-for="(item, itemIndex) in overlay.progressions" :key="itemIndex">{{ item }}</li>
-          </ol>
-        </section>
+          <section v-if="overlay?.progressions?.length" class="ex-block">
+            <h2 class="display ex-block__title">{{ chrome.progressions }}</h2>
+            <ol class="ex-steps" role="list">
+              <li v-for="(item, itemIndex) in overlay.progressions" :key="itemIndex">{{ item }}</li>
+            </ol>
+          </section>
 
-        <section v-if="overlay?.programming" class="ex-block">
-          <h2 class="protocol ex-section-title">{{ chrome.programmingNotes }}</h2>
-          <p class="ex-prose">{{ overlay.programming }}</p>
-        </section>
+          <section v-if="overlay?.programming" class="ex-block">
+            <h2 class="display ex-block__title">{{ chrome.programmingNotes }}</h2>
+            <p class="ex-prose">{{ overlay.programming }}</p>
+          </section>
 
-        <section v-if="overlay?.equipmentAlternatives?.length" class="ex-block">
-          <h2 class="protocol ex-section-title">{{ chrome.equipmentAlternatives }}</h2>
-          <ul class="ex-link-list">
-            <li v-for="item in overlay.equipmentAlternatives" :key="item.slug">
-              <NuxtLink :to="exercisePath(item.slug, locale)">{{ item.name }}</NuxtLink>
-              — {{ item.note }}
-            </li>
-          </ul>
-        </section>
+          <section v-if="overlay?.equipmentAlternatives?.length" class="ex-block">
+            <h2 class="display ex-block__title">{{ chrome.equipmentAlternatives }}</h2>
+            <ul class="ex-link-list" role="list">
+              <li v-for="item in overlay.equipmentAlternatives" :key="item.slug">
+                <NuxtLink :to="exercisePath(item.slug, locale)">{{ item.name }}</NuxtLink>
+                — {{ item.note }}
+              </li>
+            </ul>
+          </section>
 
-        <section v-if="faqs.length" class="ex-block" :aria-label="chrome.faqsAria">
-          <h2 class="protocol ex-section-title">{{ chrome.faqsHeading }}</h2>
-          <FaqAccordion class="ex-faq" :items="faqs" id-prefix="ex-faq" />
-        </section>
-      </article>
+          <section v-if="faqs.length" class="ex-block" :aria-label="chrome.faqsAria">
+            <h2 class="display ex-block__title">{{ chrome.faqsHeading }}</h2>
+            <FaqAccordion class="ex-faq" :items="faqs" id-prefix="ex-faq" />
+          </section>
+        </article>
+      </div>
 
       <section v-if="related.length" class="container ex-related" :aria-label="chrome.relatedAria">
-        <h2 class="protocol ex-section-title">
+        <h2 class="display ex-related__title">
           {{
             chrome.relatedHeading(
               exercise.primaryCategory
@@ -563,26 +544,26 @@ useStickyMomentum(mediaRef)
 
 <style scoped>
 .ex-detail {
+  --dim: color-mix(in oklab, var(--liftag-chalk) 70%, transparent);
+  /* SiteNav's resting height. Static on purpose: --liftag-nav-h is measured,
+     and padding must not move when it is published. */
+  --nav-clear: calc(73px + var(--liftag-safe-top));
   min-height: var(--liftag-stable-vh);
-  background: radial-gradient(circle at 80% 6%, rgba(204, 255, 0, 0.08), transparent 30%), #000;
-  color: #fff;
-  padding-bottom: 48px;
+  background: var(--liftag-ink);
+  color: var(--liftag-chalk);
 }
 
 .ex-breadcrumb {
   display: flex;
-  gap: 12px;
+  gap: 10px;
   align-items: center;
-  padding: 128px 0 26px;
-  animation: ex-fade 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  padding-top: calc(var(--nav-clear) + 28px);
 }
 
 .ex-crumb {
-  color: var(--liftag-fg-tertiary);
-  font-family: var(--liftag-font-body);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.4;
   text-decoration: none;
 }
@@ -592,20 +573,42 @@ useStickyMomentum(mediaRef)
 }
 
 .ex-crumb-sep {
-  color: var(--liftag-fg-dim);
-  font-family: var(--liftag-font-body);
-  font-size: 13px;
+  color: var(--dim);
+  font-size: 14px;
 }
 
 .ex-stage {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 44px;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+  column-gap: 48px;
   align-items: start;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding-right: max(32px, var(--liftag-safe-right));
-  padding-left: max(32px, var(--liftag-safe-left));
+  padding-bottom: 88px;
+}
+
+.ex-head {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 8px 40px;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 14px 0 28px;
+}
+
+.ex-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: clamp(46px, 6.4vw, 92px);
+  /* Names keep their own casing: uppercasing reads worse across the Slovak
+     carons, and mixed case separates a name from the headings around it. */
+  text-transform: none;
+}
+
+.ex-meta {
+  margin: 0 0 0.5em;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
 }
 
 .ex-media {
@@ -619,309 +622,60 @@ useStickyMomentum(mediaRef)
   will-change: transform;
 }
 
-.ex-media__enter {
-  position: relative;
-  transform-origin: center;
-  animation: ex-media-in 820ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.ex-lock {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  overflow: hidden;
-  border-radius: var(--liftag-r-xl);
-  pointer-events: none;
-  animation: ex-lock-retire 1.15s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.ex-lock__scan-rail {
-  position: absolute;
-  inset: 0;
-  animation: ex-lock-scan 980ms cubic-bezier(0.16, 1, 0.3, 1) 70ms both;
-}
-
-.ex-lock__scan {
-  position: absolute;
-  top: 0;
-  left: 8%;
-  right: 8%;
-  height: 2px;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.85),
-    #ccff00,
-    rgba(255, 255, 255, 0.85),
-    transparent
-  );
-  box-shadow:
-    0 0 10px rgba(204, 255, 0, 0.95),
-    0 0 26px rgba(204, 255, 0, 0.45);
-}
-
-.ex-lock__frame i {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--liftag-primary);
-  filter: drop-shadow(0 0 6px rgba(204, 255, 0, 0.55));
-  animation: ex-lock-corner 720ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both;
-}
-
-.ex-lock__frame i:nth-child(1) {
-  top: 14px;
-  left: 14px;
-  border-right: 0;
-  border-bottom: 0;
-}
-
-.ex-lock__frame i:nth-child(2) {
-  top: 14px;
-  right: 14px;
-  border-left: 0;
-  border-bottom: 0;
-}
-
-.ex-lock__frame i:nth-child(3) {
-  bottom: 14px;
-  left: 14px;
-  border-right: 0;
-  border-top: 0;
-}
-
-.ex-lock__frame i:nth-child(4) {
-  right: 14px;
-  bottom: 14px;
-  border-left: 0;
-  border-top: 0;
-}
-
-.ex-info > .ex-name {
-  animation: ex-title-in 720ms cubic-bezier(0.16, 1, 0.3, 1) 80ms both;
-}
-
-.ex-info > .ex-meta {
-  animation: ex-rise 600ms cubic-bezier(0.16, 1, 0.3, 1) 160ms both;
-}
-
-.ex-info :deep(.ex-muscles li) {
-  animation: ex-rise 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.ex-info :deep(.ex-muscles li:nth-child(1)) {
-  animation-delay: 230ms;
-}
-.ex-info :deep(.ex-muscles li:nth-child(2)) {
-  animation-delay: 280ms;
-}
-.ex-info :deep(.ex-muscles li:nth-child(3)) {
-  animation-delay: 330ms;
-}
-.ex-info :deep(.ex-muscles li:nth-child(4)) {
-  animation-delay: 370ms;
-}
-.ex-info :deep(.ex-muscles li:nth-child(n + 5)) {
-  animation-delay: 410ms;
-}
-
-.ex-info .ex-anatomy__head {
-  animation: ex-rise 640ms cubic-bezier(0.16, 1, 0.3, 1) 320ms both;
-}
-
-.ex-info .ex-anatomy__legend li {
-  animation: ex-rise 560ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.ex-info .ex-anatomy__legend li:nth-child(1) {
-  animation-delay: 380ms;
-}
-.ex-info .ex-anatomy__legend li:nth-child(2) {
-  animation-delay: 430ms;
-}
-
-.ex-info > .ex-description {
-  animation: ex-rise 640ms cubic-bezier(0.16, 1, 0.3, 1) 400ms both;
-}
-
-.ex-info > .ex-log-panel {
-  animation: ex-rise 640ms cubic-bezier(0.16, 1, 0.3, 1) 470ms both;
-}
-
-.ex-info > .ex-machines {
-  animation: ex-rise 640ms cubic-bezier(0.16, 1, 0.3, 1) 520ms both;
-}
-
-.ex-media :deep(.cat-player__cta) {
-  animation: ex-cta-in 560ms cubic-bezier(0.16, 1, 0.3, 1) 280ms both;
-}
-
-@keyframes ex-media-in {
-  from {
-    opacity: 0;
-    clip-path: inset(7% 9% 9% 9% round 24px);
-    transform: scale(1.045);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0);
-    transform: none;
-  }
-}
-
-@keyframes ex-lock-scan {
-  0% {
-    transform: translate3d(0, -8%, 0);
-    opacity: 0;
-  }
-  14% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(0, 108%, 0);
-    opacity: 0;
-  }
-}
-
-@keyframes ex-lock-corner {
-  0% {
-    opacity: 0;
-    transform: scale(0.72);
-  }
-  38% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1);
-  }
-}
-
-@keyframes ex-lock-retire {
-  0%,
-  88% {
-    visibility: visible;
-  }
-  100% {
-    visibility: hidden;
-  }
-}
-
-@keyframes ex-title-in {
-  from {
-    opacity: 0;
-    clip-path: inset(0 0 108% 0);
-    transform: translate3d(0, 16px, 0);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0);
-    transform: none;
-  }
-}
-
-@keyframes ex-rise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 12px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes ex-fade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes ex-cta-in {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) scale(0.88);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) scale(1);
-  }
-}
-
-@keyframes ex-cta-in-phone {
-  from {
-    opacity: 0;
-    transform: scale(0.88);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes ex-media-in-phone {
-  from {
-    opacity: 0;
-    clip-path: inset(5% 0 0 0);
-    transform: scale(1.03);
-  }
-  to {
-    opacity: 1;
-    clip-path: inset(0);
-    transform: none;
-  }
-}
-
-.ex-hero-ui {
-  display: none;
-}
-
-.ex-name {
-  margin: 0;
-  font-size: clamp(34px, 4.6vw, 60px);
-  /* Space Grotesk italic uppercase synthesizes Š as S + a tiny case caron. */
-  text-transform: none;
-}
-
-.ex-meta {
-  margin: 16px 0 0;
-  color: var(--liftag-fg-tertiary);
-  font-size: 10px;
-}
-
-/* Chip list resets margin to 0; :deep beats that so this gap actually shows. */
-.ex-info :deep(.ex-muscles) {
-  margin-top: 22px;
+.ex-section-title {
+  font-size: 28px;
 }
 
 .ex-anatomy {
-  --anatomy-h: 230px;
-  margin-top: 22px;
-  padding: 0;
+  --anatomy-h: 320px;
 }
 
 .ex-anatomy__head {
   display: flex;
   flex-wrap: wrap;
+  gap: 6px 20px;
   align-items: baseline;
   justify-content: space-between;
-  gap: 8px 16px;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
 }
 
-.ex-anatomy .ex-section-title {
+.ex-anatomy__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
   margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--dim);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ex-anatomy__legend li {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+}
+
+.ex-anatomy__swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+}
+
+.ex-anatomy__swatch--primary {
+  background: var(--liftag-primary);
+}
+
+.ex-anatomy__swatch--secondary {
+  background: #5e7814;
 }
 
 /* Height matches --anatomy-h so the ClientOnly fallback does not shift layout. */
 .ex-anatomy__stage {
   min-height: var(--anatomy-h);
   height: var(--anatomy-h);
+  margin-top: 20px;
   overflow: visible;
 }
 
@@ -930,73 +684,33 @@ useStickyMomentum(mediaRef)
   height: var(--anatomy-h);
 }
 
-.ex-anatomy__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--liftag-fg-tertiary);
-}
-
-.ex-anatomy__legend li {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
-
-.ex-anatomy__swatch {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-}
-
-.ex-anatomy__swatch--primary {
-  background: #ccff00;
-}
-
-.ex-anatomy__swatch--secondary {
-  background: #5e7814;
-}
-
 .ex-description {
-  margin: 26px 0 0;
-  color: rgba(255, 255, 255, 0.68);
-  font-size: 16px;
-  font-weight: 300;
-  line-height: 1.7;
+  margin: 28px 0 0;
+  font-size: 17px;
+  line-height: 1.6;
   white-space: pre-line;
 }
 
 .ex-log-panel {
   display: grid;
-  gap: 14px;
   justify-items: start;
-  margin-top: 34px;
-  padding: 24px 26px;
-  border: 1px solid rgba(204, 255, 0, 0.22);
-  border-radius: var(--liftag-r-xl);
-  background:
-    radial-gradient(circle at 100% 0%, rgba(204, 255, 0, 0.08), transparent 46%), var(--liftag-surface-dark);
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--liftag-rule);
 }
 
 .ex-log-panel__eyebrow {
   margin: 0;
   color: var(--liftag-primary);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .ex-log-panel__copy {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.66);
-  font-size: 14px;
-  font-weight: 300;
-  line-height: 1.6;
-}
-
-.ex-section-title {
-  margin: 0 0 16px;
-  color: var(--liftag-fg-tertiary);
+  margin: 6px 0 18px;
+  color: var(--dim);
+  font-size: 16px;
+  line-height: 1.55;
 }
 
 .ex-machines {
@@ -1004,400 +718,305 @@ useStickyMomentum(mediaRef)
 }
 
 .ex-machine-list {
-  display: grid;
-  gap: 10px;
-  margin: 0;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
 }
 
+.ex-machine-list li {
+  border-top: 1px solid var(--liftag-rule);
+}
+
 .ex-machine-link {
   display: flex;
-  gap: 14px;
+  gap: 16px;
   align-items: center;
-  padding: 10px 14px;
-  border: 1px solid var(--liftag-border-strong);
-  border-radius: var(--liftag-r-md);
-  background: var(--liftag-secondary);
-  color: #fff;
-  font-family: var(--liftag-font-headline);
-  font-size: 14px;
-  font-weight: 600;
+  padding: 10px 0;
+  color: var(--liftag-chalk);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
   text-decoration: none;
-  transition: border-color 200ms ease;
 }
 
 .ex-machine-link:hover {
-  border-color: rgba(204, 255, 0, 0.45);
+  color: var(--liftag-primary);
+}
+
+.ex-machine-link:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--liftag-primary);
+  outline-offset: 2px;
 }
 
 .ex-machine-link__img {
-  width: 52px;
-  height: 40px;
+  flex: 0 0 auto;
+  width: 112px;
+  height: 76px;
+  border-radius: 4px;
+  background: #000;
   object-fit: cover;
-  border-radius: 8px;
-  background: var(--liftag-surface-dark);
+  /* Machines are photographed black on black; same lift as the machine index. */
+  filter: brightness(1.25);
 }
 
-.ex-related {
-  margin-top: 74px;
-}
-
-.ex-related-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+/* The written half of the page: ink on chalk, headings in the margin and one
+   comfortable text column. */
+.ex-manual {
+  --line: color-mix(in oklab, var(--liftag-ink) 22%, transparent);
+  background: var(--liftag-chalk);
+  color: var(--liftag-ink);
 }
 
 .ex-article {
-  max-width: 880px;
-  margin-top: 64px;
+  padding-top: 24px;
+  padding-bottom: 40px;
 }
 
 .ex-block {
-  padding: 28px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 20px 56px;
+  align-items: start;
+  padding: 52px 0;
+  border-top: 1px solid var(--line);
 }
 
 .ex-block:first-child {
   border-top: 0;
-  padding-top: 0;
+}
+
+.ex-block__title {
+  font-size: clamp(32px, 3.3vw, 46px);
 }
 
 .ex-steps,
 .ex-prose-list,
 .ex-link-list {
+  display: grid;
+  gap: 22px;
+  max-width: 66ch;
   margin: 0;
-  padding: 0 0 0 22px;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 16px;
-  font-weight: 300;
-  line-height: 1.7;
+  padding: 0;
+  list-style: none;
+  font-size: 18px;
+  line-height: 1.6;
 }
 
-.ex-steps li,
-.ex-prose-list li,
-.ex-link-list li {
-  margin-bottom: 12px;
+.ex-steps {
+  counter-reset: step;
+}
+
+.ex-steps li {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: start;
+  counter-increment: step;
+}
+
+.ex-steps li::before {
+  content: counter(step);
+  font-family: var(--liftag-font-display);
+  font-size: 44px;
+  font-stretch: 76%;
+  font-weight: 900;
+  /* Numeral and first line of the step share a cap height line. */
+  line-height: 0.72;
+  padding-top: 9px;
+}
+
+.ex-prose-list strong {
+  display: block;
+  font-size: 20px;
+  line-height: 1.35;
 }
 
 .ex-prose {
+  max-width: 66ch;
   margin: 0;
-  color: rgba(255, 255, 255, 0.72);
-  font-size: 16px;
-  font-weight: 300;
-  line-height: 1.7;
+  font-size: 18px;
+  line-height: 1.6;
 }
 
 .ex-link-list a {
-  color: var(--liftag-primary);
-  text-decoration: none;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .ex-link-list a:hover {
-  text-decoration: underline;
+  background: var(--liftag-primary);
 }
 
+.ex-link-list a:focus-visible {
+  outline: 2px solid var(--liftag-ink);
+  outline-offset: 3px;
+}
+
+/* The shared accordion is drawn from the page tokens, so on chalk it only needs
+   them pointed at ink. */
 .ex-faq {
-  margin-top: 8px;
+  --liftag-chalk: var(--liftag-ink);
+  --liftag-primary: var(--liftag-ink);
+  --liftag-rule: var(--line);
+  --liftag-fg-mid: color-mix(in oklab, var(--liftag-ink) 84%, transparent);
+  --liftag-fg-tertiary: color-mix(in oklab, var(--liftag-ink) 66%, transparent);
+}
+
+.ex-related {
+  padding-top: 72px;
+  padding-bottom: 88px;
+}
+
+.ex-related__title {
+  margin-bottom: 28px;
+  font-size: clamp(34px, 4vw, 56px);
+}
+
+.ex-related-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px 20px;
 }
 
 @media (max-width: 1024px) {
   .ex-stage {
-    gap: clamp(24px, 3.5vw, 36px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 32px;
+  }
+
+  .ex-anatomy {
+    --anatomy-h: 280px;
   }
 
   .ex-related-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
   }
 }
 
-@media (max-width: 880px) {
-  .ex-stage {
-    padding-right: max(20px, var(--liftag-safe-right));
-    padding-left: max(20px, var(--liftag-safe-left));
+/* The player's landscape cinema mode is position: fixed, which a transformed
+   ancestor would trap. Same query as cinemaViewport in CatalogVideoPlayer. */
+@media (orientation: landscape) and (max-width: 1024px) and (max-height: 600px) and (pointer: coarse) {
+  .ex-media__mass {
+    transform: none;
+    will-change: auto;
   }
 }
 
 @media (max-width: 768px) {
-  .ex-detail {
-    background: #0e0e0e;
-    padding-bottom: 32px;
-  }
-
   .ex-breadcrumb {
-    display: none !important;
-    height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
+    display: none;
   }
 
   .ex-stage {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
+    width: 100%;
     max-width: none;
     margin: 0;
-    padding: 0 !important;
-    gap: 0;
+    padding: 0 0 48px;
   }
 
+  /* Photo first on a phone. It starts below the nav on the same black as the
+     studio backdrop, so neither the lifter nor the video controls sit under
+     the bar. */
   .ex-media {
     position: relative;
     top: auto;
-    width: 100%;
-    margin: 0;
-    overflow: hidden;
+    order: -1;
+    padding-top: var(--nav-clear);
+    background: #000;
   }
 
-  .ex-media__enter {
-    animation-name: ex-media-in-phone;
-  }
-
-  .ex-lock {
-    display: none;
-  }
-
-  .ex-info > .ex-name {
-    animation: none;
-  }
-
-  .ex-media :deep(.ex-name--hero) {
-    animation: ex-title-in 640ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
-  }
-
-  .ex-media :deep(.cat-player__cta) {
-    animation-name: ex-cta-in-phone;
+  .ex-media__mass {
+    transform: none;
+    will-change: auto;
   }
 
   .ex-media :deep(.cat-player:not(.is-cinema)) {
-    width: 100%;
-    min-height: 0;
-    border: 0;
     border-radius: 0;
   }
 
   .ex-media :deep(.cat-player:not(.is-cinema):not(.is-playing)) {
-    /* Full-bleed still sized to the poster, not a fixed 4:3/16:9 frame. */
-    aspect-ratio: var(--media-ar, 1.7778);
-    height: auto;
-    max-height: 78svh;
+    aspect-ratio: 4 / 3;
+    max-height: 62svh;
+    width: 100%;
   }
 
-  .ex-media :deep(.cat-player__poster),
-  .ex-media :deep(.cat-player__video) {
-    object-position: top center;
-  }
-
-  .ex-media :deep(.cat-player__cta) {
-    left: auto;
-    right: max(8px, var(--liftag-safe-right));
-    top: auto;
-    bottom: 8px;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    padding: 8px;
-    border: 0;
-    background: transparent;
-    transform: none;
-  }
-
-  .ex-media :deep(.cat-player__cta:hover) {
-    box-shadow: none;
-  }
-
-  .ex-media :deep(.cat-player__cta-ring) {
-    width: 28px;
-    height: 28px;
-    padding: 0 0 0 2px;
-    border: 1px solid rgba(204, 255, 0, 0.62);
-    background: rgba(14, 14, 14, 0.78);
-    color: var(--liftag-primary);
-    box-shadow: 0 0 18px rgba(204, 255, 0, 0.12);
-  }
-
-  .ex-media :deep(.cat-player__cta-ring svg) {
-    width: 9px;
-    height: 11px;
-  }
-
-  .ex-media :deep(.cat-player__cta-ring--replay) {
-    padding: 0;
-  }
-
-  .ex-media :deep(.cat-player__cta-ring--replay svg) {
-    width: 13px;
-    height: 13px;
-  }
-
-  .ex-media :deep(.cat-player__cta-label) {
-    display: none;
-  }
-
-  .ex-media :deep(.cat-player__cta:focus-visible) {
-    outline: none;
-  }
-
-  .ex-media :deep(.cat-player__cta:focus-visible .cat-player__cta-ring) {
-    outline: 2px solid var(--liftag-primary);
-    outline-offset: 2px;
-  }
-
-  .ex-hero-ui {
-    position: absolute;
-    inset: 0;
-    display: block;
-  }
-
-  .ex-hero-scrim {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      linear-gradient(to bottom, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.2) 18%, transparent 32%),
-      linear-gradient(to top, rgba(14, 14, 14, 0.92) 0%, rgba(14, 14, 14, 0.4) 28%, transparent 52%);
-  }
-
-  .ex-hero-overlay {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    padding: 0 60px 16px 16px;
-  }
-
-  .ex-name--hero {
-    font-family: var(--liftag-font-headline);
-    font-size: 22px;
-    font-weight: 700;
-    line-height: 1.2;
-  }
-
+  .ex-head,
   .ex-info {
-    position: relative;
-    z-index: 2;
-    margin: 0;
-    padding: 16px max(20px, var(--liftag-safe-right)) 0 max(20px, var(--liftag-safe-left));
-    background: #0e0e0e;
+    padding-right: max(16px, var(--liftag-safe-right));
+    padding-left: max(16px, var(--liftag-safe-left));
   }
 
-  .ex-related,
-  .ex-machines,
-  .ex-article {
-    padding-top: 28px !important;
-    padding-bottom: 0 !important;
-    overflow: visible !important;
+  .ex-head {
+    display: block;
+    padding-top: 20px;
+    padding-bottom: 24px;
   }
 
-  .ex-article {
-    margin-top: 12px;
-  }
-
-  .ex-info > .ex-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+  .ex-name {
+    font-size: clamp(38px, 11.4vw, 60px);
   }
 
   .ex-meta {
-    margin-top: 0;
+    margin: 8px 0 0;
+    font-size: 16px;
   }
 
-  .ex-info :deep(.ex-muscles) {
-    margin-top: 12px;
+  .ex-section-title {
+    font-size: 26px;
   }
 
   .ex-anatomy {
-    --anatomy-h: 220px;
-    margin-top: 20px;
-    /* Global `section` on this breakpoint is 80px !important. */
-    padding: 0 !important;
+    --anatomy-h: 300px;
   }
 
-  .ex-anatomy__head {
-    margin-bottom: 4px;
+  .ex-block {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 36px 0;
   }
 
-  .ex-stage.is-playing .ex-anatomy {
-    margin-top: 14px;
+  .ex-article {
+    padding-top: 8px;
+    padding-bottom: 16px;
   }
 
-  .ex-description {
-    margin-top: 16px;
+  .ex-steps,
+  .ex-prose-list,
+  .ex-link-list,
+  .ex-prose {
+    font-size: 17px;
+  }
+
+  .ex-steps li {
+    grid-template-columns: 42px minmax(0, 1fr);
+  }
+
+  .ex-steps li::before {
+    font-size: 38px;
   }
 
   .ex-related {
-    margin-top: 36px;
+    padding-top: 44px;
+    padding-bottom: 56px;
   }
 
-  .ex-stage.is-playing .ex-media :deep(.cat-player:not(.is-cinema)) {
-    height: auto;
-    max-height: none;
-    aspect-ratio: 16 / 9;
+  .ex-related__title {
+    margin-bottom: 20px;
   }
 
-  /* Playback drops the video clear of the nav, and at the top of the page the
-     nav is still fully transparent - so this padding strip is what shows
-     through it. Left to the page background it reads as a grey bar hanging off
-     the top of the screen; black lets the bar disappear into the video frame. */
-  .ex-stage.is-playing .ex-media {
-    padding-top: calc(var(--liftag-safe-top) + 72px);
-    background: #000;
-  }
-
-  .ex-stage.is-playing .ex-info > .ex-name {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-    white-space: normal;
-    font-size: 22px;
-  }
-
-  .ex-stage.is-playing .ex-meta {
-    margin-top: 8px;
-  }
-
-  .ex-log-panel {
-    margin-top: 22px;
-    padding: 18px 16px;
-  }
-}
-
-@media (max-width: 620px) {
   .ex-related-grid {
-    grid-template-columns: 1fr 1fr;
+    gap: 22px 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .ex-media__mass {
     transform: none;
-  }
-
-  .ex-breadcrumb,
-  .ex-media__enter,
-  .ex-lock,
-  .ex-lock__scan-rail,
-  .ex-lock__frame i,
-  .ex-info > .ex-name,
-  .ex-info > .ex-meta,
-  .ex-info .ex-anatomy__head,
-  .ex-info .ex-anatomy__legend li,
-  .ex-info > .ex-description,
-  .ex-info > .ex-log-panel,
-  .ex-info > .ex-machines,
-  .ex-info :deep(.ex-muscles li),
-  .ex-media :deep(.cat-player__cta),
-  .ex-media :deep(.ex-name--hero) {
-    animation: none;
   }
 }
 </style>

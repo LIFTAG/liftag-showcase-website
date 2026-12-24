@@ -66,7 +66,9 @@ export function dashboardChapterStart(index: number) {
 /** In-page hash for the first coach chapter, not TrainersSection's top. */
 export const TRAINERS_HASH = '#trainers'
 
-export const DASHBOARD_TRAINERS_AT = dashboardChapterStart(DASHBOARD_COACH_CHAPTER)
+export const DASHBOARD_HANDOFF_END = dashboardChapterStart(DASHBOARD_COACH_CHAPTER) + DASHBOARD_CHAPTER_SPAN * 0.35
+// Land just past the dissolve, even when the browser rounds to whole pixels.
+export const DASHBOARD_TRAINERS_AT = DASHBOARD_HANDOFF_END + DASHBOARD_CHAPTER_SPAN * 0.05
 
 /**
  * Footage cuts, keyed to I-frames where the decoder has to seek (gym 0 / 6.6 /
@@ -120,7 +122,8 @@ export const DASHBOARD_CHAPTERS: DashboardChapter[] = [
     tag: 'BODY WEIGHT',
     title: 'The trend, not the last session.',
     layer: 'coach',
-    footage: { start: 8.333, end: 11.6 },
+    // The recording leaves the chart at 11.1s, then shows a loading spinner.
+    footage: { start: 8.333, end: 10.9 },
   },
   {
     act: 'coach',
@@ -190,7 +193,7 @@ export function scrollToTrainerHandoff(): boolean {
     return true
   }
 
-  // Lazy sections may exist before the pinned runway has its 560vh height.
+  // Lazy sections may exist before the pinned runway has its full height.
   // The `#trainers` sentinel is already placed at the first coach chapter, so
   // this is the same beat, just without the stable-vh correction.
   const sentinel = document.getElementById('trainers')
@@ -216,7 +219,9 @@ export function trainerHandoffScrollTarget():
     // flow - the chapter spine never renders there, so land on act 2's heading.
     return {
       el: section.querySelector('.coach-copy-head') ? '.coach-copy-head' : '#dashboard',
-      top: 0,
+      // Vue Router computes a document position directly, bypassing the
+      // scroll padding that scrollIntoView observes on a direct load.
+      top: Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0,
       behavior: 'auto',
     }
   }
@@ -296,8 +301,7 @@ export function mapDashboardJourney(
   // Footage swap is a short dissolve at the start of the first coach chapter,
   // not a card covering the pixels that are changing.
   const swapStart = dashboardChapterStart(DASHBOARD_COACH_CHAPTER)
-  const swapEnd = swapStart + DASHBOARD_CHAPTER_SPAN * 0.35
-  const blend = smootherstep(span(t, swapStart, swapEnd))
+  const blend = smootherstep(span(t, swapStart, DASHBOARD_HANDOFF_END))
 
   const spine = zoom
 

@@ -56,7 +56,9 @@ const exercises = computed(() =>
         name: exercise.name,
         imageUrl: exercise.imageUrl,
         to: exercisePath(exercise.slug ?? exercise.id, props.locale),
-        label: exercise.primaryCategory?.name,
+        label: exercise.primaryCategory
+          ? muscleDisplayName(exercise.primaryCategory.slug, exercise.primaryCategory.name, props.locale)
+          : undefined,
         video: preferredCatalogVideoUrl(exercise.videos, props.locale),
       })),
 )
@@ -94,7 +96,11 @@ watch(
         <span class="ma-crumb ma-crumb--current">{{ name }}</span>
       </nav>
 
-      <div class="ma-stage">
+      <div class="container ma-stage">
+        <header class="ma-head">
+          <h1 class="display ma-name">{{ name }}</h1>
+        </header>
+
         <div class="ma-media">
           <div class="ma-photo">
             <CatalogVideoPlayer
@@ -111,25 +117,12 @@ watch(
               decoding="async"
             />
             <span v-else class="ma-photo__placeholder" aria-hidden="true">{{ name.slice(0, 1) }}</span>
-
-            <div class="ma-hero-ui">
-              <div class="ma-hero-scrim" aria-hidden="true" />
-              <div class="ma-hero-overlay">
-                <p class="ma-name ma-name--hero" aria-hidden="true">{{ name }}</p>
-                <CatalogMuscleChips
-                  v-if="categories.length"
-                  compact
-                  :locale="locale"
-                  :secondary="categories"
-                  :to-for="(slug) => muscleChipPath(slug, locale)"
-                />
-              </div>
-            </div>
           </div>
           <p v-if="illustrativePhoto" class="ma-photo-note">{{ discovery.illustrativeImageHint }}</p>
           <div
             v-if="media.length > 1"
             class="ma-thumbs"
+            role="group"
             :aria-label="chrome.mediaAria"
           >
             <button
@@ -155,11 +148,8 @@ watch(
         </div>
 
         <div class="ma-info">
-          <h1 class="display ma-name">{{ name }}</h1>
-
           <CatalogMuscleChips
             v-if="categories.length"
-            class="ma-muscles"
             :locale="locale"
             :secondary="categories"
             :to-for="(slug) => muscleChipPath(slug, locale)"
@@ -168,10 +158,9 @@ watch(
           <CatalogExpandableNote v-if="description" class="ma-description" :text="description" :locale="locale" />
           <slot name="info" />
           <div class="ma-scan-panel">
-            <p class="protocol ma-scan-panel__eyebrow">
+            <p class="ma-scan-panel__eyebrow">
               {{ chrome.trainEyebrow }}
             </p>
-            <GetAppBtn :label="chrome.trainCta" />
             <p v-if="gymMachine" class="ma-scan-panel__copy">
               {{
                 chrome.trainGymCopy
@@ -180,12 +169,13 @@ watch(
             <p v-else class="ma-scan-panel__copy">
               {{ chrome.trainCatalogCopy(name) }}
             </p>
+            <GetAppBtn :label="chrome.trainCta" />
           </div>
         </div>
       </div>
 
       <section id="exercises" class="container ma-exercises" :aria-label="chrome.exercisesHeading">
-        <h2 class="protocol ma-section-title">
+        <h2 class="display ma-section-title">
           {{ chrome.exercisesHeading }}
           <span v-if="exercises.length" class="ma-section-count">{{ exercises.length }}</span>
         </h2>
@@ -225,25 +215,28 @@ watch(
 
 <style scoped>
 .ma-detail {
+  --dim: color-mix(in oklab, var(--liftag-chalk) 70%, transparent);
+  /* SiteNav's resting height. Static on purpose: --liftag-nav-h is measured,
+     and padding must not move when it is published. */
+  --nav-clear: calc(73px + var(--liftag-safe-top));
   min-height: var(--liftag-stable-vh);
-  background: radial-gradient(circle at 14% 8%, rgba(204, 255, 0, 0.08), transparent 30%), #000;
-  color: #fff;
-  padding-bottom: 48px;
+  padding-bottom: 88px;
+  background: var(--liftag-ink);
+  color: var(--liftag-chalk);
 }
 
 .ma-breadcrumb {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   align-items: center;
-  padding: 128px 0 26px;
+  padding-top: calc(var(--nav-clear) + 28px);
 }
 
 .ma-crumb {
-  color: var(--liftag-fg-tertiary);
-  font-family: var(--liftag-font-body);
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  color: var(--dim);
+  font-size: 14px;
+  font-weight: 600;
   line-height: 1.4;
   text-decoration: none;
 }
@@ -253,24 +246,31 @@ a.ma-crumb:hover {
 }
 
 .ma-crumb--current {
-  color: var(--liftag-fg-dim);
+  font-weight: 400;
 }
 
 .ma-crumb-sep {
-  color: var(--liftag-fg-dim);
-  font-family: var(--liftag-font-body);
-  font-size: 13px;
+  color: var(--dim);
+  font-size: 14px;
 }
 
 .ma-stage {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  gap: 44px;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 5fr);
+  column-gap: 48px;
   align-items: start;
-  max-width: 1240px;
-  margin: 0 auto;
-  padding-right: max(32px, var(--liftag-safe-right));
-  padding-left: max(32px, var(--liftag-safe-left));
+}
+
+.ma-head {
+  grid-column: 1 / -1;
+  padding: 14px 0 28px;
+}
+
+.ma-name {
+  font-size: clamp(46px, 6.4vw, 92px);
+  /* Names keep their own casing: uppercasing reads worse across the Slovak
+     carons, and mixed case separates a name from the headings around it. */
+  text-transform: none;
 }
 
 .ma-media {
@@ -281,10 +281,9 @@ a.ma-crumb:hover {
 .ma-photo {
   position: relative;
   overflow: hidden;
-  aspect-ratio: 4 / 3;
-  border: 1px solid var(--liftag-border-strong);
-  border-radius: var(--liftag-r-xl);
-  background: var(--liftag-surface-dark);
+  aspect-ratio: 3 / 2;
+  border-radius: 4px;
+  background: #000;
 }
 
 .ma-photo img {
@@ -294,48 +293,51 @@ a.ma-crumb:hover {
   object-fit: cover;
 }
 
+/* A gym's own video fills the same frame as its photos. */
+.ma-photo :deep(.cat-player:not(.is-cinema)) {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
 .ma-photo__placeholder {
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
-  color: rgba(204, 255, 0, 0.3);
-  font-family: var(--liftag-font-headline);
-  font-size: 120px;
-  font-style: italic;
-  font-weight: 700;
+  color: color-mix(in oklab, var(--liftag-chalk) 34%, transparent);
+  font-family: var(--liftag-font-display);
+  font-size: 140px;
+  font-stretch: 76%;
+  font-weight: 900;
 }
 
 .ma-photo-note {
   margin: 10px 0 0;
-  color: var(--liftag-fg-tertiary);
-  font-size: 12px;
-  line-height: 1.4;
-}
-
-.ma-hero-ui {
-  display: none;
+  color: var(--dim);
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 .ma-thumbs {
   display: flex;
-  gap: 10px;
-  margin-top: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .ma-thumb {
-  width: 76px;
-  height: 58px;
+  position: relative;
+  width: 96px;
+  height: 68px;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--liftag-border);
-  border-radius: 10px;
-  background: var(--liftag-surface-dark);
+  border: 0;
+  border-radius: 4px;
+  background: #000;
   cursor: pointer;
-  opacity: 0.6;
-  transition:
-    border-color 200ms ease,
-    opacity 200ms ease;
+  opacity: 0.62;
+  transition: opacity 160ms ease;
 }
 
 .ma-thumb img {
@@ -345,66 +347,71 @@ a.ma-crumb:hover {
   object-fit: cover;
 }
 
-.ma-thumb.is-active {
-  border-color: rgba(204, 255, 0, 0.6);
+.ma-thumb:hover {
   opacity: 1;
 }
 
-.ma-name {
-  margin: 0;
-  font-size: clamp(34px, 4.6vw, 60px);
-  /* Space Grotesk italic uppercase synthesizes Š as S + a tiny case caron. */
-  text-transform: none;
+.ma-thumb.is-active {
+  opacity: 1;
 }
 
-.ma-muscles {
-  margin-top: 18px;
+.ma-thumb.is-active::after {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--liftag-primary);
+  border-radius: inherit;
+  content: '';
+}
+
+.ma-thumb:focus-visible {
+  outline: 2px solid var(--liftag-primary);
+  outline-offset: 2px;
+}
+
+.ma-video-thumb {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  color: var(--liftag-chalk);
 }
 
 .ma-description {
-  margin: 26px 0 0;
-  color: rgba(255, 255, 255, 0.68);
-  font-size: 16px;
-  font-weight: 300;
-  line-height: 1.7;
+  margin: 20px 0 0;
+  font-size: 18px;
+  line-height: 1.6;
   white-space: pre-line;
 }
 
 .ma-scan-panel {
   display: grid;
-  gap: 14px;
   justify-items: start;
-  margin-top: 34px;
-  padding: 24px 26px;
-  border: 1px solid rgba(204, 255, 0, 0.22);
-  border-radius: var(--liftag-r-xl);
-  background:
-    radial-gradient(circle at 100% 0%, rgba(204, 255, 0, 0.08), transparent 46%), var(--liftag-surface-dark);
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--liftag-rule);
 }
 
 .ma-scan-panel__eyebrow {
   margin: 0;
   color: var(--liftag-primary);
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .ma-scan-panel__copy {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.66);
-  font-size: 14px;
-  font-weight: 300;
-  line-height: 1.6;
-}
-
-.ma-section-title {
-  display: flex;
-  gap: 12px;
-  align-items: baseline;
-  margin: 0 0 16px;
-  color: var(--liftag-fg-tertiary);
+  margin: 6px 0 18px;
+  color: var(--dim);
+  font-size: 16px;
+  line-height: 1.55;
 }
 
 .ma-exercises {
-  margin-top: 74px;
+  padding-top: 88px;
+}
+
+.ma-section-title {
+  margin-bottom: 28px;
+  font-size: clamp(34px, 4vw, 56px);
 }
 
 .ma-section-count {
@@ -413,25 +420,22 @@ a.ma-crumb:hover {
 
 .ma-ex-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px 20px;
 }
 
 .ma-ex-empty {
   display: grid;
-  gap: 18px;
-  justify-items: center;
-  padding: 46px 0;
-  border: 1px dashed var(--liftag-border);
-  border-radius: var(--liftag-r-xl);
-  color: var(--liftag-fg-muted);
-  text-align: center;
+  gap: 20px;
+  justify-items: start;
+  padding: 28px 0 0;
+  border-top: 1px solid var(--liftag-rule);
 }
 
 .ma-ex-empty p {
   margin: 0;
-  font-size: 16px;
-  font-weight: 300;
+  font-size: 18px;
+  line-height: 1.5;
 }
 
 .ma-ex-empty a {
@@ -440,120 +444,73 @@ a.ma-crumb:hover {
 
 @media (max-width: 1024px) {
   .ma-stage {
-    gap: clamp(24px, 3.5vw, 36px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 32px;
   }
 
   .ma-ex-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-}
-
-@media (max-width: 880px) {
-  .ma-stage {
-    padding-right: max(20px, var(--liftag-safe-right));
-    padding-left: max(20px, var(--liftag-safe-left));
   }
 }
 
 @media (max-width: 768px) {
   .ma-detail {
-    background: #0e0e0e;
-    padding-bottom: 32px;
+    padding-bottom: 56px;
   }
 
   .ma-breadcrumb {
-    display: none !important;
-    height: 0 !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    overflow: hidden !important;
+    display: none;
   }
 
   .ma-stage {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
+    width: 100%;
     max-width: none;
     margin: 0;
-    padding: 0 !important;
-    gap: 0;
+    padding: 0;
   }
 
+  /* Photo first on a phone. It starts below the nav on the same black as the
+     studio backdrop, so neither the machine nor the video controls sit under
+     the bar. */
   .ma-media {
     position: relative;
     top: auto;
-    width: 100%;
-    margin: 0;
+    order: -1;
+    padding-top: var(--nav-clear);
+    background: linear-gradient(#000, #000) 0 0 / 100% var(--nav-clear) no-repeat;
   }
 
   .ma-photo {
-    aspect-ratio: auto;
-    width: 100%;
-    height: calc(var(--liftag-safe-top) + 56px + 100vw * 3 / 4);
-    max-height: 78svh;
-    min-height: 0;
-    border: 0;
+    max-height: 62svh;
+    aspect-ratio: 4 / 3;
     border-radius: 0;
   }
 
-  .ma-photo img {
-    object-position: top center;
-  }
-
-  /* The mobile photo is full-bleed; the note keeps the page gutter. */
+  .ma-head,
+  .ma-info,
   .ma-photo-note {
     padding-right: max(16px, var(--liftag-safe-right));
     padding-left: max(16px, var(--liftag-safe-left));
   }
 
-  .ma-photo :deep(.cat-player:not(.is-cinema)) {
-    /* Inline video controls must sit below the fixed mobile navbar. */
-    margin-top: var(--liftag-nav-h, calc(60px + var(--liftag-safe-top) + var(--liftag-vv-top)));
+  .ma-head {
+    padding-top: 20px;
+    padding-bottom: 12px;
   }
 
-  .ma-hero-ui {
-    position: absolute;
-    inset: 0;
-    display: block;
-    pointer-events: none;
-  }
-
-  .ma-hero-scrim {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background:
-      linear-gradient(to bottom, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.2) 18%, transparent 32%),
-      linear-gradient(to top, rgba(14, 14, 14, 0.92) 0%, rgba(14, 14, 14, 0.4) 28%, transparent 52%);
-  }
-
-  .ma-hero-overlay {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    display: grid;
-    gap: 8px;
-    padding: 0 max(16px, var(--liftag-safe-right)) 16px max(16px, var(--liftag-safe-left));
-  }
-
-  .ma-hero-overlay :deep(.muscle-chips) {
-    pointer-events: auto;
-  }
-
-  .ma-name--hero {
-    font-family: var(--liftag-font-headline);
-    font-size: 22px;
-    font-weight: 700;
-    line-height: 1.2;
+  .ma-name {
+    font-size: clamp(38px, 11.4vw, 60px);
   }
 
   .ma-thumbs {
-    margin-top: 0;
-    padding: 10px max(16px, var(--liftag-safe-right)) 0 max(16px, var(--liftag-safe-left));
+    flex-wrap: nowrap;
+    padding: 0 max(16px, var(--liftag-safe-right)) 0 max(16px, var(--liftag-safe-left));
     overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
   }
 
   .ma-thumbs::-webkit-scrollbar {
@@ -564,49 +521,36 @@ a.ma-crumb:hover {
     flex: 0 0 auto;
   }
 
-  .ma-info {
-    position: relative;
-    z-index: 2;
-    margin: 0;
-    padding: 20px max(20px, var(--liftag-safe-right)) 0 max(20px, var(--liftag-safe-left));
-    background: #0e0e0e;
-  }
-
-  .ma-exercises {
-    padding-top: 28px !important;
-    padding-bottom: 0 !important;
-    overflow: visible !important;
-    margin-top: 36px;
-  }
-
-  .ma-info > .ma-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  .ma-info > .ma-muscles {
-    display: none;
+  .ma-thumb:focus-visible {
+    outline-offset: -4px;
   }
 
   .ma-description {
-    margin-top: 16px;
+    margin-top: 12px;
+    font-size: 17px;
   }
 
   .ma-scan-panel {
-    margin-top: 22px;
-    padding: 18px 16px;
+    margin-top: 24px;
+    padding-top: 20px;
+  }
+
+  .ma-exercises {
+    padding-top: 48px;
+  }
+
+  .ma-section-title {
+    margin-bottom: 20px;
+  }
+
+  .ma-ex-grid {
+    gap: 22px 12px;
   }
 }
 
-.ma-video-thumb {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  color: #ccff00;
+@media (prefers-reduced-motion: reduce) {
+  .ma-thumb {
+    transition: none;
+  }
 }
 </style>

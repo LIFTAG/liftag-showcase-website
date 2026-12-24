@@ -2,9 +2,8 @@
 /**
  * Exercise hero media, mirroring the app's Focus header: photo first, one tap
  * morphs it into the instruction video. Desktop hover plays a muted preview
- * the same way catalog tiles do on /exercises. Stills without video get a
- * pointer-tracked scan lock-on instead of a generic zoom. Handles HLS
- * playlists (hls.js where MSE is needed), plain files, and YouTube embeds.
+ * the same way catalog tiles do on /exercises. Handles HLS playlists (hls.js
+ * where MSE is needed), plain files, and YouTube embeds.
  */
 import type Hls from 'hls.js'
 import { CATALOG_VIDEOS_ENABLED, catalogMediaAspectRatio } from '~/utils/catalogVideo'
@@ -28,7 +27,6 @@ const emit = defineEmits<{
   playing: [value: boolean]
 }>()
 
-const rootRef = ref<HTMLElement | null>(null)
 const playing = ref(false)
 const playbackFailed = ref(false)
 const ended = ref(false)
@@ -42,7 +40,6 @@ const previewRef = ref<HTMLVideoElement | null>(null)
 const previewMounted = ref(false)
 const previewVisible = ref(false)
 const previewCapable = ref(false)
-const stillHoverCapable = ref(false)
 const hovering = ref(false)
 const showMuteHint = computed(() =>
   previewCapable.value && Boolean(enabledVideoUrl.value) && !playing.value && hovering.value,
@@ -125,16 +122,8 @@ function stopPreview() {
   previewMounted.value = false
 }
 
-function clearStillPointer() {
-  const el = rootRef.value
-  el?.style.removeProperty('--still-x')
-  el?.style.removeProperty('--still-y')
-}
-
 function syncHoverCapability() {
-  const hoverOk = Boolean(pointerQuery?.matches && !motionQuery?.matches)
-  previewCapable.value = hoverOk
-  stillHoverCapable.value = hoverOk && !enabledVideoUrl.value
+  previewCapable.value = Boolean(pointerQuery?.matches && !motionQuery?.matches)
   if (!previewCapable.value || playing.value) stopPreview()
 }
 
@@ -221,7 +210,6 @@ function onPointerEnter() {
 
 function onPointerLeave() {
   hovering.value = false
-  clearStillPointer()
   if (playing.value) return
   previewVisible.value = false
   clearPreviewLeaveTimer()
@@ -229,17 +217,6 @@ function onPointerLeave() {
     previewLeaveTimer = null
     if (!hovering.value && !playing.value) stopPreview()
   }, 400)
-}
-
-function onStillPointerMove(event: PointerEvent) {
-  if (!stillHoverCapable.value) return
-  const el = rootRef.value
-  if (!el) return
-  const rect = el.getBoundingClientRect()
-  const width = rect.width || 1
-  const height = rect.height || 1
-  el.style.setProperty('--still-x', String((event.clientX - rect.left) / width))
-  el.style.setProperty('--still-y', String((event.clientY - rect.top) / height))
 }
 
 function onRootClick(event: MouseEvent) {
@@ -353,13 +330,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    ref="rootRef"
     class="cat-player"
     :class="{
       'is-playing': playing,
       'is-cinema': isCinema,
       'is-previewing': previewVisible,
-      'is-still': stillHoverCapable,
       'has-video': Boolean(enabledVideoUrl),
       'is-mute-hint': showMuteHint,
     }"
@@ -367,7 +342,6 @@ onBeforeUnmount(() => {
     @pointerenter="onPointerEnter"
     @pointerleave="onPointerLeave"
     @pointercancel="onPointerLeave"
-    @pointermove="onStillPointerMove"
     @click="onRootClick"
   >
     <template v-if="playing && enabledVideoUrl">
@@ -399,7 +373,7 @@ onBeforeUnmount(() => {
         :aria-label="t('replay', { name })"
         @click="replay"
       >
-        <span class="cat-player__cta-ring cat-player__cta-ring--replay">
+        <span class="cat-player__cta-ring">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z" />
           </svg>
@@ -444,20 +418,6 @@ onBeforeUnmount(() => {
           @error="stopPreview"
         />
       </div>
-      <div v-if="!enabledVideoUrl" class="cat-player__still" aria-hidden="true">
-        <span class="cat-player__still-scan-rail">
-          <span class="cat-player__still-scan" />
-        </span>
-        <span class="cat-player__still-frame">
-          <i />
-          <i />
-          <i />
-          <i />
-        </span>
-      </div>
-      <div v-if="$slots.overlay" class="cat-player__chrome">
-        <slot name="overlay" />
-      </div>
       <Transition name="cat-mute-hint">
         <p v-if="showMuteHint" class="cat-player__mute-hint" aria-hidden="true">
           <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
@@ -499,32 +459,14 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.cat-player__failure {
-  position: absolute;
-  z-index: 4;
-  inset: 16px 16px auto;
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.85);
-  color: #fff;
-  font-size: 13px;
-  line-height: 1.45;
-  text-align: center;
-}
-
 .cat-player {
-  --still-x: 0.5;
-  --still-y: 0.5;
   position: relative;
   overflow: hidden;
   /* Stills report --media-ar from the poster bitmap. Catalog photos are a mix
      of ~16:9 and 4:3; a fixed box + contain left grey pillarboxes. */
   aspect-ratio: var(--media-ar, 1.7778);
-  border: 1px solid var(--liftag-border-strong);
-  border-radius: var(--liftag-r-xl);
+  border-radius: 4px;
   background: #000;
-  transition: border-color 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .cat-player.is-playing:not(.is-cinema) {
@@ -533,10 +475,6 @@ onBeforeUnmount(() => {
 
 .cat-player.has-video:not(.is-playing) {
   cursor: pointer;
-}
-
-.cat-player.is-still {
-  perspective: 1100px;
 }
 
 .cat-player__poster,
@@ -556,36 +494,6 @@ onBeforeUnmount(() => {
   object-fit: contain;
 }
 
-.cat-player.has-video:not(.is-playing) .cat-player__poster {
-  transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.cat-player.has-video:not(.is-playing):hover .cat-player__poster {
-  transform: scale(1.04);
-}
-
-.cat-player.is-previewing .cat-player__poster {
-  transform: none;
-}
-
-.cat-player.is-still .cat-player__poster,
-.cat-player.is-still .cat-player__placeholder {
-  transform-origin: center;
-  transition:
-    transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 280ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.cat-player.is-still:hover .cat-player__poster,
-.cat-player.is-still:hover .cat-player__placeholder {
-  transform:
-    translateZ(20px)
-    scale(1.055)
-    rotateX(calc((0.5 - var(--still-y)) * 8deg))
-    rotateY(calc((var(--still-x) - 0.5) * 10deg));
-  filter: contrast(1.12) saturate(0.78) brightness(1.05);
-}
-
 .cat-player__preview-stage {
   position: absolute;
   inset: 0;
@@ -594,21 +502,11 @@ onBeforeUnmount(() => {
   pointer-events: none;
   background: #000;
   opacity: 0;
-  clip-path: circle(6% at 50% 50%);
-  transform: scale(1.05);
-  filter: brightness(0.72) saturate(0.85);
-  transition:
-    opacity 420ms cubic-bezier(0.16, 1, 0.3, 1),
-    clip-path 620ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 620ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 320ms ease;
 }
 
 .cat-player.is-previewing .cat-player__preview-stage {
   opacity: 1;
-  clip-path: circle(150% at 50% 50%);
-  transform: none;
-  filter: none;
 }
 
 .cat-player__preview {
@@ -619,198 +517,103 @@ onBeforeUnmount(() => {
   object-fit: cover;
 }
 
-.cat-player__still {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-
-.cat-player__still-scan-rail {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-  transform: translate3d(0, -6%, 0);
-}
-
-.cat-player.is-still:hover .cat-player__still-scan-rail {
-  animation: cat-still-scan 1.15s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.cat-player__still-scan {
-  position: absolute;
-  top: 0;
-  left: 7%;
-  right: 7%;
-  height: 2px;
-  border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255, 255, 255, 0.85),
-    #ccff00,
-    rgba(255, 255, 255, 0.85),
-    transparent
-  );
-  box-shadow:
-    0 0 10px rgba(204, 255, 0, 0.95),
-    0 0 26px rgba(204, 255, 0, 0.5);
-}
-
-.cat-player__still-frame i {
-  position: absolute;
-  width: 22px;
-  height: 22px;
-  border: 1.5px solid var(--liftag-primary);
-  opacity: 0;
-  transform: scale(0.72);
-  filter: drop-shadow(0 0 6px rgba(204, 255, 0, 0.55));
-  transition:
-    opacity 280ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 280ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.cat-player.is-still:hover .cat-player__still-frame i {
-  opacity: 1;
-  transform: scale(1);
-}
-
-.cat-player__still-frame i:nth-child(1) {
-  top: 14px;
-  left: 14px;
-  border-right: 0;
-  border-bottom: 0;
-}
-
-.cat-player__still-frame i:nth-child(2) {
-  top: 14px;
-  right: 14px;
-  border-left: 0;
-  border-bottom: 0;
-}
-
-.cat-player__still-frame i:nth-child(3) {
-  bottom: 14px;
-  left: 14px;
-  border-right: 0;
-  border-top: 0;
-}
-
-.cat-player__still-frame i:nth-child(4) {
-  right: 14px;
-  bottom: 14px;
-  border-left: 0;
-  border-top: 0;
-}
-
-@keyframes cat-still-scan {
-  0% {
-    transform: translate3d(0, -6%, 0);
-    opacity: 0;
-  }
-  12% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(0, 104%, 0);
-    opacity: 0;
-  }
-}
-
-.cat-player__chrome {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
-
 .cat-player__placeholder {
   display: grid;
   place-items: center;
   width: 100%;
   height: 100%;
-  color: rgba(204, 255, 0, 0.3);
-  font-family: var(--liftag-font-headline);
-  font-size: 120px;
-  font-style: italic;
-  font-weight: 700;
+  color: color-mix(in oklab, var(--liftag-chalk) 34%, transparent);
+  font-family: var(--liftag-font-display);
+  font-size: 140px;
+  font-stretch: 76%;
+  font-weight: 900;
+}
+
+.cat-player__failure {
+  position: absolute;
+  z-index: 4;
+  inset: 16px 16px auto;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 4px;
+  background: var(--liftag-chalk);
+  color: var(--liftag-ink);
+  font-size: 15px;
+  line-height: 1.45;
 }
 
 .cat-player__mute-hint {
   position: absolute;
-  top: 14px;
-  left: 14px;
+  top: 16px;
+  left: 16px;
   z-index: 2;
   display: inline-flex;
-  align-items: center;
   gap: 8px;
+  align-items: center;
   margin: 0;
   padding: 7px 12px 7px 9px;
-  border: 1px solid rgba(204, 255, 0, 0.45);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.72);
-  color: var(--liftag-primary);
-  font-family: var(--liftag-font-mono);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--liftag-ink) 84%, transparent);
+  color: var(--liftag-chalk);
+  font-family: var(--liftag-font-body);
+  font-size: 14px;
+  font-weight: 600;
   pointer-events: none;
 }
 
 .cat-mute-hint-enter-active,
 .cat-mute-hint-leave-active {
-  transition:
-    opacity 320ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 220ms ease;
 }
 
 .cat-mute-hint-enter-from,
 .cat-mute-hint-leave-to {
   opacity: 0;
-  transform: translate3d(-8px, 0, 0);
 }
 
 .cat-player__cta {
   position: absolute;
   z-index: 2;
-  left: 50%;
-  bottom: 18px;
+  bottom: 16px;
+  left: 16px;
   display: inline-flex;
-  align-items: center;
   gap: 10px;
-  padding: 10px 20px 10px 10px;
-  border: 1px solid rgba(204, 255, 0, 0.5);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.66);
-  color: #fff;
-  font-family: var(--liftag-font-mono);
-  font-size: 11px;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px 0 16px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--liftag-primary);
+  color: var(--liftag-ink);
+  font-family: var(--liftag-font-body);
+  font-size: 16px;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  line-height: 1;
   cursor: pointer;
-  transform: translateX(-50%);
   transition:
-    border-color 200ms ease,
-    box-shadow 200ms ease,
+    background-color 160ms ease,
     padding 280ms cubic-bezier(0.16, 1, 0.3, 1),
     gap 280ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.cat-player.is-mute-hint .cat-player__cta {
-  gap: 0;
-  padding: 10px;
+.cat-player__cta:hover {
+  background: var(--liftag-chalk);
 }
 
-.cat-player__cta:hover {
-  border-color: var(--liftag-primary);
-  box-shadow: 0 0 24px rgba(204, 255, 0, 0.25);
+.cat-player__cta:focus-visible {
+  outline: 2px solid var(--liftag-chalk);
+  outline-offset: 3px;
+}
+
+.cat-player.is-mute-hint .cat-player__cta {
+  gap: 0;
+  padding: 0 16px;
 }
 
 .cat-player__cta-label {
   overflow: hidden;
   max-width: 18rem;
+  line-height: 1.3;
   white-space: nowrap;
   transition:
     max-width 280ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -826,16 +629,6 @@ onBeforeUnmount(() => {
   display: grid;
   flex: 0 0 auto;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  padding-left: 3px;
-  border-radius: 999px;
-  background: var(--liftag-primary);
-  color: var(--liftag-fg-on-primary);
-}
-
-.cat-player__cta-ring--replay {
-  padding-left: 0;
 }
 
 .cat-player.is-cinema {
@@ -849,7 +642,6 @@ onBeforeUnmount(() => {
   height: 100dvh;
   max-height: none;
   aspect-ratio: auto;
-  border: 0;
   border-radius: 0;
   background: #000;
 }
@@ -869,10 +661,10 @@ onBeforeUnmount(() => {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.68);
-  color: #fff;
+  border: 0;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--liftag-ink) 84%, transparent);
+  color: var(--liftag-chalk);
   cursor: pointer;
 }
 
@@ -892,39 +684,12 @@ onBeforeUnmount(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cat-player,
-  .cat-player__poster,
-  .cat-player__placeholder,
-  .cat-player__preview,
   .cat-player__preview-stage,
   .cat-player__cta,
   .cat-player__cta-label,
-  .cat-player__cta-ring,
-  .cat-player__still-frame i {
-    transition: none;
-  }
-
-  .cat-player.is-still:hover .cat-player__still-scan-rail {
-    animation: none;
-  }
-
   .cat-mute-hint-enter-active,
   .cat-mute-hint-leave-active {
     transition: none;
-  }
-
-  .cat-player.has-video:not(.is-playing):hover .cat-player__poster,
-  .cat-player.is-still:hover .cat-player__poster,
-  .cat-player.is-still:hover .cat-player__placeholder {
-    transform: none;
-    filter: none;
-  }
-
-  .cat-player__preview-stage,
-  .cat-player.is-previewing .cat-player__preview-stage {
-    clip-path: none;
-    filter: none;
-    transform: none;
   }
 }
 

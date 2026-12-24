@@ -24,7 +24,8 @@ function positionMenu() {
   const leftEdge = (viewport?.offsetLeft ?? 0) + 12
   const rightEdge = leftEdge + (viewport?.width ?? document.documentElement.clientWidth) - 24
   const width = Math.min(224, rightEdge - leftEdge)
-  const top = anchor.bottom + 6
+  // The trigger sits 14px above the nav's rule; the menu hangs from it.
+  const top = anchor.bottom + 14
   placement.value = {
     width: `${width}px`,
     left: `${Math.max(leftEdge, Math.min(anchor.right - width, rightEdge - width))}px`,
@@ -178,7 +179,9 @@ watch(open, (visible, _, cleanup) => {
 </template>
 
 <style scoped>
+/* SiteNav reserves this exact box until the control hydrates. */
 .site-language {
+  --language-dim: color-mix(in srgb, var(--liftag-chalk) 76%, transparent);
   flex: 0 0 88px;
   width: 88px;
   height: 44px;
@@ -191,145 +194,139 @@ watch(open, (visible, _, cleanup) => {
   gap: 7px;
   width: 100%;
   height: 100%;
-  padding: 0 10px;
+  padding: 0;
   border: 0;
-  border-radius: 999px;
   background: transparent;
-  color: var(--liftag-fg);
-  font-family: var(--liftag-font-body);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .04em;
+  color: var(--language-dim);
+  font: 600 15px/1 var(--liftag-font-body);
   cursor: pointer;
+  transition: color 160ms ease-out;
 }
-/* No outline at rest: the globe already says what this is, and in the nav it
-   sits beside two pill buttons that should read as the only buttons there.
-   Hover and the open state bring the pill back. */
-.site-language-trigger::before {
+.site-language-trigger[aria-expanded='true'] {
+  color: var(--liftag-chalk);
+}
+.site-language-trigger:disabled {
+  cursor: progress;
+}
+/* The nav labels' rule, as wide as the globe, code and chevron together. */
+.site-language-trigger::after {
   content: '';
   position: absolute;
-  inset: 4px 0;
-  border: 1px solid transparent;
-  border-radius: inherit;
-  transition: border-color 160ms ease-out, background-color 160ms ease-out;
-  pointer-events: none;
+  right: 12px;
+  bottom: 6px;
+  left: 12px;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 260ms cubic-bezier(.16, 1, .3, 1);
 }
-.site-language-trigger > * {
-  position: relative;
+.site-language-trigger[aria-expanded='true']::after {
+  transform: none;
 }
 .site-language-globe,
 .site-language-chevron {
   flex-shrink: 0;
-  color: var(--liftag-fg-muted);
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 .site-language-chevron {
-  transition: transform 160ms ease-out;
-}
-.site-language-trigger[aria-expanded='true']::before {
-  border-color: var(--liftag-fg-muted);
-  background: var(--liftag-secondary);
+  transition: transform 200ms cubic-bezier(.16, 1, .3, 1);
 }
 .site-language-trigger[aria-expanded='true'] .site-language-chevron {
   transform: rotate(180deg);
 }
+
+/* Same plate as the nav's audience panel: ink, one rule, square corners. */
 .site-language-menu {
+  --language-dim: color-mix(in srgb, var(--liftag-chalk) 76%, transparent);
   position: fixed;
   inset: auto;
   box-sizing: border-box;
   margin: 0;
-  padding: 8px;
+  padding: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--liftag-border);
-  border-radius: 16px;
-  background: var(--liftag-surface-dark);
-  color: var(--liftag-fg);
-  box-shadow: 0 16px 48px rgb(0 0 0 / .35);
+  border: 1px solid var(--liftag-rule);
+  background: var(--liftag-ink);
+  color: var(--liftag-chalk);
 }
 .site-language-menu:popover-open {
-  animation: language-menu-in 160ms cubic-bezier(.16, 1, .3, 1);
+  animation: language-menu-in 180ms cubic-bezier(.16, 1, .3, 1);
 }
 .site-language-heading {
   margin: 0;
-  padding: 8px 10px 10px;
-  color: var(--liftag-fg-muted);
-  font: 600 10px/1.4 var(--liftag-font-body);
-  letter-spacing: .12em;
-  text-transform: uppercase;
+  padding: 14px 16px 10px;
+  color: var(--language-dim);
+  font: 400 14px/1.4 var(--liftag-font-body);
 }
 .site-language-option {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  min-height: 52px;
-  padding: 10px;
+  min-height: 50px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 10px;
+  border-top: 1px solid var(--liftag-rule);
   background: transparent;
-  color: var(--liftag-fg);
-  font: 500 14px/1.4 var(--liftag-font-body);
+  color: var(--language-dim);
+  font: 600 16px/1.4 var(--liftag-font-body);
   text-align: left;
   cursor: pointer;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
 }
 .site-language-code {
-  display: grid;
-  flex: 0 0 32px;
-  place-items: center;
-  height: 32px;
-  border-radius: 7px;
-  background: var(--liftag-secondary);
-  color: var(--liftag-fg-muted);
-  font: 600 11px/1 var(--liftag-font-body);
-  letter-spacing: .04em;
+  flex: 0 0 28px;
+  font-weight: 400;
 }
 .site-language-name {
   flex: 1;
   min-width: 0;
 }
 .site-language-option[aria-selected='true'] {
-  background: color-mix(in srgb, var(--liftag-primary) 7%, transparent);
+  color: var(--liftag-chalk);
 }
-.site-language-option[aria-selected='true'] .site-language-code {
-  background: color-mix(in srgb, var(--liftag-primary) 10%, transparent);
-  color: var(--liftag-primary);
+.site-language-option:active {
+  background: color-mix(in srgb, var(--liftag-chalk) 12%, transparent);
+  color: var(--liftag-chalk);
 }
 .site-language-check {
   flex-shrink: 0;
   color: var(--liftag-primary);
   stroke: currentColor;
-  stroke-width: 1.7;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-@media (hover: hover) {
-  .site-language-trigger:hover::before {
-    border-color: var(--liftag-border);
-    background: var(--liftag-secondary);
+@media (hover: hover) and (pointer: fine) {
+  .site-language-trigger:hover {
+    color: var(--liftag-chalk);
   }
-  .site-language-option:hover {
-    background: var(--liftag-secondary);
+  .site-language-trigger:hover::after {
+    transform: none;
+  }
+  .site-language-option:hover:not(:active) {
+    background: color-mix(in srgb, var(--liftag-chalk) 7%, transparent);
+    color: var(--liftag-chalk);
   }
 }
 .site-language-trigger:focus-visible {
-  outline: 2px solid var(--liftag-primary);
-  outline-offset: 1px;
+  outline: 2px solid var(--liftag-chalk);
+  outline-offset: -2px;
 }
 .site-language-option:focus-visible {
-  outline: 1px solid var(--liftag-fg-muted);
-  outline-offset: -1px;
+  outline: 2px solid var(--liftag-chalk);
+  outline-offset: -4px;
 }
 @keyframes language-menu-in {
-  from { opacity: 0; transform: translateY(-4px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(-6px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-language-trigger::before,
-  .site-language-chevron { transition: none; }
+  .site-language-chevron,
+  .site-language-trigger::after { transition: none; }
   .site-language-menu:popover-open { animation: none; }
 }
 </style>

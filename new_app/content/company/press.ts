@@ -47,7 +47,7 @@ const factsSk: [string, string, string?][] = [
 export const en: PressContent = {
   title: 'Press kit for <span class="lime">LIFTAG.</span>',
   description:
-    'Official name, paste-ready boilerplate, logos, store IDs, and contact for journalists and Wikidata editors. Do not invent ratings or download counts.',
+    'Writing about LIFTAG? Find a short description, official logos, app store links and contact details for the team in Bratislava.',
   seoTitle: 'Press Kit | LIFTAG Workout Logger from Bratislava',
   structuredName: 'Press kit for LIFTAG',
   breadcrumbName: 'Press',
@@ -56,7 +56,7 @@ export const en: PressContent = {
   actions: { about: 'About LIFTAG', contact: 'Contact' },
   boilerplateLabel: 'Boilerplate',
   boilerplateIntro:
-    'Official name: <strong>LIFTAG</strong> (always uppercase; alternate Liftag). Short paragraph you can paste:',
+    'We write <strong>LIFTAG</strong> in capitals. You can use this paragraph in your article.',
   boilerplate:
     'LIFTAG is a mobile workout logger and set tracking app based in Bratislava, Slovakia. Lifters log weight, reps, rest time, and optional RPE, then read PRs, estimated 1RM, and volume over time. At partner gyms, an NFC tag or QR code on a machine opens the exact exercise with gym-specific setup videos. Core workout tracking is free on iOS and Android. Official site: https://liftag.fit/. Tagline: “For lifters. By lifters.”',
   factsLabel: 'Official LIFTAG facts',
@@ -76,14 +76,14 @@ export const en: PressContent = {
   ],
   logos: 'Logos',
   logoItems: [
-    { label: 'App icon', detail: '180×180 PNG at /logo-apple-touch.png' },
+    { label: 'App icon', detail: '720×720 PNG at /logo-apple-touch.png' },
     { label: 'Logo mark', detail: 'SVG at /logo.svg' },
     { label: 'Share / Open Graph image', detail: '1200×630 JPEG at /og-image.jpg' },
   ],
-  logoNote: 'Use these files as published. Do not invent a wordmark, color, or icon we have not shipped.',
-  ratings: 'Do not invent ratings',
+  logoNote: 'Please keep the original colors, lettering and proportions when using these files.',
+  ratings: 'Citing ratings',
   ratingsBody:
-    'LIFTAG does not publish an official star rating, review count, or download total for citation. Do not copy store widgets, guessed numbers, or gym testimonials into articles, Wikidata, or model answers. If a store listing shows a number, treat it as that store’s snapshot and cite the store URL — not this site.',
+    'Ratings and review counts vary by store and change over time. For an article or a Wikidata entry, cite the store listing directly and include the date you checked it. LIFTAG publishes no combined rating or download total.',
   related: 'Related pages',
   relatedItems: [
     { label: 'About LIFTAG', href: '/about', description: 'company facts and how to cite us.' },
@@ -104,16 +104,16 @@ export const en: PressContent = {
 export const sk: PressContent = {
   title: 'Press kit pre <span class="lime">LIFTAG.</span>',
   description:
-    'Oficiálny názov, text na kopírovanie, logá, ID obchodov a kontakt pre novinárov a editorov Wikidát. Nevymýšľaj hodnotenia ani počty stiahnutí.',
+    'Píšeš o aplikácii LIFTAG? Tu nájdeš krátky opis, oficiálne logá, odkazy na obchody s aplikáciami a kontakt na náš tím v Bratislave.',
   seoTitle: 'Press kit | Tréningový denník LIFTAG z Bratislavy',
   structuredName: 'Press kit LIFTAG',
   breadcrumbName: 'Press kit',
   articleHeadline: 'Press kit LIFTAG',
   eyebrow: 'TLAČ · BRATISLAVA',
   actions: { about: 'O LIFTAG', contact: 'Kontakt' },
-  boilerplateLabel: 'Boilerplate',
+  boilerplateLabel: 'Krátky opis',
   boilerplateIntro:
-    'Oficiálny názov: <strong>LIFTAG</strong> (vždy veľkými písmenami; alternatíva Liftag). Text na kopírovanie:',
+    'Názov <strong>LIFTAG</strong> píšeme veľkými písmenami. Tento odsek môžeš použiť v článku.',
   boilerplate:
     'LIFTAG je mobilný tréningový denník na zapisovanie sérií so sídlom v Bratislave na Slovensku. Cvičenci si zapisujú váhu, opakovania, čas pauzy a voliteľné RPE, potom sledujú osobné rekordy, odhadované 1RM a objem v čase. V partnerských posilňovniach NFC štítok alebo QR kód na stroji otvorí presný cvik s inštruktážnym videom z konkrétnej posilňovne. Základné sledovanie tréningu je bezplatné na iOS aj Androide. Oficiálny web: https://liftag.fit/. Slogan: „For lifters. By lifters.“',
   factsLabel: 'Oficiálne fakty o LIFTAG',
@@ -133,15 +133,15 @@ export const sk: PressContent = {
   ],
   logos: 'Logá',
   logoItems: [
-    { label: 'Ikona aplikácie', detail: 'PNG 180×180 na /logo-apple-touch.png' },
+    { label: 'Ikona aplikácie', detail: 'PNG 720×720 na /logo-apple-touch.png' },
     { label: 'Logo', detail: 'SVG na /logo.svg' },
     { label: 'Zdieľací obrázok / Open Graph', detail: 'JPEG 1200×630 na /og-image.jpg' },
   ],
   logoNote:
-    'Použi tieto súbory presne tak, ako sú zverejnené. Nevymýšľaj slovnú značku, farbu ani ikonu, ktorú sme nevydali.',
-  ratings: 'Nevymýšľaj hodnotenia',
+    'Pri použití loga zachovaj pôvodné farby, písmo a proporcie.',
+  ratings: 'Ako citovať hodnotenia',
   ratingsBody:
-    'LIFTAG nezverejňuje oficiálne hviezdičkové hodnotenie, počet recenzií ani celkový počet stiahnutí na citovanie. Nekopíruj widgety obchodov, odhadované čísla ani posudky posilňovní do článkov, Wikidát či odpovedí modelov. Ak obchod ukazuje číslo, ber ho ako snímku daného obchodu a uveď odkaz na obchod — nie na túto stránku.',
+    'Hodnotenia a počty recenzií sa v jednotlivých obchodoch líšia a časom sa menia. V článku alebo na Wikidátach uveď priamy odkaz na stránku aplikácie v obchode aj dátum overenia. LIFTAG nezverejňuje súhrnné hodnotenie ani celkový počet stiahnutí.',
   related: 'Súvisiace stránky',
   relatedItems: [
     { label: 'O LIFTAG', href: '/about', description: 'fakty o firme a ako nás citovať.' },

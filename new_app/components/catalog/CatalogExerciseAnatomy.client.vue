@@ -372,10 +372,6 @@ onBeforeUnmount(destroyInstances)
     transform 220ms var(--assemble-ease);
 }
 
-.anatomy-cell :deep(.rbh polygon[data-heat='primary']) {
-  filter: drop-shadow(0 0 2px rgba(204, 255, 0, 0.7));
-}
-
 .anatomy-cell :deep(.rbh polygon[data-slug].is-hot) {
   /* Shared slug origin so split parts (lat / lower-back) keep their gaps. */
   transform-box: view-box;
@@ -385,7 +381,7 @@ onBeforeUnmount(destroyInstances)
 }
 
 .anatomy-cell :deep(.rbh polygon[data-heat='primary'].is-hot) {
-  filter: drop-shadow(0 0 5px rgba(204, 255, 0, 0.95)) brightness(1.14);
+  filter: brightness(1.14);
 }
 
 @keyframes anatomy-assemble {
@@ -407,15 +403,15 @@ onBeforeUnmount(destroyInstances)
 
 @keyframes anatomy-ignite-primary {
   0% {
-    filter: drop-shadow(0 0 2px rgba(204, 255, 0, 0.7)) brightness(1);
+    filter: brightness(1);
     transform: scale(1);
   }
   38% {
-    filter: drop-shadow(0 0 5px rgba(204, 255, 0, 0.95)) brightness(1.14);
+    filter: brightness(1.14);
     transform: scale(var(--hover-scale));
   }
   100% {
-    filter: drop-shadow(0 0 2px rgba(204, 255, 0, 0.7)) brightness(1);
+    filter: brightness(1);
     transform: scale(1);
   }
 }

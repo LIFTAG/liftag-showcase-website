@@ -1,466 +1,140 @@
 <script setup lang="ts">
 import { en, sk } from '~/i18n/messages/marketing'
+
 const { t, tm, rt } = useI18n({ useScope: 'local', messages: { en, sk } })
-const { href } = useSiteLocale()
-const benefits = computed(() => (tm('marketing.gyms.benefits') as Array<{ tag: string, title: string, body: string }>).map(item => ({ tag: rt(item.tag), title: rt(item.title), body: rt(item.body) })))
-const gymNumbers = computed(() => (tm('marketing.gyms.numbers') as Array<{ n: string, label: string, sub: string }>).map(item => ({ n: rt(item.n), l: rt(item.label), sub: rt(item.sub) })))
+const { href, locale } = useSiteLocale()
 
-const muscleTags = computed(() => (tm('marketing.gyms.tags') as string[]).map(item => rt(item)))
-const gymSectionRef = ref<HTMLElement | null>(null)
-const gymInView = ref(false)
-const documentVisible = ref(true)
-const reduceMotion = ref(false)
-const phoneLayout = ref(false)
-const gymLive = computed(() => gymInView.value && documentVisible.value && !reduceMotion.value)
-let gymObserver: IntersectionObserver | null = null
-let motionMql: MediaQueryList | null = null
-let phoneLayoutMql: MediaQueryList | null = null
+const terms = computed(() => (tm('marketing.gyms.terms') as Array<{ label: string, body: string }>)
+  .map(item => ({ label: rt(item.label), body: rt(item.body) })))
+const sticker = computed(() => `/assets/training/sticker${locale.value === 'sk' ? '-sk' : ''}.png`)
 
-const rawMouse = useSharedMouse().latest
-// Gated on the section being near the viewport so mousemoves elsewhere on the
-// page do not wake this loop.
-const lerpActive = useNearViewport(gymSectionRef)
-// Publishes --gym-mx / --gym-my (normalized -1..1) on the section instead of a
-// ref, so the transforms below are constant strings that CSS re-evaluates on the
-// compositor. Moving the cursor never re-renders this component.
-useLerpVars(gymSectionRef, rawMouse, 'gym', 0.06, () => lerpActive.value)
+const ready = useControlsReady()
+const customGuide = shallowRef(true)
 
-// Only the two motion flags can change these, so the bindings recompute on a
-// media-query change and never on pointer movement.
-function gymMotionTransform(
-  xFactor: number,
-  yFactor: number,
-  rotateFactor = 0,
-  base = '',
-) {
-  if (reduceMotion.value || phoneLayout.value) return base || 'translate3d(0, 0, 0)'
-  return `${base}${base ? ' ' : ''}translate3d(calc(var(--gym-mx) * ${xFactor}px), calc(var(--gym-my) * ${yFactor}px), 0)`
-    + ` rotate(calc(var(--gym-mx) * ${rotateFactor}deg))`
-}
+// The lead, acted out once: a finger taps the gym's card on the map and its
+// page comes forward. The tap is a CSS animation, so reduced motion never
+// starts it and the map simply stays in front until someone presses the pair.
+const phones = useTemplateRef<HTMLElement>('phones')
+const inView = useNearViewport(phones, '-34% 0px')
+const listing = shallowRef(false)
+const tapping = shallowRef(false)
+const moved = shallowRef(false)
 
-// The sticker is a physical tag: HologramPlate owns the 3D tilt. This
-// wrapper only holds the crooked rest pose so the card does not also
-// slide around in 2D and fight the foil.
-const gymQrStickerMotion = 'rotate(4deg)'
-const gymMachineMotion = computed(() => gymMotionTransform(18, 12, 1.1))
-const gymBackPhoneMotion = computed(() => gymMotionTransform(14, 10, 0.7))
-const gymFrontPhoneMotion = computed(() => gymMotionTransform(-20, -14, -1.1))
-const gymQrKitMotion = computed(() => gymMotionTransform(12, -10, 0.45, 'translateX(-50%)'))
-
-function onMotionChange(e: MediaQueryListEvent) {
-  reduceMotion.value = e.matches
-}
-
-function onPhoneLayoutChange(e: MediaQueryListEvent) {
-  phoneLayout.value = e.matches
-}
-
-function onDocumentVisibilityChange() {
-  documentVisible.value = !document.hidden
-}
-
-onMounted(() => {
-  documentVisible.value = !document.hidden
-  document.addEventListener('visibilitychange', onDocumentVisibilityChange)
-
-  motionMql = window.matchMedia('(prefers-reduced-motion: reduce)')
-  reduceMotion.value = motionMql.matches
-  motionMql.addEventListener('change', onMotionChange)
-
-  phoneLayoutMql = window.matchMedia('(max-width: 768px)')
-  phoneLayout.value = phoneLayoutMql.matches
-  phoneLayoutMql.addEventListener('change', onPhoneLayoutChange)
-
-  if (!gymSectionRef.value) return
-
-  gymObserver = new IntersectionObserver(
-    ([entry]) => {
-      gymInView.value = entry?.isIntersecting ?? false
-    },
-    { threshold: 0.28 },
-  )
-  gymObserver.observe(gymSectionRef.value)
+const stopWaiting = watch(inView, (visible) => {
+  if (!visible) return
+  tapping.value = true
+  stopWaiting()
 })
 
-onBeforeUnmount(() => {
-  gymObserver?.disconnect()
-  gymObserver = null
-  motionMql?.removeEventListener('change', onMotionChange)
-  motionMql = null
-  phoneLayoutMql?.removeEventListener('change', onPhoneLayoutChange)
-  phoneLayoutMql = null
-  document.removeEventListener('visibilitychange', onDocumentVisibilityChange)
-})
+function swap() {
+  stopWaiting()
+  tapping.value = false
+  moved.value = true
+  listing.value = !listing.value
+}
 </script>
 
 <template>
-  <section
-    id="gyms"
-    ref="gymSectionRef"
-    class="gyms-section"
-    :class="{ 'is-live': gymLive }"
-    :style="{
-      background: '#000',
-      borderTop: '1px solid rgba(255,255,255,0.06)',
-      padding: '160px 0',
-      position: 'relative',
-      overflow: 'hidden',
-    }"
-  >
-    <!-- Background glow -->
-    <div
-      class="section-glow is-green"
-      style="--glow-top: 40%; --glow-right: -20%; --glow-size: 700px; --glow-blur: 80px;"
-    />
-
-    <div class="container" style="position: relative;">
-      <SectionHeader :cols="'1.1fr 1fr'" :copy-max="480">
-        <template #eyebrow>{{ t('marketing.gyms.eyebrow') }}</template>
-        <template #title>
-          {{ t('marketing.gyms.heroTitle') }}
-        </template>
-        {{ t('marketing.gyms.heroLead') }}
-      </SectionHeader>
-
-      <!-- Middle: 3-col layout -->
-      <div
-        class="gyms-3col"
-        :style="{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1.4fr 1fr',
-          gap: '40px',
-          alignItems: 'center',
-        }"
-      >
-        <!-- LEFT - foil kit tag + machine card -->
-        <div
-          class="reveal gyms-qr"
-          :style="{ position: 'relative', height: '560px' }"
+  <section id="gyms" class="gyms-section" aria-labelledby="gyms-title">
+    <div class="gyms-map" data-studio>
+      <div class="gyms-photo reveal" aria-hidden="true">
+        <img
+          src="/assets/gym3d/map/gyms/powerlifting-floor.webp"
+          alt=""
+          width="1000"
+          height="666"
+          loading="lazy"
+          decoding="async"
         >
-          <!-- Foil security tag. The face is a hologram, not a spinning rim. -->
-          <div
-            class="gyms-motion-layer gyms-qr-sticker-motion"
-            :style="{
-              position: 'absolute',
-              top: 0,
-              left: '10px',
-              zIndex: 3,
-              transform: gymQrStickerMotion,
-            }"
-          >
-            <div
-              class="gyms-qr-sticker-card"
-              :style="{
-                width: '180px',
-                height: '210px',
-              }"
-            >
-              <HologramPlate
-                label="Cable Lat Pulldown"
-                serial="#042"
-                angle-prefix="gym"
-              />
-            </div>
+      </div>
+      <div class="container">
+        <h2 id="gyms-title" class="display reveal">{{ t('marketing.gyms.title') }}</h2>
+        <p class="gyms-text reveal">{{ t('marketing.gyms.lead') }}</p>
+        <a :href="href('/contact/partner')" class="btn-primary">{{ t('marketing.gymPartner') }}</a>
+        <div ref="phones" class="gyms-phones" :class="{ 'is-listing': listing, 'has-moved': moved }">
+          <svg class="route" viewBox="0 0 640 330" fill="none" aria-hidden="true">
+            <path d="M37 289h108q16 0 16-16v-85q0-16 16-16h170q16 0 16-16v-40q0-16 16-16h152l63-64" pathLength="1" />
+            <circle cx="37" cy="289" r="13" />
+            <circle cx="594" cy="36" r="13" />
+          </svg>
+          <div class="location" aria-hidden="true">
+            <img src="/assets/training/props/pin.webp" data-travel="32" width="384" height="384" alt="" loading="lazy">
           </div>
-
-          <!-- Machine card -->
-          <div
-            class="gyms-motion-layer gyms-machine-motion"
-            :style="{
-              position: 'absolute',
-              bottom: '20px',
-              right: 0,
-              zIndex: 2,
-              transform: gymMachineMotion,
-            }"
-          >
-            <div
-              class="gyms-machine-card"
-              :style="{
-              width: '220px',
-              background: '#0a0a0a',
-              border: '1px solid rgba(255,255,255,0.08)',
-              borderRadius: '18px',
-              overflow: 'hidden',
-              boxShadow: '0 30px 80px rgba(0,0,0,0.7)',
-              transform: 'rotate(-3deg)',
-              }"
-            >
-            <div :style="{ height: '110px', position: 'relative', overflow: 'hidden' }">
-              <img
-                src="/assets/img/lat-pulldown.webp"
-                :alt="t('marketing.gyms.machineAlt')"
-                loading="lazy"
-                decoding="async"
-                :style="{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  filter: 'grayscale(0.2) contrast(1.05)',
-                }"
-              />
-              <div
-                :style="{
-                  position: 'absolute',
-                  inset: 0,
-                  background: 'linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.85))',
-                }"
-              />
-              <div
-                :style="{
-                  position: 'absolute',
-                  top: '10px',
-                  left: '10px',
-                  padding: '3px 8px',
-                  borderRadius: '9999px',
-                  background: 'rgba(204,255,0,0.9)',
-                  color: '#0E0E0E',
-                  fontFamily: '\'JetBrains Mono\', monospace',
-                  fontWeight: 700,
-                  fontSize: '8px',
-                  letterSpacing: '0.15em',
-                }"
-              >{{ t('marketing.gyms.liveStatus') }}</div>
-            </div>
-            <div :style="{ padding: '14px' }">
-              <div class="protocol" :style="{ color: '#CCFF00', fontSize: '8px' }">{{ t('marketing.gyms.machine') }}</div>
-              <div
-                :style="{
-                  fontFamily: '\'Space Grotesk\', sans-serif',
-                  fontWeight: 700,
-                  fontStyle: 'italic',
-                  fontSize: '16px',
-                  textTransform: 'uppercase',
-                  letterSpacing: '-0.03em',
-                  color: '#fff',
-                  marginTop: '4px',
-                }"
-              >{{ t('marketing.gyms.machineName') }}</div>
-              <div :style="{ display: 'flex', gap: '5px', marginTop: '10px', flexWrap: 'wrap' }">
-                <span
-                  v-for="tag in muscleTags"
-                  :key="tag"
-                  :style="{
-                    padding: '2px 7px',
-                    borderRadius: '9999px',
-                    background: 'rgba(255,255,255,0.06)',
-                    fontFamily: '\'JetBrains Mono\', monospace',
-                    fontSize: '7px',
-                    fontWeight: 700,
-                    letterSpacing: '0.1em',
-                    color: 'rgba(255,255,255,0.6)',
-                  }"
-                >{{ tag }}</span>
-              </div>
-            </div>
-            </div>
+          <div class="gyms-phone gyms-phone--map">
+            <Phone src="/assets/screens/explore-map.webp" />
+            <i v-if="tapping" class="gyms-tap" aria-hidden="true" @animationend.self="swap" />
           </div>
-        </div>
-
-        <!-- CENTER - 2 phones -->
-        <div
-          class="gyms-phones-center"
-          :style="{
-            position: 'relative',
-            height: '620px',
-            display: 'flex',
-            justifyContent: 'center',
-          }"
-        >
-          <div class="gyms-map-ping ping-one" aria-hidden="true" />
-          <div class="gyms-map-ping ping-two" aria-hidden="true" />
-          <!-- Back phone - gym detail, rotates 4deg -->
-          <div
-            class="gyms-motion-layer gyms-back-phone-motion"
-            :style="{
-              position: 'absolute',
-              top: '30px',
-              right: '-10px',
-              transform: gymBackPhoneMotion,
-            }"
-          >
-            <div
-              class="gyms-live-badge gyms-float gyms-float-delay"
-              :style="{
-              transform: 'rotate(4deg)',
-              opacity: 0.8,
-              }"
-            >
-              <Phone src="/assets/screens/gym-detail.webp" :scale="0.72" />
-            </div>
+          <div class="gyms-phone gyms-phone--listing">
+            <Phone src="/assets/screens/gym-detail.webp" />
           </div>
-
-          <!-- Front phone - explore map, rotates -3deg -->
-          <div
-            class="gyms-motion-layer gyms-front-phone-motion"
-            :style="{
-              position: 'absolute',
-              top: 0,
-              left: '-10px',
-              zIndex: 2,
-              transform: gymFrontPhoneMotion,
-            }"
-          >
-            <div
-              class="gyms-front-phone gyms-float"
-              :style="{
-                transform: 'rotate(-3deg)',
-              }"
-            >
-              <Phone src="/assets/screens/explore-map.webp" :scale="0.88" />
-            </div>
-          </div>
-
-          <div class="gyms-checkin" aria-hidden="true">{{ t('marketing.gyms.checkin') }}</div>
-
-          <!-- Live badge chip -->
-          <div
-            class="gyms-motion-layer gyms-qr-kit-chip"
-            :style="{
-              position: 'absolute',
-              bottom: '20px',
-              left: '50%',
-              transform: gymQrKitMotion,
-              background: 'rgba(10,10,10,0.97)',
-              border: '1px solid rgba(204,255,0,0.3)',
-              borderRadius: '14px',
-              padding: '10px 18px',
-              boxShadow: '0 12px 40px rgba(0,0,0,0.6), 0 0 20px rgba(204,255,0,0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              zIndex: 5,
-              whiteSpace: 'nowrap',
-            }"
-          >
-            <span
-              class="gyms-live-dot"
-              :style="{
-                width: '8px',
-                height: '8px',
-                borderRadius: '50%',
-                background: '#CCFF00',
-                boxShadow: '0 0 8px #CCFF00',
-                flexShrink: 0,
-              }"
-            />
-            <span class="protocol" :style="{ color: '#CCFF00', fontSize: '9px' }">
-              {{ t('marketing.gymApply') }}
-            </span>
-          </div>
-        </div>
-
-        <!-- RIGHT - benefit list -->
-        <div class="reveal" :style="{ display: 'flex', flexDirection: 'column', gap: 0 }">
-          <div
-            v-for="(b, i) in benefits"
-            :key="i"
-            class="gyms-benefit-row"
-            :style="{
-              '--benefit-delay': `${i * 150}ms`,
-              padding: '20px 0',
-              borderTop: '1px solid rgba(255,255,255,0.07)',
-            }"
-          >
-            <div class="protocol" :style="{ color: '#CCFF00', fontSize: '9px', marginBottom: '6px' }">
-              {{ b.tag }}
-            </div>
-            <div
-              :style="{
-                fontFamily: '\'Space Grotesk\', sans-serif',
-                fontWeight: 700,
-                fontStyle: 'italic',
-                fontSize: '18px',
-                letterSpacing: '-0.02em',
-                textTransform: 'uppercase',
-                color: '#fff',
-                lineHeight: 1.1,
-              }"
-            >
-              {{ b.title }}
-            </div>
-            <div
-              :style="{
-                color: 'rgba(255,255,255,0.5)',
-                fontSize: '13px',
-                lineHeight: 1.5,
-                marginTop: '6px',
-                fontWeight: 300,
-              }"
-            >
-              {{ b.body }}
-            </div>
-          </div>
-
-          <div
-            :style="{
-              borderTop: '1px solid rgba(255,255,255,0.07)',
-              paddingTop: '24px',
-              marginTop: '8px',
-            }"
-          >
-            <div :style="{ display: 'flex', gap: '12px', flexWrap: 'wrap' }">
-              <a
-                :href="href('/contact/partner')"
-                class="btn-primary"
-                style="padding: 14px 24px; font-size: 12px; text-decoration: none; display: inline-block;"
-              >
-                {{ t('marketing.gymPartner') }}
-              </a>
-              <a
-                :href="href('/best-gym-qr-nfc-app')"
-                class="btn-ghost"
-                style="padding: 14px 24px; font-size: 12px; text-decoration: none;"
-              >
-                <HoloPill />{{ t('marketing.gymCompare') }}
-              </a>
-            </div>
-          </div>
+          <button
+            type="button"
+            :aria-label="t('marketing.gyms.openListing')"
+            :aria-pressed="listing"
+            @click="swap"
+          />
         </div>
       </div>
+    </div>
 
-      <!-- Numbers row -->
-      <div
-        id="pricing"
-        class="gyms-numbers reveal"
-        :style="{
-          marginTop: '80px',
-          display: 'grid',
-          gridTemplateColumns: 'repeat(3, 1fr)',
-          gap: '1px',
-          background: 'rgba(255,255,255,0.04)',
-          borderRadius: '20px',
-          overflow: 'hidden',
-          border: '1px solid rgba(255,255,255,0.06)',
-        }"
-      >
-        <div
-          v-for="(s, i) in gymNumbers"
-          :key="i"
-          :style="{
-            padding: '28px 32px',
-            background: '#0a0a0a',
-            borderRight: i < 2 ? '1px solid rgba(255,255,255,0.05)' : 'none',
-          }"
+    <div class="gyms-video" data-studio>
+      <figure class="reveal" :class="{ 'show-trainer': customGuide }">
+        <img
+          src="/assets/gym3d/leg-press-guide.webp"
+          :alt="customGuide ? '' : t('marketing.gyms.guideAlt')"
+          width="600"
+          height="335"
+          loading="lazy"
+          decoding="async"
         >
-          <div
-            :style="{
-              fontFamily: '\'JetBrains Mono\', monospace',
-              fontWeight: 800,
-              fontSize: 'clamp(28px, 3vw, 44px)',
-              color: '#CCFF00',
-              letterSpacing: '-0.02em',
-              lineHeight: 1,
-            }"
-          >
-            {{ s.n }}
+        <img
+          src="/assets/gym3d/trainer-instruction-preview.webp"
+          class="trainer-still"
+          :alt="customGuide ? t('marketing.gyms.videoAlt') : ''"
+          width="1672"
+          height="941"
+          loading="lazy"
+          decoding="async"
+        >
+        <figcaption>
+          <div class="guide-switch">
+            <button type="button" :disabled="!ready" :aria-pressed="!customGuide" @click="customGuide = false">{{ t('marketing.gyms.studioGuide') }}</button>
+            <button type="button" :disabled="!ready" :aria-pressed="customGuide" @click="customGuide = true">{{ t('marketing.gyms.trainerGuide') }}</button>
           </div>
-          <div class="protocol" :style="{ color: '#fff', fontSize: '10px', marginTop: '10px' }">
-            {{ s.l }}
+          <span>{{ t('marketing.gyms.videoCaption') }}</span>
+        </figcaption>
+      </figure>
+      <div class="container">
+        <div class="gyms-video-copy">
+          <div class="camera" :class="{ focused: customGuide }" aria-hidden="true">
+            <img data-travel="-26" src="/assets/training/props/lens.webp" loading="lazy" alt="" width="336" height="336">
           </div>
-          <div :style="{ color: 'rgba(255,255,255,0.4)', fontSize: '12px', marginTop: '4px' }">
-            {{ s.sub }}
-          </div>
+          <h3 class="display">{{ t('marketing.gyms.videoTitle') }}</h3>
+          <p class="gyms-text">{{ t('marketing.gyms.videoLead') }}</p>
+          <p class="gyms-text">{{ t('marketing.gyms.videoReuse') }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- The tag straddles the two: members scan it above, gyms buy it below. -->
+    <div id="pricing" class="gyms-terms">
+      <div class="container">
+        <div class="gyms-tag reveal">
+          <img v-for="i in 3" :key="i" :src="sticker" :alt="i === 3 ? t('marketing.gyms.tagAlt') : ''"
+            width="827" height="874" loading="lazy" decoding="async">
+        </div>
+        <div class="gyms-terms-copy">
+          <h3 class="display">{{ t('marketing.gyms.termsTitle') }}</h3>
+          <dl>
+            <div v-for="(term, i) in terms" :key="i">
+              <dt class="display">{{ term.label }}</dt>
+              <dd>{{ term.body }}</dd>
+            </div>
+          </dl>
+        </div>
+        <div class="gyms-actions">
+          <a :href="href('/contact/partner')" class="btn-primary">{{ t('marketing.gymPartner') }}</a>
+          <a :href="href('/best-gym-qr-nfc-app')" class="gyms-link">{{ t('marketing.gymCompare') }}</a>
         </div>
       </div>
     </div>
@@ -468,193 +142,343 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-/* Lerped pointer, normalized to -1..1 and unitless. useLerpVars overwrites these
-   on the section each frame; the defaults keep SSR and first paint correct
-   before the first pointer event. */
 .gyms-section {
-  --gym-mx: 0;
-  --gym-my: 0;
+  /* The video copy, the tag and the closing CTA share one right-hand column. */
+  --side: min(37%, 480px);
+  --tag-lift: clamp(104px, 10.4vw, 156px);
+  overflow: clip;
+  background: var(--liftag-ink);
+  color: var(--liftag-chalk);
 }
-
-.gyms-qr-sticker-card,
-.gyms-machine-card,
-.gyms-live-badge,
-.gyms-front-phone,
-.gyms-benefit-row {
-  position: relative;
+.gyms-text {
+  margin: 0;
+  max-width: 36ch;
+  color: var(--liftag-fg-mid);
+  font-size: clamp(17px, 1.35vw, 21px);
+  line-height: 1.5;
+  text-wrap: pretty;
 }
+:is(a, button):focus-visible { outline: 3px solid var(--liftag-chalk); outline-offset: 4px; }
 
-.gyms-motion-layer {
-  transform-origin: center;
-  transform-style: preserve-3d;
-  will-change: transform;
+/* Map: the floor fills the act and the phones step over its bottom edge. */
+.gyms-map { position: relative; }
+.gyms-photo {
+  position: absolute;
+  inset: 0 0 clamp(64px, 6.4vw, 104px);
+  overflow: hidden;
 }
-
-.gyms-numbers {
-  scroll-margin-top: calc(50vh - 96px);
-}
-
-.gyms-machine-card::after,
-.gyms-benefit-row::after {
+.gyms-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 46%; }
+.gyms-photo::after {
   content: '';
   position: absolute;
   inset: 0;
-  pointer-events: none;
-  background: linear-gradient(110deg, transparent 20%, rgba(204, 255, 0, 0.1), transparent 48%);
-  transform: translateX(-130%);
-  opacity: 0;
+  background: linear-gradient(90deg, var(--liftag-ink) 8%, color-mix(in oklab, var(--liftag-ink) 62%, transparent) 40%, transparent 74%);
 }
-
-.gyms-section.is-live .gyms-machine-card::after,
-.gyms-section.is-live .gyms-benefit-row::after {
-  animation: gymsRowGlint 6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-  animation-delay: var(--benefit-delay, 0ms);
+.gyms-map .container {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto 1fr;
+  column-gap: 40px;
+  padding-top: clamp(72px, 7vw, 116px);
 }
+.gyms-map .container > * { grid-column: 1; }
+.gyms-map h2 {
+  font-size: clamp(60px, 10.8vw, 164px);
+  font-stretch: 64%;
+  line-height: .88;
+}
+.gyms-map .gyms-text { margin-block: clamp(22px, 2.2vw, 36px) clamp(22px, 2vw, 32px); color: var(--liftag-chalk); }
+.gyms-map .btn-primary { place-self: start; }
 
-.gyms-map-ping {
+/* --w repeats the widths main.css gives .phone. --s sizes the pair and --back
+   the phone behind. */
+.gyms-map .gyms-phones {
+  --w: 280px;
+  --s: 1;
+  --back: .8;
+  grid-area: 1 / 2 / span 3;
+  position: relative;
+  place-self: end;
+  width: calc(var(--w) * 1.615 * var(--s));
+  height: calc(var(--w) * 2.28 * var(--s));
+}
+.gyms-phone {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 260px;
-  aspect-ratio: 1;
-  border-radius: 999px;
-  border: 1px solid rgba(204, 255, 0, 0.18);
-  transform: translate(-50%, -50%) scale(0.55);
-  opacity: 0;
-  pointer-events: none;
+  bottom: 0;
+  z-index: 1;
+  transform: translateY(calc(var(--w) * -.3 * var(--s))) scale(calc(var(--s) * var(--back)));
 }
-
-.gyms-section.is-live .gyms-map-ping {
-  animation: gymsMapPing 8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-}
-
-.gyms-section.is-live .gyms-map-ping.ping-two {
-  animation-delay: 0.55s;
-}
-
-.gyms-live-dot {
-  animation: gymsLiveDot 1600ms ease-in-out infinite;
-}
-
-@keyframes gymsRowGlint {
-  0%, 68% {
-    opacity: 0;
-    transform: translateX(-130%);
-  }
-  82% {
-    opacity: 0.7;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(130%);
-  }
-}
-
-@keyframes gymsMapPing {
-  0%, 25% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(0.55);
-  }
-  32% {
-    opacity: 0.46;
-  }
-  45%, 100% {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(1.2);
-  }
-}
-
-.gyms-float {
-  animation: float-y 6s ease-in-out infinite;
-}
-
-.gyms-float-delay {
-  animation-delay: 1s;
-}
-
-.gyms-section:not(.is-live) .gyms-float,
-.gyms-section:not(.is-live) .gyms-machine-card::after,
-.gyms-section:not(.is-live) .gyms-benefit-row::after,
-.gyms-section:not(.is-live) .gyms-map-ping,
-.gyms-section:not(.is-live) .gyms-live-dot,
-.gyms-section:not(.is-live) .gyms-checkin {
-  animation-play-state: paused;
-}
-
-.gyms-checkin {
+.gyms-phone--map { --out: calc(var(--w) * -.11); left: 0; transform-origin: 0 100%; }
+.gyms-phone--listing { --out: calc(var(--w) * .11); right: 0; transform-origin: 100% 100%; }
+.gyms-phones:not(.is-listing) .gyms-phone--map,
+.is-listing .gyms-phone--listing { z-index: 2; transform: scale(var(--s)); }
+.gyms-phones button {
   position: absolute;
-  top: 38%;
-  left: 58%;
-  z-index: 6;
-  padding: 7px 12px;
-  border: 1px solid var(--liftag-primary);
-  border-radius: 999px;
-  background: rgba(10, 10, 10, 0.95);
-  color: var(--liftag-primary);
-  font-family: var(--liftag-font-mono);
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  box-shadow: 0 0 18px rgba(204, 255, 0, 0.28);
-  opacity: 0;
-  transform: scale(0.9);
+  inset: 0;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  border-radius: 40px;
+  background: none;
+  cursor: pointer;
+}
+/* On the arrow of the LIFTAG Gym card in the map capture. */
+.gyms-tap {
+  display: none;
+  position: absolute;
+  z-index: 3;
+  left: 63%;
+  top: 79%;
+  width: 40px;
+  height: 40px;
+  margin: -20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 6px #ffffff4d, 0 6px 16px #0009;
   pointer-events: none;
-  white-space: nowrap;
 }
 
-.gyms-section.is-live .gyms-checkin {
-  animation: gymsCheckin 8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+/* Machine video runs off the left edge and stands on the lime slab. */
+.gyms-video {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: clamp(56px, 6.4vw, 104px);
+}
+.gyms-video > * { grid-area: 1 / 1; }
+.gyms-video figure {
+  position: relative;
+  width: min(57vw, 50vw + 100px);
+  min-height: clamp(420px, 40vw, 660px);
+  margin: 0;
+  overflow: hidden;
+}
+.gyms-video figure > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 30%; }
+figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 52px 5% 22px;
+  background: linear-gradient(transparent, #090e10f2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
+  color: var(--liftag-chalk);
+  font-size: 15px;
+  line-height: 1.3;
+}
+.trainer-still { clip-path: inset(0 100% 0 0); }
+.show-trainer .trainer-still { clip-path: inset(0); }
+.guide-switch { display: flex; padding: 4px; background: var(--liftag-ink); border-radius: 12px; }
+.guide-switch button {
+  min-height: 44px;
+  padding-inline: clamp(10px, 1.3vw, 22px);
+  font-size: clamp(14px, 1.2vw, 18px);
+  font-weight: 700;
+  border: 0;
+  border-radius: 8px;
+  color: var(--liftag-chalk);
+  background: transparent;
+}
+.guide-switch button:hover { color: var(--liftag-primary); }
+.guide-switch button:focus-visible { outline: 2px solid var(--liftag-chalk); outline-offset: 1px; }
+.guide-switch button[aria-pressed="true"] { color: var(--liftag-ink); background: var(--liftag-primary); }
+.gyms-video .container { width: 100%; pointer-events: none; }
+.gyms-video-copy {
+  width: var(--side);
+  margin-left: auto;
+  padding-bottom: calc(var(--tag-lift) + clamp(36px, 3.6vw, 60px));
+  pointer-events: auto;
+}
+.gyms-video h3 { font-size: clamp(34px, 4.9vw, 74px); font-stretch: 68%; margin-bottom: clamp(18px, 1.8vw, 28px); }
+.gyms-video .gyms-text + .gyms-text { margin-top: .9em; color: var(--liftag-chalk); }
+
+/* Terms */
+.gyms-terms {
+  scroll-margin-top: 120px;
+  background: var(--liftag-primary);
+  color: var(--liftag-ink);
+}
+.gyms-terms .container {
+  display: grid;
+  grid-template: 'copy tag' auto 'copy actions' 1fr / minmax(0, 1fr) var(--side);
+  padding-bottom: clamp(56px, 6vw, 96px);
+}
+.gyms-tag {
+  grid-area: tag;
+  width: min(92%, 400px);
+  height: auto;
+  margin-top: calc(-1 * var(--tag-lift));
+  display: grid;
+  align-self: start;
+  isolation: isolate;
+}
+.gyms-tag img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+  rotate: 5deg;
+  /* The PNG has opaque white corners; this follows the printed edge. */
+  border-radius: 9.2% / 8.7%;
+  box-shadow: 0 0 0 1px #ffffff2b, 0 34px 50px -26px #0c0e0ea6;
+}
+.gyms-terms-copy { grid-area: copy; padding: clamp(52px, 5.6vw, 88px) clamp(40px, 5.2vw, 84px) 0 0; }
+.gyms-terms h3 { font-size: clamp(40px, 5.7vw, 86px); font-stretch: 68%; }
+dl { margin: clamp(26px, 2.8vw, 42px) 0 0; font-size: clamp(17px, 1.35vw, 21px); line-height: 1.4; }
+dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+  align-items: baseline;
+  gap: 20px;
+  padding-block: 16px;
+  border-top: 2px solid currentColor;
+}
+dl > div:last-child { padding-bottom: 0; }
+dt { font-size: 1.4em; }
+dd { margin: 0; font-weight: 500; text-wrap: pretty; }
+.gyms-actions {
+  grid-area: actions;
+  align-self: end;
+  justify-self: start;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding-top: 44px;
+}
+.gyms-terms .btn-primary {
+  padding: 22px 40px;
+  background: var(--liftag-ink);
+  color: var(--liftag-chalk);
+  font-size: 15px;
+  text-align: center;
+  box-shadow: none;
+}
+.gyms-link {
+  padding-block: 12px;
+  color: inherit;
+  font-weight: 650;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.gyms-terms a:focus-visible { outline-color: var(--liftag-ink); }
+@media (hover: hover) and (pointer: fine) {
+  .gyms-link:hover { text-decoration-thickness: 4px; }
 }
 
-@keyframes gymsCheckin {
-  0%, 45% {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  60% {
-    opacity: 0;
-    transform: scale(1);
-  }
-  60.01%, 100% {
-    opacity: 0;
-    transform: scale(0.9);
-  }
+@media (prefers-reduced-motion: no-preference) {
+  .gyms-photo.reveal:not([data-revealed]) { transform: none; }
+  .gyms-photo img { transition: transform 1.6s var(--ease-out-expo); }
+  .gyms-photo:not([data-revealed]) img { transform: scale(1.06); }
+  /* Pressed onto the slab rather than floated in. */
+  .gyms-tag.reveal { transition: opacity .2s, transform .7s var(--ease-out-expo); }
+  .gyms-tag.reveal:not([data-revealed]) { transform: scale(1.18) rotate(6deg); }
+
+  /* The pair parts, changes places, and closes up again. */
+  .gyms-phone { transition: transform .64s cubic-bezier(.6, 0, .2, 1), z-index 0s .27s; }
+  .has-moved .gyms-phone { animation: part-back .64s ease-in-out; }
+  .has-moved.is-listing .gyms-phone { animation-name: part-forward; }
+  .gyms-tap { display: block; animation: tap 1.1s .5s both; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .gyms-phones .gyms-phone { transition: transform .64s cubic-bezier(.6, 0, .2, 1), translate .4s var(--ease-out-quint), z-index 0s .27s; }
+  .gyms-phones:not(.is-listing):has(button:hover) .gyms-phone--listing,
+  .is-listing:has(button:hover) .gyms-phone--map { translate: 0 -12px; }
+}
+/* Two names, so each swap restarts the move. */
+@keyframes part-forward { 42% { translate: calc(var(--out) * var(--s)) 0; } }
+@keyframes part-back { 42% { translate: calc(var(--out) * var(--s)) 0; } }
+@keyframes tap {
+  0% { opacity: 0; transform: translate(70px, 90px) scale(1.4); }
+  48% { opacity: 1; transform: none; }
+  64% { transform: scale(.7); box-shadow: 0 0 0 6px #ffffff4d, 0 0 0 0 var(--liftag-primary); }
+  100% { opacity: 0; transform: scale(1.1); box-shadow: 0 0 0 6px #fff0, 0 0 0 34px #ccff0000; }
 }
 
-@keyframes gymsLiveDot {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.35);
-  }
+@media (max-width: 1180px) {
+  .gyms-map .gyms-phones { --s: .82; }
 }
-
+@media (max-width: 940px) {
+  .gyms-map .gyms-phones { --s: .64; }
+}
 @media (max-width: 768px) {
-  .gyms-checkin {
-    top: 30%;
-    left: auto;
-    right: 6%;
-  }
+  .gyms-photo { inset: 0 0 auto; height: 108vw; }
+  .gyms-photo img { object-position: 58% 50%; }
+  .gyms-photo::after { background: linear-gradient(transparent 12%, var(--liftag-ink)); }
+  .gyms-map .container { grid-template: none / minmax(0, 1fr); padding-top: 42vw; }
+  .gyms-map h2 { font-size: 18vw; }
+  .gyms-text { max-width: 44ch; }
+  .gyms-map .gyms-phones { --w: 220px; --s: 1.15; grid-area: auto; justify-self: center; margin-top: 36px; }
+
+  .gyms-section { --tag-lift: 25vw; }
+  .gyms-video { margin-top: 56px; }
+  figcaption { padding-bottom: 12px; gap: 7px; font-size: 13px; }
+  .gyms-video > * { grid-area: auto; }
+  .gyms-video figure { width: 100%; min-height: 0; aspect-ratio: 3 / 2; }
+  .gyms-video-copy { width: 100%; margin-top: 28px; padding-bottom: calc(var(--tag-lift) + 28px); }
+  .gyms-video h3 { font-size: 12.4vw; }
+
+  .gyms-terms .container { grid-template: 'tag' 'copy' 'actions' / minmax(0, 1fr); padding-bottom: 60px; }
+  .gyms-tag { justify-self: end; width: 45vw; }
+  .gyms-terms-copy { padding: 24px 0 0; }
+  .gyms-terms h3 { font-size: 11.6vw; }
+  .gyms-actions { justify-self: stretch; justify-items: stretch; padding-top: 32px; }
+  .gyms-link { justify-self: start; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .gyms-section.is-live .gyms-machine-card::after,
-  .gyms-section.is-live .gyms-benefit-row::after,
-  .gyms-section.is-live .gyms-map-ping,
-  .gyms-live-dot,
-  .gyms-float,
-  .gyms-checkin {
-    animation: none !important;
-  }
-
-  .gyms-checkin {
-    display: none;
-  }
+@media (max-width: 520px) {
+  .gyms-map .gyms-phones { --s: 1.04; }
+  dl > div { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-block: 14px; }
+}
+@media (max-width: 420px) {
+  .gyms-map .gyms-phones { --w: 200px; }
+}
+@media (max-width: 370px) {
+  .gyms-map .gyms-phones { --s: .88; }
+}
+.route {
+  position: absolute;
+  width: 135%;
+  top: 18%;
+  left: -26%;
+  stroke: var(--liftag-primary);
+  filter: drop-shadow(0 3px 4px #0f1909c9);
+}
+.route path { stroke-width: 6; stroke-dasharray: 1; stroke-dashoffset: .58; }
+.route circle { stroke-width: 6; fill: var(--liftag-ink); }
+.is-listing .route path { stroke-dashoffset: 0; }
+.location {
+  position: absolute;
+  z-index: 3;
+  top: 2%;
+  right: -4%;
+  width: 28%;
+  filter: drop-shadow(3px 12px 12px #080c09a8);
+  pointer-events: none;
+  transform-origin: 50% 100%;
+}
+.location img, .camera img { display: block; width: 100%; height: auto; }
+.is-listing .location { transform: translate(-18%, -30%) rotate(-22deg) scale(.86); }
+.camera.focused { transform: none; }
+.camera {
+  float: right;
+  width: 24%;
+  margin: -4% -2% 2% 3%;
+  transform: rotate(-42deg);
+  filter: drop-shadow(4px 12px 10px #020508ad);
+}
+.gyms-tag img:nth-child(1) { transform: translate(-12%, 4%) rotate(-16deg); }
+.gyms-tag img:nth-child(2) { transform: translate(-6%, 2%) rotate(-8deg); }
+@media (max-width: 768px) {
+  .location { right: 0; top: 6%; width: 25%; }
+  .route { width: 116%; left: -10%; }
+  .gyms-tag { margin-right: 7vw; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trainer-still { transition: clip-path .75s var(--ease-out-quint); }
+  .camera { transition: transform .75s var(--ease-out-quint); }
+  .route path { transition: stroke-dashoffset 1.15s var(--ease-out-quint); }
+  .location, .gyms-tag img { transition: transform .72s var(--ease-out-quint); }
+  .gyms-tag:has(img:hover) img:first-child { transform: translate(-20%, 3%) rotate(-23deg); }
+  .gyms-tag:has(img:hover) img:nth-child(2) { transform: translate(-11%, 1%) rotate(-14deg); }
+  .gyms-tag:hover img:last-child { transform: rotate(-5deg); }
 }
 </style>

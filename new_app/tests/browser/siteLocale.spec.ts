@@ -220,10 +220,7 @@ test('gym demo initializes in Slovak with normal motion enabled', async ({ page 
   await expect(page.locator('canvas').first()).toBeAttached()
 })
 
-test('localized marketing and comparison pages fit desktop and mobile', async ({
-  page,
-  isMobile,
-}, testInfo) => {
+test('localized marketing and comparison pages fit desktop and mobile', async ({ page }, testInfo) => {
   test.setTimeout(120000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -251,26 +248,23 @@ test('localized marketing and comparison pages fit desktop and mobile', async ({
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), path).toBe(true)
     expect(await page.locator('body').innerText()).not.toMatch(/\[object Object\]|"type":\s*0/)
     if (path === '/' || path === '/sk') {
-      const accentWords = page.locator('.hero-laser-green:visible')
-      await expect(accentWords).toHaveCount(2)
-      for (const word of await accentWords.all()) {
-        await expect(word).toHaveCSS('color', 'rgb(204, 255, 0)')
-        await expect(word).not.toHaveClass(/hero-laser-red/)
-      }
-      await expect(page.locator(isMobile ? '.hero-mobile-details' : '.hero-badges')).toHaveCSS('opacity', '1')
+      const hero = page.getByRole('region', { name: language === 'sk' ? 'Spoznaj LIFTAG' : 'Explore LIFTAG' })
+      await expect(hero.getByRole('heading', { level: 1 })).toHaveAccessibleName(
+        language === 'sk' ? 'Pre nás, čo cvičíme.' : 'For lifters. By lifters.',
+      )
+      await expect(hero.getByRole('link')).toHaveAttribute('href', '/get?lang=' + language)
+      const lines = hero.locator('h1 .stack-text__line')
+      await expect(lines).toHaveCount(2)
+      await expect(lines.last()).toHaveCSS('color', 'rgb(204, 255, 0)')
+      await expect(hero.getByRole('button', { name: language === 'sk' ? 'Skús si sériu' : 'Try a set' })).toBeVisible()
       await page.evaluate(() => document.fonts.ready)
-      if (isMobile) {
-        const wordBounds = await page
-          .locator('.hero-mobile-title .hero-laser-reveal')
-          .evaluateAll((words) =>
-            words.map((word) => ({
-              left: word.getBoundingClientRect().left,
-              right: word.getBoundingClientRect().right,
-              viewport: innerWidth,
-            })),
-          )
-        expect(wordBounds.every((word) => word.left >= 0 && word.right <= word.viewport)).toBe(true)
-      }
+      const bounds = await lines.evaluateAll(lines =>
+        lines.map(line => {
+          const { left, right } = line.getBoundingClientRect()
+          return left >= 0 && right <= innerWidth
+        }),
+      )
+      expect(bounds).toEqual([true, true])
       await page.screenshot({ path: testInfo.outputPath(`home-${language}.png`) })
     } else if (path === '/sk/alternatives/hevy') {
       await page.screenshot({ path: testInfo.outputPath('comparison.png') })
