@@ -35,10 +35,19 @@ async function pick(index: number, event: MouseEvent) {
 </script>
 
 <template>
-  <section class="trainers-section" aria-labelledby="trainers-title">
+  <section data-studio class="trainers-section" aria-labelledby="trainers-title">
     <div class="container">
       <header>
         <h2 id="trainers-title" class="display reveal">{{ t('marketing.trainers.title') }}</h2>
+        <div class="whistle" aria-hidden="true">
+          <div data-travel="26">
+            <svg viewBox="0 0 320 430" fill="none">
+              <path d="M273 374C392 164 5 163 48-40M273 374C329 204 120 105 170-36" />
+              <path class="thread" d="M273 374C392 164 5 163 48-40M273 374C329 204 120 105 170-36" />
+            </svg>
+            <img src="/assets/training/props/whistle.webp" width="640" height="640" :key="active" loading="lazy" alt="">
+          </div>
+        </div>
         <div class="trainers-intro">
           <p class="reveal">{{ t('marketing.trainers.lead') }}</p>
           <div class="trainers-actions">
@@ -93,11 +102,11 @@ async function pick(index: number, event: MouseEvent) {
 .container { padding-top: clamp(72px, 7.4vw, 120px); }
 header {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 30%);
-  column-gap: clamp(32px, 4vw, 64px);
+  grid-template-columns: minmax(0, 1fr) 18% minmax(278px, 27%);
+  column-gap: 2%;
   align-items: end;
 }
-h2 { font-size: clamp(54px, 8.4vw, 122px); font-stretch: 64%; line-height: .9; }
+h2 { font-size: clamp(54px, 7.05vw, 110px); font-stretch: 64%; line-height: .9; }
 .trainers-intro p, .trainer-panel p {
   margin: 0;
   font-size: clamp(17px, 1.35vw, 21px);
@@ -233,8 +242,9 @@ h3 button {
 @keyframes stand { from { transform: translateY(38%); } }
 
 @media (max-width: 768px) {
-  header { grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
-  h2 { font-size: 15.4vw; }
+  header { grid-template-columns: minmax(0, 1fr) 25%; row-gap: 24px; }
+  .trainers-intro { grid-column: 1 / -1; }
+  h2 { font-size: 11.6vw; }
 }
 @media (max-width: 620px) {
   .trainer-drop { grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -246,4 +256,22 @@ h3 button {
 @media (hover: hover) and (pointer: fine) {
   .trainers-link:hover { text-decoration-thickness: 4px; }
 }
+.whistle { align-self: center; position: relative; pointer-events: none; }
+.whistle img, .whistle svg { display: block; width: 100%; height: auto; }
+.whistle img { position: relative; transform-origin: 91% 61%; filter: drop-shadow(3px 14px 9px #20252742); }
+.whistle svg { position: absolute; left: 5%; bottom: 21%; stroke: #1b2022; stroke-width: 12; }
+.whistle .thread { stroke-width: 4; stroke: #9da2a0; stroke-dasharray: 4 7; }
+.trainer-panel.is-open {
+  background:
+    linear-gradient(104deg, var(--liftag-primary) 44%, #dbff4b 78%, #c1ee0e);
+}
+.trainer-phone { box-shadow: inset 0 0 0 2px #4e5353, 5px 16px 27px -8px #11171570; }
+@media (max-width: 768px) {
+  .whistle { align-self: start; }
+  .whistle img { width: 120%; margin-left: -16%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .whistle img { animation: swing .76s var(--ease-out-quint); }
+}
+@keyframes swing { from { transform: rotate(-23deg); } 55% { transform: rotate(6deg); } }
 </style>

@@ -26,6 +26,7 @@ const openProgress = ref(0)
 const zoomProgress = ref(0)
 const blendProgress = ref(0)
 const chapterIndex = ref(0)
+const gymActive = ref(true)
 const coachActive = ref(false)
 const playbackActive = ref(false)
 const armCoachVideo = ref(false)
@@ -220,13 +221,18 @@ function stopClip() {
   writeClipProgress(0)
 }
 
+// Begin lifting the lid while the stage enters the viewport. The six
+// chapter boundaries still use the pinned section's original coordinates.
 function getScrollProgress() {
   const section = sectionRef.value
-  if (!section) return 0
+  if (!section) return { runway: 0, approach: 0 }
   const rect = section.getBoundingClientRect()
   const viewportH = useStableViewportHeight() || window.innerHeight
   runwayPx = Math.max(1, rect.height - viewportH)
-  return clamp01(-rect.top / runwayPx)
+  return {
+    runway: clamp01(-rect.top / runwayPx),
+    approach: clamp01((.93 - rect.top / viewportH) / .86),
+  }
 }
 
 function openChapter(index: number) {
@@ -274,13 +280,12 @@ function tick() {
   // Quantized to roughly one scroll pixel, not to a fixed fraction, so the
   // handover line stays smooth however long the runway is, and an unchanged
   // frame still parks.
-  const raw = getScrollProgress()
+  const { runway, approach } = getScrollProgress()
   const steps = Math.max(200, Math.round(runwayPx))
-  const p = Math.round(raw * steps) / steps
-  const tickKey = String(p)
+  const p = Math.round(runway * steps) / steps
+  const tickKey = p === 0 ? 'lid' + Math.round(approach * 900) : String(p)
 
   if (tickKey === lastTickKey) {
-    // Everything below derives from p alone, so nothing can have changed.
     // Park after a couple of identical frames; onWake() re-arms the loop.
     idleFrames += 1
     rafId = idleFrames >= 2 ? 0 : requestAnimationFrame(tick)
@@ -291,10 +296,11 @@ function tick() {
   rafId = requestAnimationFrame(tick)
 
   const mapped = mapDashboardJourney(p)
-  openProgress.value = mapped.open
+  openProgress.value = .74 * approach + .26 * mapped.open
   zoomProgress.value = mapped.zoom
   blendProgress.value = mapped.blend
   chapterIndex.value = mapped.chapter
+  gymActive.value = mapped.chrome > 0.5
   coachActive.value = mapped.coach > 0.5
 
   const locked = mapped.zoom > 0.98
@@ -404,7 +410,9 @@ onBeforeUnmount(() => {
     <span id="trainers" class="dashboard-trainers-anchor" aria-hidden="true"></span>
 
     <div ref="pinRef" class="dashboard-pin">
-      <div class="dashboard-backdrop" aria-hidden="true"></div>
+      <div class="dashboard-backdrop" aria-hidden="true">
+        <div class="light-table" />
+      </div>
 
       <div ref="layerRef" class="dashboard-laptop" aria-hidden="true">
         <div
@@ -441,6 +449,16 @@ onBeforeUnmount(() => {
         <div class="dashboard-copy">
           <h2 id="dashboard-title" class="display dashboard-title">{{ t('marketing.dashboard.title') }}</h2>
           <p class="dashboard-lead">{{ t('marketing.dashboard.lead') }}</p>
+          <button
+            v-if="!showStills"
+            type="button"
+            class="play-key"
+            :inert="!gymActive"
+            @click="openChapter(0)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8Q6 2 7.7 3L21 11q1.6 1 0 2L7.7 21Q6 22 6 20Z" /></svg>
+            {{ t('marketing.dashboard.playDemo') }}
+          </button>
         </div>
 
         <div
@@ -476,6 +494,16 @@ onBeforeUnmount(() => {
         <div class="dashboard-copy coach-copy-head">
           <h2 class="display dashboard-title">{{ t('marketing.dashboard.coachTitle') }}</h2>
           <p class="dashboard-lead">{{ t('marketing.dashboard.coachLead') }}</p>
+          <button
+            v-if="!showStills"
+            type="button"
+            class="play-key"
+            :inert="!coachActive"
+            @click="openChapter(DASHBOARD_COACH_CHAPTER)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8Q6 2 7.7 3L21 11q1.6 1 0 2L7.7 21Q6 22 6 20Z" /></svg>
+            {{ t('marketing.dashboard.playDemo') }}
+          </button>
         </div>
 
         <div
@@ -529,7 +557,7 @@ onBeforeUnmount(() => {
                   :aria-current="chapter.index === chapterIndex ? 'step' : undefined"
                   @click="openChapter(chapter.index)"
                 >
-                  {{ chapter.tag }}
+                  <span class="frame-number" aria-hidden="true">0{{ chapter.index + 1 }}</span>{{ chapter.tag }}
                   <svg
                     v-if="clipDone && chapter.index === chapterIndex"
                     class="rail-replay"
@@ -1054,5 +1082,48 @@ onBeforeUnmount(() => {
   /* Same crop as the camera makes: the content, without the sidebar. */
   .dashboard-stage { aspect-ratio: 4 / 5; }
   .dashboard-still { object-position: 33% 0; }
+}
+/* Studio floor under the resting laptop, fading out as the screen fills the frame. */
+.light-table {
+  position: absolute;
+  inset: auto -20% -26% -20%;
+  height: 66%;
+  transform: perspective(520px) rotateX(58deg);
+  transform-origin: 50% 30%;
+  background:
+    repeating-linear-gradient(90deg, transparent 0 8.3%, #cbd9df1a 8.3% calc(8.3% + 1px)),
+    repeating-linear-gradient(transparent 0 39px, #cbd9df1a 39px 40px);
+  mask-image: radial-gradient(ellipse 42% 48% at calc(64% - var(--coach-p) * 28%) 28%, black, transparent);
+  opacity: calc(1 - var(--zoom-p));
+}
+.play-key {
+  display: inline-flex;
+  gap: 12px;
+  align-items: center;
+  margin-top: clamp(15px, 3vh, 30px);
+  border: 0;
+  border-radius: 12px;
+  padding: 0 22px;
+  min-height: 50px;
+  color: var(--liftag-ink);
+  background: var(--liftag-primary);
+  font: 680 17px/1 var(--liftag-font-body);
+  box-shadow: inset 0 2px #f4ffa2, 0 4px #859d13, 0 10px 24px #02050840;
+  cursor: pointer;
+}
+.play-key svg { width: 18px; fill: currentColor; }
+.play-key:focus-visible { outline: 2px solid var(--liftag-chalk); outline-offset: 6px; }
+.play-key:active { transform: translateY(3px); box-shadow: 0 1px #859d13; }
+.frame-number { margin-right: 7px; font-size: .82em; opacity: .78; font-variant-numeric: tabular-nums; }
+@media (max-width: 1150px), (max-height: 660px) {
+  .frame-number { display: none; }
+}
+@media (max-width: 980px), (max-height: 710px) {
+  .play-key { min-height: 44px; padding-inline: 16px; font-size: 15px; margin-top: 12px; }
+}
+@media (max-height: 570px) { .play-key { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .play-key svg { transition: transform .42s var(--ease-out-quint); }
+  .play-key:hover svg { transform: translateX(4px); }
 }
 </style>

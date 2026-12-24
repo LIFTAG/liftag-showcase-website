@@ -109,7 +109,8 @@ export const en = {
       machineHint: 'Tap NFC or scan QR at the machine.',
     },
     scan: {
-      title: 'Every machine has a manual. Now it’s in your pocket.',
+      title: 'Scan the tag.',
+      action: 'See the lift.',
       tag: 'Scan the QR code on any partner gym machine. If there’s an NFC tag below it, just tap.',
       tagAlt: 'LIFTAG machine tag with a QR code, labelled Lat pulldown',
       machineAlt: 'Lifter using a lat pulldown machine',
@@ -121,7 +122,8 @@ export const en = {
       pause: 'Pause video',
     },
     how: {
-      title: 'Know what to beat.',
+      title: 'Know what',
+      goal: 'to beat.',
       lead: 'Before you lift, LIFTAG shows your last set, your personal best and a projected target.',
       last: 'Last time',
       next: 'Next set',
@@ -129,7 +131,8 @@ export const en = {
       reset: 'Reset demo',
       saved: 'Set logged. {volume} kg in total.',
       note: 'Enter weight and reps. RPE is optional. The rest timer starts by itself, and every set is saved to your history with a timestamp.',
-      history: 'Your heaviest lat pulldown set from each session. Example data.',
+      history: 'Heaviest lat pulldown sets from six example workouts. Pick a stack to repeat that set.',
+      repeat: 'Use the set from {date}, {weight} kg × {reps}',
       dates: ['23 Feb', '2 Mar', '9 Mar', '16 Mar', '23 Mar', '30 Mar'],
       today: 'Today',
     },
@@ -189,6 +192,10 @@ export const en = {
     },
     merge: {
       title: 'One app between sets.',
+      start: 'Start rest timer',
+      pause: 'Pause rest timer',
+      reset: 'Reset rest timer',
+      done: 'Rest complete. Time for the next set.',
       lead: 'Log a set and the rest timer starts. Check your last workout, watch a form video or see what’s next in your routine.',
       stageAria: 'Eight training tools in LIFTAG, from set logging and rest timing to progress charts and body weight',
       targetAria: 'LIFTAG app icon',
@@ -211,6 +218,9 @@ export const en = {
       videoReuse: 'Record it once and use it for that machine in every gym you run.',
       videoAlt: 'Trainer explaining the seat position on a leg press',
       videoCaption: 'Example setup video',
+      studioGuide: 'LIFTAG guide',
+      trainerGuide: 'Your trainer',
+      guideAlt: 'Lifter demonstrating the leg press',
       tagAlt: 'LIFTAG machine tag with a QR code',
       termsTitle: 'Core gym tools. Free forever.',
       terms: [
@@ -228,6 +238,7 @@ export const en = {
         "Open a client’s training history, review their progress and send the next routine from your desktop.",
       coachAlt: 'LIFTAG coach dashboard listing active clients and when each last trained',
       demoChapters: 'Dashboard demo chapters',
+      playDemo: 'Play the demo',
       gymDashboard: 'Gym dashboard',
       coachDashboard: 'Coach dashboard',
       chapters: [
@@ -274,26 +285,31 @@ export const en = {
     ],
     roadmap: {
       title: 'Roadmap',
+      planned: 'Planned',
       lead: 'Start with the workout log today. Here’s what we plan to add for lifters, gyms and coaches.',
       items: [
         {
           version: 'V1',
           title: 'Available now',
+          detail: 'Scan a machine, check your previous set and start the next one.',
           branches: ['QR and NFC scanning', 'Set logging', 'Routines and plans', 'Exercise library', 'Trainer directory', 'Dashboard'],
         },
         {
           version: 'V2',
           title: 'Gym discovery and analytics',
+          detail: 'See which machines members use most across your gyms.',
           branches: ['Interactive gym map', 'Usage reports', 'Equipment trends'],
         },
         {
           version: 'V3',
           title: 'Training insights',
+          detail: 'Spot a stalled lift and get a suggestion for your next rest interval.',
           branches: ['Plateau detection', 'Rest suggestions', 'AI coaching chat'],
         },
         {
           version: 'V4',
           title: 'Community',
+          detail: 'Read what members think of a gym and find a trainer there.',
           branches: ['Gym reviews', 'Member posts', 'Trainer marketplace'],
         },
       ],
@@ -422,7 +438,8 @@ export const sk = {
       machineHint: 'Prilož NFC alebo naskenuj QR na stroji.',
     },
     scan: {
-      title: 'Každý stroj má svoj návod. Teraz ho máš vo vrecku.',
+      title: 'Naskenuj štítok.',
+      action: 'Pozri si cvik.',
       tag: 'Naskenuj QR kód na stroji v\u00a0partnerskom fitku. Ak je pod ním NFC štítok, stačí priložiť telefón.',
       tagAlt: 'Štítok LIFTAG na stroj s QR kódom a názvom Sťahovanie kladky',
       machineAlt: 'Cvičenec na stroji na sťahovanie kladky',
@@ -434,7 +451,8 @@ export const sk = {
       pause: 'Pozastaviť',
     },
     how: {
-      title: 'Vieš, čo prekonať.',
+      title: 'Vieš, čo',
+      goal: 'prekonať.',
       lead: 'Ešte pred sériou ti LIFTAG ukáže posledný výkon, osobný rekord aj odhadovaný cieľ.',
       last: 'Minule',
       next: 'Ďalšia séria',
@@ -442,7 +460,8 @@ export const sk = {
       reset: 'Skúsiť znova',
       saved: 'Séria uložená. Spolu {volume} kg.',
       note: 'Zadaj váhu a opakovania. RPE je voliteľné. Časovač odpočinku sa spustí sám a každá séria sa uloží do histórie aj s\u00a0časom.',
-      history: 'Tvoja najťažšia séria sťahovania kladky z\u00a0každého tréningu. Ukážkové údaje.',
+      history: 'Najťažšie série sťahovania kladky zo šiestich ukážkových tréningov. Vyber si závažie a zopakuj sériu.',
+      repeat: 'Použiť sériu z {date}, {weight} kg × {reps}',
       dates: ['23. 2.', '2. 3.', '9. 3.', '16. 3.', '23. 3.', '30. 3.'],
       today: 'Dnes',
     },
@@ -502,6 +521,10 @@ export const sk = {
     },
     merge: {
       title: 'Celý tréning v jednej apke.',
+      start: 'Spustiť časovač oddychu',
+      pause: 'Pozastaviť časovač oddychu',
+      reset: 'Vynulovať časovač oddychu',
+      done: 'Oddych skončil. Čas na ďalšiu sériu.',
       lead: 'Zapíš sériu a časovač oddychu sa spustí sám. Kým oddychuješ, pozri si minulý tréning, video s technikou alebo ďalší cvik v pláne.',
       stageAria: 'Osem nástrojov v LIFTAG, od zápisu sérií a časovača až po grafy pokroku a telesnú hmotnosť',
       targetAria: 'Ikona aplikácie LIFTAG',
@@ -524,6 +547,9 @@ export const sk = {
       videoReuse: 'Video natočíš raz a použiješ ho pri rovnakom stroji vo všetkých svojich fitkách.',
       videoAlt: 'Trénerka vysvetľuje nastavenie sedadla na leg presse',
       videoCaption: 'Ukážka videa k stroju',
+      studioGuide: 'Návod LIFTAG',
+      trainerGuide: 'Tvoj tréner',
+      guideAlt: 'Cvičenec predvádza leg press',
       tagAlt: 'Štítok LIFTAG na stroj s QR kódom',
       termsTitle: 'Základné nástroje. Navždy zadarmo.',
       terms: [
@@ -541,6 +567,7 @@ export const sk = {
         'Na počítači si otvoríš históriu tréningov klienta, pozrieš jeho pokrok a pošleš mu ďalší plán.',
       coachAlt: 'Prehľad trénera LIFTAG so zoznamom aktívnych klientov a ich posledným tréningom',
       demoChapters: 'Kapitoly ukážky prehľadu',
+      playDemo: 'Prehrať ukážku',
       gymDashboard: 'Prehľad fitka',
       coachDashboard: 'Prehľad trénera',
       chapters: [
@@ -587,26 +614,31 @@ export const sk = {
     ],
     roadmap: {
       title: 'Plán vývoja',
+      planned: 'V pláne',
       lead: 'Tréningový denník môžeš používať už dnes. Pozri si, čo chystáme pre cvičencov, fitká a trénerov.',
       items: [
         {
           version: 'V1',
           title: 'Už dostupné',
+          detail: 'Naskenuj stroj, pozri si minulú sériu a začni ďalšiu.',
           branches: ['QR a NFC skenovanie', 'Zápis sérií', 'Zostavy a plány', 'Knižnica cvikov', 'Adresár trénerov', 'Prehľad'],
         },
         {
           version: 'V2',
           title: 'Fitká a štatistiky',
+          detail: 'Zisti, ktoré stroje využívajú členovia tvojich fitiek najčastejšie.',
           branches: ['Interaktívna mapa fitiek', 'Prehľady využitia', 'Trendy vo využívaní strojov'],
         },
         {
           version: 'V3',
           title: 'Rozbor tréningov',
+          detail: 'Odhaľ stagnáciu pri cviku a získaj tip na dĺžku ďalšej prestávky.',
           branches: ['Odhalenie stagnácie', 'Odporúčaná dĺžka prestávok', 'Chat s AI trénerom'],
         },
         {
           version: 'V4',
           title: 'Komunita',
+          detail: 'Prečítaj si názory členov na fitko a nájdi si v ňom trénera.',
           branches: ['Hodnotenia fitiek', 'Príspevky členov', 'Ponuka trénerských služieb'],
         },
       ],

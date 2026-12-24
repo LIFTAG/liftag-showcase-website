@@ -173,6 +173,13 @@ const compactHandoff = computed(() => /^\/(?:exercises|machines|muscles)(?:\/|$)
         <a :href="localeHref('/get')" class="footer-link footer-link--inline">{{ t('shell.app.mobile') }}</a>
       </p>
       <p class="footer-copy">{{ t('shell.footer.copyright') }}</p>
+      <a v-if="currentPath === '/'" class="return" href="#top">
+        {{ t('shell.footer.backToTop') }}
+        <svg width="48" height="36" viewBox="0 0 48 36" aria-hidden="true">
+          <path stroke="currentColor" fill="none" stroke-width="3" d="M24 24V4m-7 7 7-7 7 7M1 25h46" />
+          <path stroke="currentColor" stroke-width="4" d="M7 19v12m5-15v18m24-18v18m5-15v12" />
+        </svg>
+      </a>
     </div>
   </footer>
 </template>
@@ -395,5 +402,20 @@ const compactHandoff = computed(() => /^\/(?:exercises|machines|muscles)(?:\/|$)
     content: '';
     flex-basis: 100%;
   }
+}
+.return {
+  color: var(--liftag-primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 17px;
+  min-height: 48px;
+  margin-left: auto;
+  order: 4;
+  font-weight: 640;
+  text-decoration: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .return svg { transition: transform .38s var(--ease-out-quint); }
+  .return:is(:hover, :focus-visible) svg { transform: translateY(-7px); }
 }
 </style>

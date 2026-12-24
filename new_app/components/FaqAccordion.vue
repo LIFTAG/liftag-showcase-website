@@ -10,6 +10,7 @@ const props = withDefaults(defineProps<{
   initiallyOpen: 0,
 })
 
+const emit = defineEmits<{ change: [index: number] }>()
 const openFaq = ref(props.initiallyOpen)
 const measured = ref(false)
 const answerHeights = ref<number[]>(props.items.map(() => 0))
@@ -17,6 +18,7 @@ const innerRefs = ref<(HTMLElement | null)[]>([])
 
 function toggleFaq(index: number) {
   openFaq.value = nextOpenFaq(openFaq.value, index)
+  emit('change', openFaq.value)
 }
 
 function panelId(index: number) {

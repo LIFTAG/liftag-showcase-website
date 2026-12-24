@@ -9,6 +9,11 @@ const film = useTemplateRef<HTMLElement>('film')
 const video = useTemplateRef<HTMLVideoElement>('video')
 const scanning = shallowRef(false)
 const playing = shallowRef(false)
+const elapsed = shallowRef(0)
+function measureClip() {
+  const clip = video.value
+  if (clip?.duration) elapsed.value = Math.round(27 * clip.currentTime / clip.duration)
+}
 const open = shallowRef(false)
 // The exercise name waits, dimmed, until the first scan finds it.
 const armed = shallowRef(false)
@@ -59,12 +64,15 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section id="scan" class="scan" aria-labelledby="scan-title">
+  <section id="scan" class="scan" data-studio aria-labelledby="scan-title">
     <div class="container">
-      <SectionTitle id="scan-title" :max="1240">{{ t('marketing.scan.title') }}</SectionTitle>
+      <h2 class="display reveal" id="scan-title">{{ t('marketing.scan.title') }} <span>{{ t('marketing.scan.action') }}</span></h2>
 
       <div id="demo" class="scene" :class="{ scanning, open, armed, found }">
         <div class="tag">
+          <div class="inlay" aria-hidden="true">
+            <img data-travel="32" src="/assets/training/props/coil.webp" width="360" height="360" loading="lazy" alt="">
+          </div>
           <div class="sticker" @click="toggle">
             <img :src="sticker" :alt="t('marketing.scan.tagAlt')" width="827" height="874" loading="lazy" decoding="async" draggable="false">
           </div>
@@ -89,12 +97,13 @@ onBeforeUnmount(() => {
             aria-hidden="true"
             @playing="playing = open = true; scanning = false"
             @pause="playing = false"
+            @timeupdate="measureClip"
             @ended="playing = open = false"
           >
             <source src="/assets/training/lat-pulldown.mp4" type="video/mp4">
             <source src="/assets/training/lat-pulldown.webm" type="video/webm">
           </video>
-          <!-- The same tag at its real size on the machine's upright. -->
+          <div class="film-scale" aria-hidden="true"><i v-for="i in 27" :key="i" :class="{ lit: i <= elapsed }" /></div>
           <span class="wire" aria-hidden="true" />
           <img class="mounted" :src="sticker" alt="" width="827" height="874" loading="lazy" decoding="async" draggable="false">
         </div>
@@ -117,7 +126,7 @@ onBeforeUnmount(() => {
   overflow: clip;
   padding-top: clamp(64px, 6.4vw, 96px);
   color: var(--liftag-chalk);
-  background: var(--liftag-ink);
+  background: radial-gradient(ellipse at 42% 65%, #1b2428, var(--liftag-ink) 57%);
 }
 .scene {
   display: grid;
@@ -247,11 +256,9 @@ h3:lang(sk) { font-size: clamp(40px, 5.1vw, 75px); }
 .armed h3 {
   padding-block: .2em;
   margin-block: -.2em calc(22px - .2em);
-  color: transparent;
-  background: linear-gradient(100deg, var(--liftag-chalk) 0 44%, var(--liftag-primary) 50%, color-mix(in oklab, var(--liftag-chalk) 46%, var(--liftag-ink)) 56%) 100% 0 / 230% 100%;
-  background-clip: text;
+  color: color-mix(in oklab, var(--liftag-chalk) 55%, var(--liftag-ink));
 }
-.armed.found h3 { background-position: 0 0; }
+.armed.found h3 { color: var(--liftag-chalk); }
 .match p + p { margin-top: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -261,7 +268,7 @@ h3:lang(sk) { font-size: clamp(40px, 5.1vw, 75px); }
   .shot { transition: transform .85s cubic-bezier(.7, 0, .15, 1), opacity .34s .2s; }
   :is(.wire, .mounted) { transition: opacity .3s .55s; }
   .open :is(.wire, .mounted) { transition: opacity .12s; }
-  .armed.found h3 { transition: background-position .9s cubic-bezier(.45, 0, .2, 1); }
+  .armed.found h3 { transition: color .9s cubic-bezier(.45, 0, .2, 1); }
 }
 @keyframes beam { to { transform: translateY(300%); } }
 @keyframes carry { to { transform: scaleX(1); } }
@@ -280,5 +287,42 @@ h3:lang(sk) { font-size: clamp(40px, 5.1vw, 75px); }
   .match p { max-width: 32em; }
   h3, h3:lang(sk) { margin-bottom: 16px; font-size: clamp(38px, 13.4vw, 92px); }
   .armed h3 { margin-bottom: calc(16px - .2em); }
+}
+h2 { font-size: clamp(56px, 8.7vw, 135px); font-stretch: 66%; line-height: .96; }
+h2 span { color: var(--liftag-primary); }
+h2:lang(sk) { font-size: clamp(49px, 7.3vw, 116px); }
+.inlay {
+  position: absolute;
+  top: -6%;
+  left: min(13.5vw, 200px);
+  width: min(10vw, 145px);
+  pointer-events: none;
+  filter: drop-shadow(1px 15px 11px #0307098c);
+}
+.inlay img { width: 100%; height: auto; }
+.film-scale {
+  display: flex;
+  gap: 1.15%;
+  position: absolute;
+  align-items: end;
+  justify-content: center;
+  inset: auto 24% 1.5%;
+  opacity: 0;
+}
+.film-scale i { width: 1.6%; height: 6px; background: #e5e8e452; }
+.film-scale i:nth-child(3n + 1) { height: 13px; }
+.film-scale .lit { background: var(--liftag-primary); }
+.open .film-scale { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .film-scale, .inlay { transition: opacity .4s, transform .6s var(--ease-out-expo); }
+  .scene:is(.open, .scanning) .inlay { transform: translate(21%, -8%) rotate(18deg); }
+  .scene:has(.sticker:hover) .inlay { transform: translate(26%, -8%) rotate(12deg); }
+}
+@media (max-width: 860px) {
+  h2, h2:lang(sk) { font-size: clamp(42px, 12vw, 84px); }
+  h2 span { display: block; }
+  .scene { position: relative; margin-top: 40px; }
+  .inlay { width: min(18vw, 114px); top: -27px; left: min(26%, 186px); }
+  .film-scale { inset: auto 34% 10%; }
 }
 </style>

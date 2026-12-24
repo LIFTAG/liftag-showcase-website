@@ -45,6 +45,16 @@ const comparison = computed(() => {
   return change ? t('training.comparison', { change: signed(change) }) : t('training.matched')
 })
 
+// Copy a workout into the editable set. History itself is never mutated.
+const copied = shallowRef('')
+function repeatSet(set: (typeof history.value)[number]) {
+  demo.weight.value = set.weight
+  demo.reps.value = set.reps
+  demo.logged.value = false
+  copied.value = set.date
+}
+watch([demo.weight, demo.reps, demo.logged], () => { copied.value = '' }, { flush: 'sync' })
+
 // How today's stack answers the last tap.
 const move = shallowRef<'add' | 'drop' | 'rep'>()
 watch([weight, reps], ([kg, count], [oldKg, oldCount]) => {
@@ -68,7 +78,7 @@ onBeforeUnmount(() => observer?.disconnect())
   <section id="how" class="how" aria-labelledby="how-title">
     <div class="container">
       <div class="intro">
-        <SectionTitle id="how-title">{{ t('marketing.how.title') }}</SectionTitle>
+        <h2 class="display reveal" id="how-title">{{ t('marketing.how.title') }} <span>{{ t('marketing.how.goal') }}</span></h2>
         <p>{{ t('marketing.how.lead') }}</p>
       </div>
 
@@ -77,10 +87,22 @@ onBeforeUnmount(() => observer?.disconnect())
           <li
             v-for="set in history"
             :key="set.today ? `${set.weight}×${set.reps}` : set.date"
-            :class="set.today && ['today', move]"
+            :class="[set.today && ['today', move], { copied: copied === set.date }]"
             :style="{ '--plates': plates(set.weight), '--away': set.away }"
             :aria-hidden="set.today && !logged ? 'true' : undefined"
           >
+            <div class="hoist" aria-hidden="true">
+              <img src="/assets/training/props/pulley.webp" width="128" height="128" alt="" loading="lazy"
+                :style="{ '--pull': set.weight * 4 + set.reps * 10 + 'deg' }">
+            </div>
+            <button
+              v-if="!set.today"
+              type="button"
+              class="copy"
+              :disabled="!ready"
+              :aria-label="t('marketing.how.repeat', { date: set.date, weight: n(set.weight), reps: set.reps })"
+              @click="repeatSet(set)"
+            />
             <span class="load"><b>{{ n(set.weight) }}</b><span class="sr-only"> kg</span> × {{ set.reps }}</span>
             <span class="stack" aria-hidden="true"><i v-if="set.today" /></span>
             <span class="date">{{ set.date }}</span>
@@ -142,7 +164,7 @@ onBeforeUnmount(() => observer?.disconnect())
   overflow: clip;
   padding-block: clamp(48px, 6vw, 88px) clamp(56px, 6vw, 96px);
   color: var(--liftag-chalk);
-  background: var(--liftag-ink);
+  background: radial-gradient(ellipse at 74% 40%, #21292b, var(--liftag-ink) 56%);
 }
 /* The rack sits between the title and the controls in the markup, so on a
    phone every tap moves a stack that is on screen. */
@@ -225,7 +247,8 @@ button:focus-visible { outline: 2px solid var(--liftag-chalk); outline-offset: 4
 
 /* Each session is the weight stack that was pinned that day. */
 ol {
-  --rack: clamp(300px, 30vw, 432px);
+  --headroom: clamp(50px, 6vw, 84px);
+  --rack: clamp(272px, 25vw, 382px);
   --slab: calc(var(--rack) / var(--most));
   --rise: calc(var(--rack) * .125);
   --seams: repeating-linear-gradient(0deg, #050605 0 calc(var(--slab) * .1), #0000 calc(var(--slab) * .1) calc(var(--slab) * .92), #ffffff40 calc(var(--slab) * .92) var(--slab));
@@ -236,12 +259,12 @@ ol {
   gap: clamp(5px, .9vw, 13px);
   align-items: end;
   /* Room for the tallest stack and its labels, so nothing below ever moves. */
-  min-height: calc(var(--rack) + 100px);
+  min-height: calc(var(--rack) + 100px + var(--headroom));
   margin: 0;
   padding: 0;
   list-style: none;
 }
-li { display: grid; gap: 12px; text-align: center; }
+li { position: relative; display: grid; gap: 12px; text-align: center; }
 .load, .date { font: 500 clamp(12px, 1.1vw, 16px)/1.2 var(--liftag-font-body); color: var(--soft); white-space: nowrap; }
 .load b {
   display: block;
@@ -330,7 +353,7 @@ figcaption { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--li
 
 @media (max-width: 860px) {
   .container { grid-template: "intro" "rack" "set" / minmax(0, 1fr); row-gap: 24px; }
-  ol { --rack: clamp(192px, 27svh, 264px); min-height: calc(var(--rack) + 82px); }
+  ol { --rack: clamp(192px, 27svh, 264px); min-height: calc(var(--rack) + 82px + var(--headroom)); }
   li { gap: 8px; }
   figcaption { margin-top: 12px; padding-top: 10px; font-size: 14px; }
 }
@@ -339,5 +362,53 @@ figcaption { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--li
   .next dd { width: 100%; }
   .action { flex-direction: column; align-items: stretch; }
   .action p { flex: none; }
+}
+h2 { font-size: clamp(48px, 6.7vw, 105px); font-stretch: 68%; }
+h2 span { display: block; color: var(--liftag-primary); }
+ol { position: relative; }
+ol::before, ol::after {
+  content: '';
+  position: absolute;
+  inset: 5px -5px auto;
+  height: 15px;
+  background: linear-gradient(#767f80, #424a4b 15%, #1c2325 26%, #121617 84%, #060808);
+  border-radius: 4px;
+  box-shadow: 0 7px 12px #02030359;
+}
+ol::after { top: auto; bottom: clamp(24px, 2.15vw, 32px); height: 6px; }
+li { align-self: stretch; grid-template-rows: 1fr auto auto auto; }
+.hoist { position: relative; display: flex; justify-content: center; }
+.hoist::before {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: -5px;
+  width: 3px;
+  background: linear-gradient(90deg, #303537, #a5b0b3, #111718);
+  mask-image: linear-gradient(#111 60%, transparent);
+}
+.hoist img { width: min(74%, var(--headroom)); height: auto; align-self: start; rotate: var(--pull); filter: drop-shadow(0 6px 6px #0007); }
+.copy { position: absolute; z-index: 1; inset: 0; width: 100%; padding: 0; background: none; box-shadow: none; }
+.copied .load b, .copied .date, li:has(.copy:is(:hover, :focus-visible)) .load b { color: var(--liftag-primary); }
+.copied .stack::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--slab);
+  background: var(--holes), var(--seams), var(--liftag-primary);
+  border-radius: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hoist img { transition: rotate .65s var(--ease-out-quint); }
+  li:has(.copy:is(:hover,:focus-visible)) .hoist img, .copied .hoist img { rotate: calc(var(--pull) + 75deg); }
+  .logged .today .hoist img { animation: hoist-rep 1s both; }
+  .waiting .today .hoist img { animation-play-state: paused; }
+}
+@keyframes hoist-rep { 44% { rotate: calc(var(--pull) + 125deg); } }
+@media (max-width: 860px) {
+  ol::after { bottom: 20px; }
+  ol::before { height: 9px; }
+  h2 { font-size: clamp(51px, 12vw, 85px); }
+  h2 span { display: inline; }
 }
 </style>

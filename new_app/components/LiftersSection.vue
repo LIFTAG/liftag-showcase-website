@@ -18,6 +18,7 @@ const SCREENS = [
   { name: 'history', tap: [563, 821, 63, 63, 32], finger: [50, 50], look: 690 },
   { name: 'progression', tap: [56, 988, 716, 310, 24], finger: [80, 70], look: 1130 },
 ] as const
+const equipment = ['shaker', 'pencil', 'timer', 'change', 'medal'] as const
 const LAST = SCREENS.length - 1
 const SIZES = '(min-width: 960px) min(27vw, 380px), min(82vw, 340px)'
 const SWIPE = 40
@@ -105,7 +106,7 @@ function guard(event: MouseEvent) {
 </script>
 
 <template>
-  <section id="lifters" class="lifters">
+  <section data-studio id="lifters" class="lifters">
     <div class="container">
       <div class="lifters__grid">
         <div class="lifters__intro">
@@ -122,6 +123,14 @@ function guard(event: MouseEvent) {
           @pointercancel="start = null"
           @click.capture="guard"
         >
+          <div class="kit" aria-hidden="true">
+            <div class="dial-face" :style="{ '--step': active }" />
+            <div class="kit-item" data-travel="44">
+              <img v-for="(prop, i) of equipment" :key="prop" :class="{ current: active === i }"
+                :src="`/assets/training/props/${prop}.webp`" width="384" height="384" loading="lazy" alt="">
+            </div>
+            <div class="step-number" :key="active">0{{ active + 1 }}<small> / 0{{ equipment.length }}</small></div>
+          </div>
           <div
             class="lifters__phone"
             :class="{ 'is-moving': previous >= 0, 'is-upward': previous > active, 'is-tapped': tapped }"
@@ -541,8 +550,8 @@ function guard(event: MouseEvent) {
   .lifters__grid {
     --panel: clamp(358px, 42%, 560px);
     --device: clamp(280px, min(27vw, (100svh - 168px) / 2.174), 380px);
-    --pad: clamp(64px, 6vw, 96px);
-    --slab: clamp(56px, 5.2vw, 76px);
+    --pad: clamp(42px, 5svh, 84px);
+    --slab: clamp(55px, min(7.5svh, 5.2vw), 76px);
     position: relative;
     isolation: isolate;
     box-sizing: border-box;
@@ -581,13 +590,13 @@ function guard(event: MouseEvent) {
   }
 
   .lifters__title {
-    font-size: clamp(60px, 6.7vw, 100px);
+    font-size: clamp(55px, min(9.25svh, 6.7vw), 100px);
   }
 
   .lifters__steps {
     width: calc(100% - var(--panel));
     min-height: calc(var(--slab) * 5 + 176px);
-    margin-top: clamp(32px, 3.2vw, 48px);
+    margin-top: clamp(20px, 3.3svh, 42px);
     padding: 0;
   }
 
@@ -610,7 +619,7 @@ function guard(event: MouseEvent) {
   .step__label {
     box-sizing: border-box;
     padding-right: 32px;
-    font-size: clamp(38px, 4.05vw, 60px);
+    font-size: clamp(36px, min(5.7svh, 4.05vw), 60px);
   }
 
   .step__body p {
@@ -618,7 +627,7 @@ function guard(event: MouseEvent) {
   }
 
   .step__body > :last-child {
-    margin-bottom: 24px;
+    margin-bottom: 18px;
   }
 }
 
@@ -664,4 +673,65 @@ function guard(event: MouseEvent) {
     animation: none !important;
   }
 }
+.kit { position: absolute; inset: 0; pointer-events: none; overflow: clip; }
+.dial-face {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 122%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  rotate: calc(var(--step) * -72deg);
+  background:
+    repeating-conic-gradient(#394b09 0deg .45deg, transparent .45deg 6deg),
+    repeating-conic-gradient(#394b09 0deg .9deg, transparent .9deg 30deg);
+  mask-image: radial-gradient(circle closest-side, transparent 72%, black 72.5% 78%, transparent 78.5% 92%, black 92% 93%, transparent 93.5%);
+  opacity: .46;
+}
+.kit-item {
+  position: absolute;
+  top: 3%;
+  right: -3%;
+  width: min(26vw, 132px);
+  aspect-ratio: 1;
+  filter: drop-shadow(5px 16px 10px #23330050);
+}
+.kit-item img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: auto;
+  opacity: 0;
+  transform: translate(60%, -25%) rotate(54deg) scale(.8);
+}
+.kit-item .current { opacity: 1; transform: none; }
+.step-number small { font-size: .35em; letter-spacing: 0; }
+.step-number {
+  font: 900 min(11vw, 72px)/.8 var(--liftag-font-display);
+  color: #172011;
+  font-stretch: 64%;
+  position: absolute;
+  bottom: 6%;
+  left: 3%;
+  letter-spacing: -.05em;
+}
+@media (min-width: 960px) {
+  .kit { left: calc(100% - var(--panel)); right: calc((100% - 100vw) / 2); }
+  .kit-item { top: 6%; width: min(38%, 272px); }
+  .step-number { font-size: min(5.2vw, 80px); bottom: 4%; left: 5%; }
+  .lifters__phone { box-shadow: 0 0 0 5px #131718, 0 0 0 7px #555d60, 2px 4px 0 8px #111415, 14px 28px 42px #20350066; }
+}
+@media (min-width: 960px) and (max-width: 1510px) {
+  .step-number { left: 3%; font-size: min(4.5vw, 66px); }
+  .step-number small { display: block; font-size: .5em; margin-top: .2em; }
+}
+@media (max-width: 620px) {
+  .kit-item { z-index: 2; right: -2%; width: min(17vw, 88px); top: 0; }
+  .step-number { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dial-face { transition: rotate .85s var(--ease-out-expo); }
+  .kit-item img { transition: transform .6s var(--ease-out-expo), opacity .25s; }
+  .step-number { animation: count-in .45s var(--ease-out-quint); }
+}
+@keyframes count-in { from { opacity: 0; translate: 0 24%; } }
 </style>

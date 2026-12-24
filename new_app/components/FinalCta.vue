@@ -27,10 +27,10 @@ const setLength = computed(() => `${n(weight.value)}${reps.value}`.length)
 </script>
 
 <template>
-  <section class="final-cta-section" aria-labelledby="download-title">
+  <section class="final-cta-section" data-studio aria-labelledby="download-title">
     <div class="container">
       <div>
-        <h2 class="display" id="download-title">{{ t('final.titleTop') }}<br>{{ t('final.titleBottom') }}</h2>
+        <h2 class="display reveal" id="download-title">{{ t('final.titleTop') }}<br>{{ t('final.titleBottom') }}</h2>
         <p>{{ t('final.free') }}</p>
         <NuxtLink :to="href('/get')">
           {{ t('final.action') }}
@@ -40,7 +40,11 @@ const setLength = computed(() => `${n(weight.value)}${reps.value}`.length)
           </svg>
         </NuxtLink>
       </div>
-      <figure ref="pass" class="pass" :class="{ logged, punched }" :style="{ '--reps': reps, '--length': setLength }">
+      <figure ref="pass" class="pass" data-travel="16" :class="{ logged, punched }" :style="{ '--reps': reps, '--length': setLength }">
+        <div class="lanyard" aria-hidden="true">
+          <span />
+          <i />
+        </div>
         <figcaption>
           <img width="34" height="34" loading="lazy" src="/assets/logo.svg" alt="">
           <strong>LIFTAG</strong>
@@ -251,4 +255,52 @@ figcaption span {
 @keyframes knock { from { translate: 0 2px; } }
 @keyframes punch { from { background: #0000; box-shadow: inset 0 0 0 1.5px #ffffff4d; } 40% { scale: 1.45; } }
 @keyframes drop { from { opacity: 1; } 75% { opacity: 1; } to { opacity: 0; transform: translate(calc((var(--rep) - 4) * .5cqi), 24cqi) rotate(80deg) scaleY(.5); } }
+/* Woven strap, folded over a steel spring clip. The strap swings with the pass. */
+.lanyard {
+  position: absolute;
+  left: 29%;
+  width: 9cqi;
+  bottom: calc(100% - 2.8cqi);
+  filter: drop-shadow(1.2cqi .9cqi .7cqi #1221134a);
+  pointer-events: none;
+}
+.lanyard span {
+  display: block;
+  height: 80cqi;
+  width: 100%;
+  background:
+    repeating-linear-gradient(5deg, #ededdd17 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, #cdf91a9c 0 2px, transparent 2px 6px) 14% 0 / 1px 100% no-repeat,
+    repeating-linear-gradient(0deg, #cdf91a9c 0 2px, transparent 2px 6px) 86% 0 / 1px 100% no-repeat,
+    url('/assets/logo.svg') center bottom 4.5cqi / 57% auto no-repeat,
+    linear-gradient(90deg, #0b0e11, #2a2e30 20%, #212627 87%, #161a1c);
+  box-shadow: inset 0 0 0 1px #121512, inset 0 0 0 3px #ffffff20;
+}
+.lanyard i {
+  display: block;
+  width: 120%;
+  height: 6cqi;
+  margin: -2.6cqi -10% 0;
+  position: relative;
+  border-radius: 1.1cqi;
+  background: linear-gradient(#e9f1f0, #656d6d 24%, #1a2022 31%, #8e9694 44%, #eef5f1 78%, #737879 95%);
+  box-shadow: 0 2px 3px #08080b80;
+}
+.lanyard i::after {
+  content: '';
+  position: absolute;
+  inset: 12% 32%;
+  border-radius: 50%;
+  background: radial-gradient(at 66% 75%, #a8acab, #2a2e2e 59%, #edefeb 69%, #3b4146 78%);
+}
+@media (max-width: 680px) {
+  .container { gap: 70px; }
+  .lanyard span { height: 11cqi; max-height: 50px; border-radius: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .final-cta-section .pass {
+    transition: transform .6s var(--ease-out-quint), rotate .72s var(--ease-out-quint), translate .64s var(--ease-out-quint);
+    transform-origin: 33% 0;
+  }
+}
 </style>

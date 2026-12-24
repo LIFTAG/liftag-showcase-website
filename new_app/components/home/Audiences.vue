@@ -1,24 +1,18 @@
 <script setup lang="ts">
-import { AUDIENCE_SYMBOLS } from '~/lib/audienceSymbols'
 import { en, sk } from '~/i18n/messages/shell'
 
 const { t } = useI18n({ useScope: 'local', messages: { en, sk } })
 const audiences = [
-  { id: 'lifters', label: 'lifters' },
-  { id: 'gyms', label: 'owners' },
-  { id: 'trainers', label: 'trainers' },
+  { id: 'lifters', label: 'lifters', prop: 'change' },
+  { id: 'gyms', label: 'owners', prop: 'pin' },
+  { id: 'trainers', label: 'trainers', prop: 'whistle' },
 ] as const
 </script>
 
 <template>
   <nav class="audiences" :aria-label="t('shell.nav.audience')">
     <NuxtLink v-for="item in audiences" :key="item.id" :to="'#' + item.id" :class="`is-${item.label}`">
-      <svg class="symbol" viewBox="0 0 40 40" aria-hidden="true">
-        <g :transform="AUDIENCE_SYMBOLS[item.label].turn || undefined">
-          <path :d="AUDIENCE_SYMBOLS[item.label].frame" />
-          <path v-if="AUDIENCE_SYMBOLS[item.label].slats" class="slats" :d="AUDIENCE_SYMBOLS[item.label].slats" />
-        </g>
-      </svg>
+      <img class="symbol" :src="`/assets/training/props/${item.prop}.webp`" width="72" height="72" loading="lazy" alt="">
       <span>{{ t('shell.nav.' + item.label) }}</span>
       <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M12 3v17M4.5 12.5 12 20l7.5-7.5" />
@@ -70,14 +64,14 @@ a span {
 }
 a:is(:hover, :focus-visible) span { background-size: 100% 3px; }
 
-/* Each symbol does its own job: the dumbbell is pressed level, the shutter rolls
-   up a slat, the whistle blows. */
+.symbol { width: clamp(52px, 5vw, 82px); height: auto; filter: drop-shadow(0 5px 4px #29310045); }
+.is-owners .symbol { filter: drop-shadow(1px 2px 0 #465300) drop-shadow(0 5px 4px #29310045); }
 @media (prefers-reduced-motion: no-preference) {
   a span { transition: background-size .42s var(--ease-out-quint); }
-  .arrow, .symbol, .slats { transition: transform .42s var(--ease-out-quint); }
+  .arrow, .symbol { transition: transform .42s var(--ease-out-quint); }
   a:is(:hover, :focus-visible) .arrow { transform: translateY(4px); }
   .is-lifters:is(:hover, :focus-visible) .symbol { transform: translateY(-3px) rotate(32deg); }
-  .is-owners:is(:hover, :focus-visible) .slats { transform: translateY(-5px); }
+  .is-owners:is(:hover, :focus-visible) .symbol { transform: translateY(-7px) rotate(12deg); }
   .is-trainers:is(:hover, :focus-visible) .symbol { animation: blow .42s linear; }
 }
 @keyframes blow {
@@ -96,7 +90,7 @@ a:is(:hover, :focus-visible) span { background-size: 100% 3px; }
     text-wrap: balance;
     gap: 5px;
   }
-  .symbol { width: 28px; }
+  .symbol { width: clamp(40px, 12vw, 60px); }
   .arrow { display: none; }
   a span { padding-block: 0 3px; }
   a:active { background: oklch(16% 0.008 210 / 12%); }

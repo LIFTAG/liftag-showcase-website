@@ -20,6 +20,7 @@ export const en = {
       logoAlt: 'LIFTAG logo',
     },
     footer: {
+      backToTop: 'Back to the top',
       tagline: 'Because serious training deserves more than a notes app and a spreadsheet.',
       product: 'Product',
       library: 'Library',
@@ -133,6 +134,7 @@ export const sk = {
       logoAlt: 'Logo LIFTAG',
     },
     footer: {
+      backToTop: 'Späť hore',
       tagline: 'Seriózny tréning si zaslúži viac než aplikáciu na poznámky a tabuľku.',
       product: 'Produkt',
       library: 'Knižnica',

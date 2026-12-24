@@ -760,10 +760,11 @@ onBeforeUnmount(() => {
       <MergePrismaticBurst />
 
       <div class="container app-merge-layout">
-        <div class="merge-copy">
+        <div class="merge-copy" data-studio>
           <h2 class="display merge-copy-title">
             {{ t('marketing.merge.title') }}
           </h2>
+          <HomeRestTimer />
           <p class="merge-copy-text">
             {{ t('marketing.merge.lead') }}
           </p>
@@ -777,6 +778,9 @@ onBeforeUnmount(() => {
 
         <div ref="stageRef" class="merge-stage" role="img" :aria-label="t('marketing.merge.stageAria')">
           <div class="merge-rings" aria-hidden="true">
+            <div class="chronograph">
+              <i v-for="i in 8" :key="i" :style="{ '--position': i }" />
+            </div>
             <span></span>
             <span></span>
             <span></span>
@@ -1320,5 +1324,26 @@ onBeforeUnmount(() => {
     height: 310px;
     min-height: 0;
   }
+}
+.chronograph {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: min(78%, 54vh);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  rotate: calc(var(--merge-p) * 90deg);
+  scale: calc(1 - var(--merge-p) * .28);
+  border-radius: 50%;
+  background: repeating-conic-gradient(#c0c6b64d 0 .45deg, transparent .45deg 3deg);
+  mask-image: radial-gradient(circle closest-side, transparent 91%, black 92%);
+}
+.chronograph i {
+  position: absolute;
+  inset: 0 auto auto 49.45%;
+  width: 1.1%;
+  height: 7%;
+  transform-origin: 50% 714.28%;
+  rotate: calc(var(--position) * 45deg);
+  background: var(--liftag-primary);
 }
 </style>

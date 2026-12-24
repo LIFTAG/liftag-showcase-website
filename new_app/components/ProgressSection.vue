@@ -180,7 +180,7 @@ onBeforeUnmount(takeOver)
   <section id="progress" class="progress">
     <div class="container">
       <div class="progress__head">
-        <h2 class="display progress__title">{{ t('marketing.progress.title') }}</h2>
+        <h2 class="display progress__title reveal">{{ t('marketing.progress.title') }}</h2>
         <p class="progress__lead">{{ t('marketing.progress.lead') }}</p>
       </div>
 
@@ -275,13 +275,14 @@ onBeforeUnmount(takeOver)
             >{{ month.label }}</span>
 
             <span class="plot__collar">
+              <b class="plot__when">{{ dateOf(session.day) }}</b>
               <svg viewBox="0 0 32 20"><path d="m9 4-6 6 6 6M23 4l6 6-6 6" /></svg>
             </span>
           </div>
         </div>
       </div>
 
-      <div class="progress__detail">
+      <div class="progress__detail" data-studio>
         <div class="progress__facts">
           <p class="progress__worked">
             <template v-for="(part, i) in worked" :key="i">
@@ -298,6 +299,9 @@ onBeforeUnmount(takeOver)
         </div>
 
         <figure class="progress__screen">
+          <div class="record-medal reveal equipment-entry" aria-hidden="true">
+            <img src="/assets/training/props/medal.webp" data-travel="25" alt="" width="448" height="448" loading="lazy">
+          </div>
           <img
             src="/assets/screens/chest-progression.webp"
             srcset="/assets/screens/chest-progression-360.webp 360w, /assets/screens/chest-progression-560.webp 560w, /assets/screens/chest-progression-640.webp 640w, /assets/screens/chest-progression.webp 800w"
@@ -751,7 +755,7 @@ onBeforeUnmount(takeOver)
   margin: 56px auto 0;
 }
 
-.progress__screen img {
+.progress__screen > img {
   display: block;
   width: 100%;
   height: auto;
@@ -876,5 +880,36 @@ onBeforeUnmount(takeOver)
   .barbell__plate {
     transition: none;
   }
+}
+.plot__when {
+  opacity: 0;
+  position: absolute;
+  bottom: calc(100% + 6px);
+  background: var(--liftag-ink);
+  color: var(--liftag-chalk);
+  font-size: 14px;
+  line-height: 1.15;
+  padding: 6px 12px;
+  border-radius: 5px;
+  white-space: nowrap;
+  translate: calc((50 - var(--x)) * .34%) 0;
+}
+.plot__stage:active .plot__when,
+.plot__range:focus-visible ~ .plot__stage .plot__when { opacity: 1; }
+@media (hover: hover) {
+  .plot__stage:hover .plot__when { opacity: 1; }
+}
+.progress__screen { position: relative; }
+.record-medal {
+  position: absolute;
+  right: -15%;
+  top: 54%;
+  width: 42%;
+  filter: drop-shadow(0 14px 13px #13160d72);
+  pointer-events: none;
+}
+.record-medal img { width: 100%; height: auto; }
+@media (min-width: 960px) {
+  .record-medal { right: auto; left: -18%; top: 45%; width: 49%; }
 }
 </style>

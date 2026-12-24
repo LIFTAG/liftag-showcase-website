@@ -6,28 +6,42 @@ const milestones = computed(() => (tm('marketing.roadmap.items') as typeof en.ma
   .map(item => ({
     title: rt(item.title),
     version: rt(item.version),
+    detail: rt(item.detail),
     features: item.branches.map(feature => rt(feature)),
   })))
+const ready = useControlsReady()
+const selected = shallowRef(0)
 </script>
 
 <template>
-  <section id="roadmap" aria-labelledby="roadmap-title">
+  <section id="roadmap" data-studio aria-labelledby="roadmap-title">
     <div class="container">
       <header>
-        <h2 class="display" id="roadmap-title">{{ t('marketing.roadmap.title') }}</h2>
+        <h2 class="display reveal" id="roadmap-title">{{ t('marketing.roadmap.title') }}</h2>
         <p>{{ t('marketing.roadmap.lead') }}</p>
       </header>
-      <ol class="stack">
-        <li v-for="(item, i) of milestones" :key="item.version" class="slab" :aria-current="i === 0 ? 'step' : undefined">
-          <div class="plate">
-            <span class="bore" aria-hidden="true" />
-            <span>{{ item.version }}</span>
-          </div>
-          <div class="milestone">
-            <h3>{{ item.title }}</h3>
+      <div class="sleeve reveal equipment-entry" aria-hidden="true">
+        <div class="plates" data-travel="32">
+          <img
+            v-for="(item, i) of milestones" :key="item.version"
+            :src="`/assets/training/props/v${i + 1}.webp`" alt="" width="800" height="800" loading="lazy"
+            :style="{ '--layer': (i - selected + milestones.length) % milestones.length }"
+          >
+        </div>
+      </div>
+      <ol class="versions">
+        <li v-for="(item, i) of milestones" :key="item.version" :class="{ selected: selected === i }">
+          <p v-if="i === 1" class="planned">{{ t('marketing.roadmap.planned') }}</p>
+          <div class="edition">
+            <h3>
+              <button type="button" class="display" :disabled="!ready" :aria-expanded="selected === i" :aria-controls="'version-' + i" @click="selected = i">
+                <span>{{ item.version }}</span>{{ item.title }}
+              </button>
+            </h3>
             <ul>
               <li v-for="feature of item.features" :key="feature">{{ feature }}</li>
             </ul>
+            <p :id="'version-' + i" v-show="selected === i" class="detail">{{ item.detail }}</p>
           </div>
         </li>
       </ol>
@@ -37,127 +51,116 @@ const milestones = computed(() => (tm('marketing.roadmap.items') as typeof en.ma
 
 <style scoped>
 #roadmap {
-  border-top: 1px solid var(--liftag-rule);
-  padding-block: clamp(52px, 6vw, 96px);
-  background: oklch(20% 0.008 210);
+  overflow: clip;
+  padding-block: clamp(56px, 6vw, 100px);
+  background: radial-gradient(ellipse at 22% 64%, #293439, var(--liftag-ink) 54%);
+  color: var(--liftag-chalk);
 }
 .container {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-  align-items: start;
-  gap: clamp(32px, 5vw, 86px);
+  grid-template: 'intro versions' auto 'rack versions' 1fr / minmax(0, .92fr) minmax(0, 1fr);
+  column-gap: clamp(42px, 6vw, 104px);
 }
-h2 {
-  font-size: clamp(42px, 5.2vw, 80px);
-  font-stretch: 68%;
-}
+header { grid-area: intro; }
+h2 { font-size: clamp(60px, 8.6vw, 137px); font-stretch: 66%; }
+p { margin: 0; }
 header p {
-  margin: 20px 0 0;
-  max-width: 32ch;
+  margin-top: 16px;
+  max-width: 39ch;
+  font-size: clamp(17px, 1.3vw, 20px);
   color: var(--liftag-fg-mid);
-  font-size: clamp(17px, 1.4vw, 22px);
-  line-height: 1.45;
+  line-height: 1.5;
+}
+.sleeve {
+  grid-area: rack;
+  position: relative;
+  width: 96%;
+  align-self: center;
+  aspect-ratio: 1.23;
+  margin-top: 26px;
+  pointer-events: none;
+}
+.sleeve::before {
+  content: '';
+  position: absolute;
+  inset: 84% 3% -8% 0;
+  background: radial-gradient(closest-side, #020304e6, transparent);
+}
+.plates { width: 78%; aspect-ratio: 1; position: absolute; top: 4%; left: -4%; }
+.plates img {
+  position: absolute;
+  width: 100%;
+  height: auto;
+  inset: 0;
+  z-index: calc(4 - var(--layer));
+  transform: translate(calc(var(--layer) * 13%), calc(var(--layer) * -2%)) rotate(calc(var(--layer) * 16deg)) scale(calc(1 - var(--layer) * .063));
+  filter: brightness(calc(1 - var(--layer) * .13)) drop-shadow(10px 6px 6px #0204058c);
+}
+.versions {
+  grid-area: versions;
+  padding: 0;
+  margin: 0;
+  align-self: center;
+  list-style: none;
+}
+.versions > li { --accent: var(--liftag-primary); }
+.versions > li:nth-child(2) { --accent: #ecece8; }
+.versions > li:nth-child(3) { --accent: #ff7447; }
+.versions > li:nth-child(4) { --accent: #ffc96a; }
+.planned {
+  margin-top: clamp(22px, 3vw, 46px);
+  margin-bottom: 12px;
+  font: 650 16px/1.2 var(--liftag-font-body);
+  color: var(--liftag-fg-mid);
+}
+.edition { --key: clamp(55px, 5.6vw, 82px); position: relative; border-top: 1px solid var(--liftag-rule); padding: 22px 0; }
+.selected .edition { border-color: var(--accent); }
+h3 { margin: 0; }
+button {
+  background: none;
+  border: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: var(--key) 1fr;
+  text-align: left;
+  color: inherit;
+  font-size: clamp(28px, 3vw, 46px);
+  font-stretch: 67%;
+  cursor: pointer;
+}
+button::after { position: absolute; content: ''; inset: 0; }
+button:focus-visible { outline: none; }
+button:focus-visible::after { outline: 2px solid currentColor; outline-offset: 4px; }
+button span { color: var(--accent); opacity: .63; }
+.selected button span, button:hover span { opacity: 1; }
+.selected button { color: var(--accent); }
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0 var(--key);
+  color: var(--liftag-fg-mid);
+  font: 400 clamp(16px, 1.22vw, 19px)/1.44 var(--liftag-font-body);
   text-wrap: pretty;
 }
-.stack {
-  --slot: clamp(78px, 9.5vw, 136px);
-  position: relative;
-  padding: 16px 0;
-  margin: 0;
-  list-style: none;
-  isolation: isolate;
+ul li { display: inline; }
+ul li + li::before { content: ' · '; margin-inline: .12em; }
+@media (prefers-reduced-motion: no-preference) {
+  .plates img { transition: transform .75s var(--ease-out-quint), filter .4s, z-index .28s; }
+  button { transition: color .24s; }
+  button span { transition: transform .4s var(--ease-out-expo), opacity .3s; }
+  button:hover span { transform: translateX(5px); }
 }
-/* Two steel guides run through all four plates. The live release is pinned and
-   lifted off the ones still waiting. */
-.stack::before, .stack::after {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset-block: 0;
-  width: 10px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, #454a4b, #bfc9c9 20%, #7a8181 48%, #3b4141 84%, #797f80);
-  box-shadow: inset 0 1px 1px #ccd4d4, inset 0 -3px 4px #1a1e20;
+@media (max-width: 840px) {
+  #roadmap { background: radial-gradient(ellipse 75% 30% at 47% 30%, #263438, transparent), var(--liftag-ink); }
+  .container { display: block; }
+  h2 { font-size: clamp(47px, 14vw, 98px); }
+  .sleeve { width: min(81%, 358px); margin: 24px auto; }
+  .edition { padding-block: 16px; }
+  button { font-size: clamp(27px, 7vw, 40px); }
 }
-.stack::before { left: 12px; }
-.stack::after { left: calc(var(--slot) - 22px); }
-.slab {
-  display: grid;
-  grid-template-columns: var(--slot) 1fr;
-  gap: clamp(20px, 3vw, 48px);
-  align-items: stretch;
+.detail { margin: 8px 0 0 var(--key); color: var(--liftag-chalk); font-size: clamp(16px, 1.22vw, 19px); line-height: 1.42; text-wrap: pretty; }
+@media (prefers-reduced-motion: no-preference) {
+  .detail { animation: settle .38s var(--ease-out-quint); }
 }
-.slab + .slab { margin-top: 4px; }
-[aria-current] + .slab { margin-top: 24px; }
-.plate {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12%;
-  font: 600 clamp(14px, 1.28vw, 19px)/1 var(--liftag-font-mono);
-  color: var(--liftag-fg-tertiary);
-  background: linear-gradient(175deg, #383e40, #252a2c 34%, #191d1e);
-  border-radius: 9px;
-  box-shadow: inset 0 2px 1px #505657, inset 0 -4px 2px #101213, 0 2px 3px #0e1011;
-}
-.bore {
-  width: 23%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #101213;
-  box-shadow: inset 1px 3px 4px #080a0b, 0 1px 1px #555c5e;
-}
-[aria-current] .plate { color: var(--liftag-primary); }
-[aria-current] .bore {
-  background: var(--liftag-primary);
-  transform: scale(1.38);
-  box-shadow: inset 0 2px 2px #f4ffc5, inset 0 -4px 2px #7f9e00, 0 5px 7px #101213;
-}
-.milestone {
-  align-self: center;
-  padding-block: clamp(12px, 1.2vw, 18px);
-}
-.slab + .slab .milestone { border-top: 1px solid var(--liftag-rule); }
-[aria-current] + .slab .milestone { border-top: 0; }
-h3 {
-  font: 600 clamp(21px, 1.9vw, 30px)/1.14 var(--liftag-font-body);
-  letter-spacing: -.035em;
-  margin: 0 0 5px;
-  text-wrap: balance;
-}
-/* Every feature carries a leading dot. The clip hides those that start a line. */
-ul {
-  --dot: 18px;
-  display: flex;
-  flex-wrap: wrap;
-  margin: 0 0 0 calc(var(--dot) * -1);
-  padding: 0;
-  clip-path: inset(0 0 0 var(--dot));
-  list-style: none;
-  color: var(--liftag-fg-mid);
-  font-size: clamp(16px, 1.17vw, 18px);
-  line-height: 1.45;
-}
-ul li { position: relative; padding-left: var(--dot); }
-ul li::before {
-  content: '';
-  position: absolute;
-  left: 7px;
-  top: .68em;
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: currentColor;
-}
-@media (max-width: 860px) {
-  .container { grid-template-columns: minmax(0, 1fr); gap: 22px; }
-  header p { max-width: 44ch; margin-top: 12px; }
-}
-@media (max-width: 540px) {
-  .stack { --slot: 60px; }
-  .plate { flex-direction: column; gap: 10px; }
-  .bore { width: 18px; }
-  .milestone { padding-block: 11px; }
-  ul { --dot: 16px; line-height: 1.4; }
-}
+@keyframes settle { from { opacity: 0; transform: translateY(6px); } }
 </style>

@@ -8,6 +8,9 @@ const terms = computed(() => (tm('marketing.gyms.terms') as Array<{ label: strin
   .map(item => ({ label: rt(item.label), body: rt(item.body) })))
 const sticker = computed(() => `/assets/training/sticker${locale.value === 'sk' ? '-sk' : ''}.png`)
 
+const ready = useControlsReady()
+const customGuide = shallowRef(true)
+
 // The lead, acted out once: a finger taps the gym's card on the map and its
 // page comes forward. The tap is a CSS animation, so reduced motion never
 // starts it and the map simply stays in front until someone presses the pair.
@@ -33,7 +36,7 @@ function swap() {
 
 <template>
   <section id="gyms" class="gyms-section" aria-labelledby="gyms-title">
-    <div class="gyms-map">
+    <div class="gyms-map" data-studio>
       <div class="gyms-photo reveal" aria-hidden="true">
         <img
           src="/assets/gym3d/map/gyms/powerlifting-floor.webp"
@@ -49,6 +52,14 @@ function swap() {
         <p class="gyms-text reveal">{{ t('marketing.gyms.lead') }}</p>
         <a :href="href('/contact/partner')" class="btn-primary">{{ t('marketing.gymPartner') }}</a>
         <div ref="phones" class="gyms-phones" :class="{ 'is-listing': listing, 'has-moved': moved }">
+          <svg class="route" viewBox="0 0 640 330" fill="none" aria-hidden="true">
+            <path d="M37 289h108q16 0 16-16v-85q0-16 16-16h170q16 0 16-16v-40q0-16 16-16h152l63-64" pathLength="1" />
+            <circle cx="37" cy="289" r="13" />
+            <circle cx="594" cy="36" r="13" />
+          </svg>
+          <div class="location" aria-hidden="true">
+            <img src="/assets/training/props/pin.webp" data-travel="32" width="384" height="384" alt="" loading="lazy">
+          </div>
           <div class="gyms-phone gyms-phone--map">
             <Phone src="/assets/screens/explore-map.webp" />
             <i v-if="tapping" class="gyms-tap" aria-hidden="true" @animationend.self="swap" />
@@ -66,20 +77,38 @@ function swap() {
       </div>
     </div>
 
-    <div class="gyms-video">
-      <figure class="reveal">
+    <div class="gyms-video" data-studio>
+      <figure class="reveal" :class="{ 'show-trainer': customGuide }">
+        <img
+          src="/assets/gym3d/leg-press-guide.webp"
+          :alt="customGuide ? '' : t('marketing.gyms.guideAlt')"
+          width="600"
+          height="335"
+          loading="lazy"
+          decoding="async"
+        >
         <img
           src="/assets/gym3d/trainer-instruction-preview.webp"
-          :alt="t('marketing.gyms.videoAlt')"
+          class="trainer-still"
+          :alt="customGuide ? t('marketing.gyms.videoAlt') : ''"
           width="1672"
           height="941"
           loading="lazy"
           decoding="async"
         >
-        <figcaption>{{ t('marketing.gyms.videoCaption') }}</figcaption>
+        <figcaption>
+          <div class="guide-switch">
+            <button type="button" :disabled="!ready" :aria-pressed="!customGuide" @click="customGuide = false">{{ t('marketing.gyms.studioGuide') }}</button>
+            <button type="button" :disabled="!ready" :aria-pressed="customGuide" @click="customGuide = true">{{ t('marketing.gyms.trainerGuide') }}</button>
+          </div>
+          <span>{{ t('marketing.gyms.videoCaption') }}</span>
+        </figcaption>
       </figure>
       <div class="container">
         <div class="gyms-video-copy">
+          <div class="camera" :class="{ focused: customGuide }" aria-hidden="true">
+            <img data-travel="-26" src="/assets/training/props/lens.webp" loading="lazy" alt="" width="336" height="336">
+          </div>
           <h3 class="display">{{ t('marketing.gyms.videoTitle') }}</h3>
           <p class="gyms-text">{{ t('marketing.gyms.videoLead') }}</p>
           <p class="gyms-text">{{ t('marketing.gyms.videoReuse') }}</p>
@@ -90,15 +119,10 @@ function swap() {
     <!-- The tag straddles the two: members scan it above, gyms buy it below. -->
     <div id="pricing" class="gyms-terms">
       <div class="container">
-        <img
-          class="gyms-tag reveal"
-          :src="sticker"
-          :alt="t('marketing.gyms.tagAlt')"
-          width="827"
-          height="874"
-          loading="lazy"
-          decoding="async"
-        >
+        <div class="gyms-tag reveal">
+          <img v-for="i in 3" :key="i" :src="sticker" :alt="i === 3 ? t('marketing.gyms.tagAlt') : ''"
+            width="827" height="874" loading="lazy" decoding="async">
+        </div>
         <div class="gyms-terms-copy">
           <h3 class="display">{{ t('marketing.gyms.termsTitle') }}</h3>
           <dl>
@@ -229,17 +253,36 @@ function swap() {
   margin: 0;
   overflow: hidden;
 }
-.gyms-video img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 30%; }
+.gyms-video figure > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 30%; }
 figcaption {
   position: absolute;
-  right: 0;
-  bottom: 0;
-  padding: 10px 16px;
-  background: var(--liftag-ink);
+  inset: auto 0 0;
+  padding: 52px 5% 22px;
+  background: linear-gradient(transparent, #090e10f2);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: center;
   color: var(--liftag-chalk);
   font-size: 15px;
   line-height: 1.3;
 }
+.trainer-still { clip-path: inset(0 100% 0 0); }
+.show-trainer .trainer-still { clip-path: inset(0); }
+.guide-switch { display: flex; padding: 4px; background: var(--liftag-ink); border-radius: 12px; }
+.guide-switch button {
+  min-height: 44px;
+  padding-inline: clamp(10px, 1.3vw, 22px);
+  font-size: clamp(14px, 1.2vw, 18px);
+  font-weight: 700;
+  border: 0;
+  border-radius: 8px;
+  color: var(--liftag-chalk);
+  background: transparent;
+}
+.guide-switch button:hover { color: var(--liftag-primary); }
+.guide-switch button:focus-visible { outline: 2px solid var(--liftag-chalk); outline-offset: 1px; }
+.guide-switch button[aria-pressed="true"] { color: var(--liftag-ink); background: var(--liftag-primary); }
 .gyms-video .container { width: 100%; pointer-events: none; }
 .gyms-video-copy {
   width: var(--side);
@@ -266,7 +309,15 @@ figcaption {
   width: min(92%, 400px);
   height: auto;
   margin-top: calc(-1 * var(--tag-lift));
-  rotate: 4deg;
+  display: grid;
+  align-self: start;
+  isolation: isolate;
+}
+.gyms-tag img {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: auto;
+  rotate: 5deg;
   /* The PNG has opaque white corners; this follows the printed edge. */
   border-radius: 9.2% / 8.7%;
   box-shadow: 0 0 0 1px #ffffff2b, 0 34px 50px -26px #0c0e0ea6;
@@ -360,6 +411,7 @@ dd { margin: 0; font-weight: 500; text-wrap: pretty; }
 
   .gyms-section { --tag-lift: 25vw; }
   .gyms-video { margin-top: 56px; }
+  figcaption { padding-bottom: 12px; gap: 7px; font-size: 13px; }
   .gyms-video > * { grid-area: auto; }
   .gyms-video figure { width: 100%; min-height: 0; aspect-ratio: 3 / 2; }
   .gyms-video-copy { width: 100%; margin-top: 28px; padding-bottom: calc(var(--tag-lift) + 28px); }
@@ -381,5 +433,52 @@ dd { margin: 0; font-weight: 500; text-wrap: pretty; }
 }
 @media (max-width: 370px) {
   .gyms-map .gyms-phones { --s: .88; }
+}
+.route {
+  position: absolute;
+  width: 135%;
+  top: 18%;
+  left: -26%;
+  stroke: var(--liftag-primary);
+  filter: drop-shadow(0 3px 4px #0f1909c9);
+}
+.route path { stroke-width: 6; stroke-dasharray: 1; stroke-dashoffset: .58; }
+.route circle { stroke-width: 6; fill: var(--liftag-ink); }
+.is-listing .route path { stroke-dashoffset: 0; }
+.location {
+  position: absolute;
+  z-index: 3;
+  top: 2%;
+  right: -4%;
+  width: 28%;
+  filter: drop-shadow(3px 12px 12px #080c09a8);
+  pointer-events: none;
+  transform-origin: 50% 100%;
+}
+.location img, .camera img { display: block; width: 100%; height: auto; }
+.is-listing .location { transform: translate(-18%, -30%) rotate(-22deg) scale(.86); }
+.camera.focused { transform: none; }
+.camera {
+  float: right;
+  width: 24%;
+  margin: -4% -2% 2% 3%;
+  transform: rotate(-42deg);
+  filter: drop-shadow(4px 12px 10px #020508ad);
+}
+.gyms-tag img:nth-child(1) { transform: translate(-12%, 4%) rotate(-16deg); }
+.gyms-tag img:nth-child(2) { transform: translate(-6%, 2%) rotate(-8deg); }
+@media (max-width: 768px) {
+  .location { right: 0; top: 6%; width: 25%; }
+  .route { width: 116%; left: -10%; }
+  .gyms-tag { margin-right: 7vw; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trainer-still { transition: clip-path .75s var(--ease-out-quint); }
+  .camera { transition: transform .75s var(--ease-out-quint); }
+  .route path { transition: stroke-dashoffset 1.15s var(--ease-out-quint); }
+  .location, .gyms-tag img { transition: transform .72s var(--ease-out-quint); }
+  .gyms-tag:has(img:hover) img:first-child { transform: translate(-20%, 3%) rotate(-23deg); }
+  .gyms-tag:has(img:hover) img:nth-child(2) { transform: translate(-11%, 1%) rotate(-14deg); }
+  .gyms-tag:hover img:last-child { transform: rotate(-5deg); }
 }
 </style>

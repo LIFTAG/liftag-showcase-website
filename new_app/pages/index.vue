@@ -30,12 +30,14 @@ useLiftagStructuredData(() => [
   liftagFAQPage(localizedFaqs.value),
 ])
 
+const home = useTemplateRef<HTMLElement>('home')
 provideTrainingDemo()
 useReveal()
+useEquipmentMotion(home)
 </script>
 
 <template>
-  <div>
+  <div id="top" ref="home" class="training-home">
     <HomeHero :key="locale" />
     <HomeAudiences />
     <LazyScanSection :hydrate-on-visible="{ rootMargin: '200px' }" />
@@ -54,3 +56,19 @@ useReveal()
     <LazyFinalCta :hydrate-on-visible="{ rootMargin: '200px' }" />
   </div>
 </template>
+
+<style>
+@media (prefers-reduced-motion: no-preference) {
+  .training-home [data-travel] {
+    translate: var(--sway, 0) var(--lift, 0);
+    rotate: var(--turn, 0deg);
+    transition: translate .62s var(--ease-out-quint), rotate .72s var(--ease-out-quint);
+  }
+  .training-home .equipment-entry[data-revealed] {
+    animation: unpack .85s var(--ease-out-expo) both;
+  }
+}
+@keyframes unpack {
+  from { opacity: 0; scale: .88; translate: 0 42px; }
+}
+</style>
