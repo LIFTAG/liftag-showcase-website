@@ -5,6 +5,7 @@ import {
   gymAddressId,
   gymAddressName,
   gymWorkoutsLink,
+  isTestGym,
   legacyGymRoute,
   publicAddress,
   publicGymHref,
@@ -19,6 +20,11 @@ test('creates readable addresses from the gym name and a reliably identified loc
     '365-fit-co-kosice-roca')
   assert.equal(addressSlug(gymAddressName('Fitnessland Petržalka', 'Holíčska 27')), 'fitnessland-petrzalka')
   assert.equal(addressSlug('Polohovateľná lavička'), 'polohovatelna-lavicka')
+})
+
+test('only the known test gyms are kept out of search', () => {
+  assert.equal(isTestGym('8F64B32D-1E33-4322-9137-15D7EEC26EF6'), true)
+  assert.equal(isTestGym(ids.gym), false)
 })
 
 test('duplicate and unusable labels resolve without crossing IDs', () => {

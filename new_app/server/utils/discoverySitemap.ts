@@ -1,5 +1,6 @@
 import { discoverySitemapPaths, type DiscoverySitemapGym, type DiscoverySitemapManifest } from '../../utils/discoverySitemap'
 import { discoveryRecord } from '../../utils/discoveryData'
+import { isTestGym } from '../../utils/gymAddresses'
 
 import { CONCURRENCY, fetchAllPublicRows, getGymAddresses, getMachineAddresses, publicId, requirePublicIds, withRequestSlot } from './discoveryInventory'
 
@@ -54,7 +55,7 @@ async function fetchGymGraph(baseURL: string, address: Awaited<ReturnType<typeof
 
 const readDiscoverySitemapManifest = defineCachedFunction(
   async (baseURL: string): Promise<DiscoverySitemapManifest> => {
-    const gyms = await getGymAddresses()
+    const gyms = (await getGymAddresses()).filter(gym => !isTestGym(gym.id))
     const manifest = {
       gyms: await mapConcurrent(gyms, gym => fetchGymGraph(baseURL, gym)),
     }

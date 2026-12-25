@@ -40,8 +40,8 @@ Change `updated` on a page only when its content really changed. In January 2028
 
 ## Launch
 
-1. Export the Search Console baseline **before** merging. See [search-traffic-measurement.md](search-traffic-measurement.md).
-2. Merge. That deploys and submits the changed URLs to IndexNow (Bing, Seznam, Yandex).
+1. Merge. That deploys and submits the changed URLs to IndexNow (Bing, Seznam, Yandex).
+2. Export the Search Console baseline for the 28 days before the deployment. Search Console keeps past months, so this works after merging too. See [search-traffic-measurement.md](search-traffic-measurement.md).
 3. In Search Console, resubmit `sitemap.xml` and request indexing for: `/gym-machine-names`, `/sk/gym-machine-names`, `/workout-plans/beginner-gym-workout-plan`, `/sk/workout-plans/beginner-gym-workout-plan`, `/tools/workout-log-template`, `/sk/tools/workout-log-template`, `/tools/workout-plan-generator`, `/journal/fitnotes-for-iphone`, `/journal/app-that-shows-how-to-use-gym-machines`, `/journal/new-years-resolution-gym-statistics`.
 4. In Bing Webmaster Tools, add the site. "Import from Google Search Console" is the quickest way. If it asks for a meta tag, put the code in the repository variable `NUXT_PUBLIC_BING_SITE_VERIFICATION` and redeploy.
 

@@ -1,7 +1,7 @@
 import type { H3Event } from 'h3'
 import { defaultDiscoveryLocale } from '../../utils/discovery'
 import { discoveryRecord } from '../../utils/discoveryData'
-import type { GymPageAddress } from '../../utils/gymAddresses'
+import { isTestGym, type GymPageAddress } from '../../utils/gymAddresses'
 import { gymIdForAddress, gymPublicAddress, machineIdForAddress, machinePublicAddress } from './discoveryAddresses'
 import { readGymMachineRecord, readGymRecord } from './gymRecords'
 
@@ -26,7 +26,7 @@ export async function resolveGymPageAddress(event: H3Event, gymKey: string, mach
   const location = discoveryRecord(discoveryRecord(discoveryRecord(gymResponse).data).gym)
   if (gymResponse && location.id !== gymId) throw notFound()
   const gym = gymPublicAddress(gymId, location)
-  const indexable = Boolean(gymResponse) && location.storefrontStatus !== 'hidden'
+  const indexable = Boolean(gymResponse) && location.storefrontStatus !== 'hidden' && !isTestGym(gymId)
   const locale = defaultDiscoveryLocale(String(location.timezone ?? ''))
   if (!machineId) return { gym, indexable, locale }
 

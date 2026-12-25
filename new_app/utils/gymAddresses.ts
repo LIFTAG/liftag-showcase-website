@@ -15,6 +15,20 @@ export interface GymPageAddress {
   locale: DiscoveryLocale
 }
 
+/**
+ * Test gyms that live in the production directory (TestGym1 and Hellefors).
+ * Their pages keep working for whoever tests with them, but stay out of the
+ * sitemap and search results. Remove an ID once its gym is deleted.
+ */
+const TEST_GYM_IDS: ReadonlySet<string> = new Set([
+  '8f64b32d-1e33-4322-9137-15d7eec26ef6',
+  '65a2765d-142a-423a-9eaa-e8289379aefc',
+])
+
+export function isTestGym(id: string): boolean {
+  return TEST_GYM_IDS.has(id.toLowerCase())
+}
+
 /** The pages a gym has besides its profile. */
 export type GymSection = 'equipment' | 'workouts'
 
