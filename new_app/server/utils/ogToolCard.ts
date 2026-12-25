@@ -51,8 +51,16 @@ async function loadFonts() {
   return fontsPromise
 }
 
+async function renderCard(root: VNode): Promise<Buffer> {
+  const svg = await satori(root as never, { width: CARD_WIDTH, height: CARD_HEIGHT, fonts: await loadFonts() })
+  const png = new Resvg(svg, {
+    fitTo: { mode: 'width', value: CARD_WIDTH },
+    font: { loadSystemFonts: false },
+  }).render().asPng()
+  return Buffer.from(png)
+}
+
 export async function renderOneRmOgCard(locale: SiteLocale = 'en'): Promise<Buffer> {
-  const fonts = await loadFonts()
   const { t } = createMessageTranslator(locale, { en, sk })
   const root = el('div', {
     display: 'flex',
@@ -100,10 +108,20 @@ export async function renderOneRmOgCard(locale: SiteLocale = 'en'): Promise<Buff
     }, t('calculatorNote')),
   ])
 
-  const svg = await satori(root as never, { width: CARD_WIDTH, height: CARD_HEIGHT, fonts })
-  const png = new Resvg(svg, {
-    fitTo: { mode: 'width', value: CARD_WIDTH },
-    font: { loadSystemFonts: false },
-  }).render().asPng()
-  return Buffer.from(png)
+  return renderCard(root)
+}
+
+/** Share card for the machine guide, workout plans and free tools. */
+export async function renderGuideOgCard(card: { section: string, title: string, note: string }): Promise<Buffer> {
+  return renderCard(el('div', {
+    display: 'flex', width: CARD_WIDTH, height: CARD_HEIGHT, flexDirection: 'column', justifyContent: 'space-between',
+    padding: '68px 80px', backgroundColor: COLORS.bg,
+  }, [
+    el('div', { display: 'flex', color: COLORS.primary, fontFamily: 'Inter', fontWeight: 600, fontSize: 24 }, `LIFTAG  ·  ${card.section}`),
+    el('div', {
+      display: 'flex', maxWidth: 1000, color: COLORS.text, fontFamily: 'Space Grotesk', fontWeight: 700,
+      fontSize: card.title.length > 56 ? 62 : 76, lineHeight: 1.08, letterSpacing: -2.5,
+    }, card.title),
+    el('div', { display: 'flex', color: COLORS.muted, fontFamily: 'Inter', fontWeight: 400, fontSize: 28 }, card.note),
+  ]))
 }

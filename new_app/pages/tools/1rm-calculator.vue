@@ -19,7 +19,7 @@ useLiftagStructuredData(() => [
   liftagOrganization,
   liftagWebSite,
   liftagWebPage({ path: href(ONE_RM_PATH), name: t('tools.calculator.title'), description: t('tools.calculator.seoDescription'), image: ogImage.value }),
-  liftagBreadcrumbs([{ name: 'LIFTAG', path: href('/') }, { name: t('tools.calculator.breadcrumb'), path: href(ONE_RM_PATH) }]),
+  liftagBreadcrumbs([{ name: 'LIFTAG', path: href('/') }, { name: t('tools.calculator.breadcrumb'), path: href('/tools') }, { name: t('tools.calculator.title'), path: href(ONE_RM_PATH) }]),
   {
     '@type': 'WebApplication',
     '@id': `${SITE_URL}${href(ONE_RM_PATH)}#application`,
@@ -46,7 +46,7 @@ useLiftagStructuredData(() => [
     <div class="calculator-shell">
       <header class="calculator-header">
         <div>
-          <nav class="calculator-crumbs" :aria-label="t('seo.breadcrumb')"><a :href="href('/')">LIFTAG</a><span aria-hidden="true">/</span><span aria-current="page">{{ t('tools.calculator.breadcrumb') }}</span></nav>
+          <nav class="calculator-crumbs" :aria-label="t('seo.breadcrumb')"><a :href="href('/')">LIFTAG</a><span aria-hidden="true">/</span><a :href="href('/tools')">{{ t('tools.calculator.breadcrumb') }}</a><span aria-hidden="true">/</span><span aria-current="page">{{ t('tools.calculator.title') }}</span></nav>
           <h1>{{ t('tools.calculator.title') }}<span class="title-dot" aria-hidden="true">.</span></h1>
           <p>{{ t('tools.calculator.lead') }}</p>
         </div>

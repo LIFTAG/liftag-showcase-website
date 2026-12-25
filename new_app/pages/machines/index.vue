@@ -2,9 +2,11 @@
 import type { CatalogIndexMachine } from '~/types/catalog'
 import { catalogChrome } from '~/utils/catalogCopy'
 import { muscleDisplayName } from '~/utils/catalogLocale'
+import { en as partsEn, sk as partsSk } from '~/i18n/messages/machineParts'
 definePageMeta({ key: route => route.fullPath.split('#')[0] })
 
 const { locale, href } = useSiteLocale()
+const { t } = useI18n({ useScope: 'local', messages: { en: partsEn, sk: partsSk } })
 const chrome = catalogChrome(locale.value)
 const description = chrome.machineSeoDescription
 
@@ -250,6 +252,8 @@ useLiftagStructuredData(() => [
           <span>{{ chrome.statMachines(index.machines.length) }}</span>
           <span class="ma-stats-dot" aria-hidden="true">·</span>
           <NuxtLink :to="href('/exercises')" class="ma-stats-link">{{ chrome.statExercises(index.exercises.length) }}</NuxtLink>
+          <span class="ma-stats-dot" aria-hidden="true">·</span>
+          <NuxtLink :to="href('/gym-machine-names')" class="ma-stats-link">{{ t('machineParts.all') }}</NuxtLink>
         </p>
       </header>
 

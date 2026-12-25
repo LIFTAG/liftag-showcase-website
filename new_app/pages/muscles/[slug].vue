@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { en, sk } from '~/i18n/messages/muscles'
+import { en as partsEn, sk as partsSk } from '~/i18n/messages/machineParts'
+import { MUSCLE_MACHINE_PART } from '~/content/machineGuide/types'
 import type { CatalogIndexExercise } from '~/types/catalog'
 import { catalogChrome } from '~/utils/catalogCopy'
 import { muscleDisplayName } from '~/utils/catalogLocale'
@@ -8,7 +10,7 @@ definePageMeta({ key: route => route.fullPath.split('#')[0] })
 const route = useRoute()
 const param = String(route.params.slug)
 const { locale, href } = useSiteLocale()
-const { t } = useI18n({ useScope: 'local', messages: { en, sk } })
+const { t } = useI18n({ useScope: 'local', messages: { en: { ...en, ...partsEn }, sk: { ...sk, ...partsSk } } })
 const hub = muscleHubForLocale(param, locale.value)
 
 if (!hub) {
@@ -16,6 +18,7 @@ if (!hub) {
 }
 
 const chrome = catalogChrome(locale.value)
+const machinePart = MUSCLE_MACHINE_PART[param]
 const { data: index, error, refresh } = await useCatalogIndex(locale)
 if (import.meta.server && error.value) {
   throw createError({ statusCode: 503, statusMessage: 'Exercise catalog temporarily unavailable' })
@@ -276,6 +279,10 @@ useLiftagStructuredData(() => [
           <NuxtLink :to="href('/exercises')" class="mu-stats-link">{{ chrome.libraryCrumb }}</NuxtLink>
           <span class="mu-stats-dot" aria-hidden="true">·</span>
           <NuxtLink :to="href('/machines')" class="mu-stats-link">{{ t('machines') }}</NuxtLink>
+          <template v-if="machinePart">
+            <span class="mu-stats-dot" aria-hidden="true">·</span>
+            <NuxtLink :to="href(`/gym-machine-names/${machinePart}`)" class="mu-stats-link">{{ t('machineParts.withPhotos', { part: t(`machineParts.${machinePart}`) }) }}</NuxtLink>
+          </template>
         </p>
       </header>
 

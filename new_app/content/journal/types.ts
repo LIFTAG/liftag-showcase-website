@@ -11,6 +11,8 @@ export interface JournalArticle {
   description: string
   seoTitle: string
   datePublished: string
+  /** Full date of the last content change, for search engines; `dateUpdated` is the printed month. */
+  dateModified?: string
   category: string
   dateUpdated: string
   body: string

@@ -96,6 +96,9 @@ test('collects static pages, legal hreflang URLs, and catalog paths', () => {
   assert.ok(urls.includes('https://liftag.fit/sk/exercises/barbell-bench-press'))
   assert.ok(urls.includes('https://liftag.fit/machines/lat-pulldown-machine'))
   assert.ok(urls.includes('https://liftag.fit/machines/m2'))
+  for (const path of ['', '/workout-plans', '/machines', '/muscles/chest', '/machines/lat-pulldown-machine', '/machines/m2']) {
+    assert.ok(urls.includes(`https://liftag.fit/sk${path}`), `Slovak twin of ${path || '/'}`)
+  }
 
   assert.equal(urls.includes('https://liftag.fit/muscles/not-a-hub'), false)
   assert.equal(urls.some(url => url.includes('/cs/exercises')), false)
@@ -130,7 +133,7 @@ test('delta select keeps URLs newer than the last successful ping', () => {
   assert.ok(delta.includes('https://liftag.fit/exercises/barbell-bench-press'))
   assert.ok(delta.includes('https://liftag.fit/sk/exercises/barbell-bench-press'))
   assert.equal(delta.includes('https://liftag.fit/machines/lat-pulldown-machine'), false)
-  assert.equal(delta.includes('https://liftag.fit/'), false)
+  assert.equal(delta.includes('https://liftag.fit/for-lifters'), false)
   assert.equal(delta.includes('https://liftag.fit/exercises'), false)
 })
 

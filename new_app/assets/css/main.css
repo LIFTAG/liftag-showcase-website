@@ -188,8 +188,18 @@
 }
 
 @media print {
-  .film-grain {
-    display: none;
+  .film-grain,
+  .site-nav,
+  .nav-mobile-drawer,
+  .app-cta,
+  .site-footer {
+    display: none !important;
+  }
+  /* Guide pages print as black on white; the dark page would fill the last sheet. */
+  html:has(.guide-page),
+  html:has(.guide-page) body,
+  html:has(.guide-page) main {
+    background: #fff !important;
   }
 }
 
@@ -1563,7 +1573,7 @@ section {
     align-items: center !important;
   }
   /* Discovery uses compact app sections rather than marketing section spacing. */
-  section:not(.discovery-root section) {
+  section:not(.discovery-root section, .guide-page section, .machine-guide) {
     padding-top: 80px !important;
     padding-bottom: 80px !important;
     overflow-x: clip !important;

@@ -11,7 +11,8 @@ const title = computed(() => ui.value.title)
 const description = computed(() => ui.value.description)
 
 const path = '/best-workout-tracking-app'
-const lastUpdated = '2026-05-25'
+const datePublished = '2026-05-25'
+const lastUpdated = '2026-12-24'
 const checkedDate = computed(() => new Intl.DateTimeFormat(locale.value, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${lastUpdated}T00:00:00Z`)))
 
 useLiftagSeo(() => ({
@@ -38,7 +39,8 @@ useLiftagStructuredData(() => [
     headline: t('workoutHeadline'),
     description: description.value,
     path: href(path),
-    datePublished: lastUpdated,
+    datePublished,
+    dateModified: lastUpdated,
   }),
   liftagFAQPage(localizedFaqs.value),
 ])

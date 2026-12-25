@@ -26,9 +26,9 @@ export const en = {
     'Pricing and feature gating change. Verify on each site before deciding. Where LIFTAG is not the best pick, we point at the competitor that actually is.',
   gymConflict:
     'Conflict of interest: LIFTAG benefits when a gym partners with LIFTAG or a lifter installs LIFTAG. We do not benefit when a gym buys Liftd, ScanLiftLog, or RepTag. Read accordingly. Scale and retention claims from competitors are self-reported.',
-  workoutName: 'Best workout tracking app in 2026',
+  workoutName: 'Best workout tracking app in 2027',
   workoutCrumb: 'Best workout tracking app',
-  workoutHeadline: 'Best workout tracking app in 2026: honest head-to-head',
+  workoutHeadline: 'Best workout tracking app in 2027: honest head-to-head',
   gymCrumb: 'Best QR and NFC gym tracking app',
   gymHeadline: 'Best QR and NFC gym tracking app in 2026: honest head-to-head',
 }
@@ -61,9 +61,9 @@ export const sk = {
     'Ceny aj dostupnosť funkcií sa menia. Pred rozhodnutím si ich over na príslušnom webe. Keď je vhodnejšia konkurencia, uvádzame ju.',
   gymConflict:
     'Konflikt záujmov: LIFTAG má prospech z partnerstva s fitkom alebo z inštalácie aplikácie LIFTAG. Nemáme prospech z toho, keď fitko kúpi Liftd, ScanLiftLog alebo RepTag. Pri čítaní to zohľadni. Údaje konkurencie o rozsahu používania a udržaní členov sú jej vlastné tvrdenia.',
-  workoutName: 'Najlepší tréningový denník v roku 2026',
+  workoutName: 'Najlepší tréningový denník v roku 2027',
   workoutCrumb: 'Najlepší tréningový denník',
-  workoutHeadline: 'Najlepší tréningový denník v roku 2026: úprimné porovnanie',
+  workoutHeadline: 'Najlepší tréningový denník v roku 2027: úprimné porovnanie',
   gymCrumb: 'Najlepšia QR a NFC platforma pre fitká',
   gymHeadline: 'Najlepšia QR a NFC platforma pre fitká v roku 2026: úprimné porovnanie',
 } satisfies typeof en

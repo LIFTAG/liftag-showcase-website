@@ -20,6 +20,13 @@ if (machine.value.slug && machine.value.slug !== param) {
   await navigateTo(href(`/machines/${machine.value.slug}`), { redirectCode: 301, replace: true })
 }
 
+// A machine without written notes, or a failed request, just leaves the section out.
+const { data: guide } = await useFetch('/api/catalog/machine-guide', {
+  key: `machine-guide-${locale.value}-${param}`,
+  query: { slug: machine.value.slug ?? param, locale: locale.value },
+  transform: result => result.guide,
+})
+
 const name = computed(() => machine.value?.name ?? '')
 const canonicalParam = computed(() => machine.value?.slug ?? machine.value?.id ?? param)
 
@@ -43,7 +50,7 @@ const machineHref = computed(() => `/machines/${canonicalParam.value}`)
 const heroAlt = computed(() => chrome.value.machineImageAlt(name.value))
 
 useLiftagSeo(() => ({
-  title: chrome.value.machineDetailTitle(name.value),
+  title: chrome.value.machineDetailTitle(name.value, Boolean(guide.value)),
   description: pageDescription.value,
   path: machineHref.value,
   ...(photos.value[0] ? { image: photos.value[0] } : {}),
@@ -98,5 +105,9 @@ useLiftagStructuredData(() => [
 </script>
 
 <template>
-  <CatalogMachinePresentation v-if="machine" :machine="machine" :locale="locale" />
+  <CatalogMachinePresentation v-if="machine" :machine="machine" :locale="locale">
+    <template v-if="guide" #guide>
+      <CatalogMachineGuide :guide="guide" :name="name" />
+    </template>
+  </CatalogMachinePresentation>
 </template>

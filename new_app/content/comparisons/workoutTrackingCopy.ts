@@ -14,7 +14,7 @@ export interface WorkoutCardCopy {
 export const skRows: Record<string, WorkoutRowCopy> = {
   LIFTAG: {
     platforms: 'iOS, Android',
-    free: 'Základ navždy zadarmo; voliteľné prémiové prehľady',
+    free: 'Zadarmo, dnes bez platenej verzie',
     bestFor: 'Cvičenci v posilňovni s NFC/QR štítkami na strojoch',
     weakSpot: 'Sieť partnerských posilňovní sa ešte rozrastá',
     unique: 'Dotyk alebo sken stroja otvorí presný cvik s videom nastavenia',
@@ -28,23 +28,23 @@ export const skRows: Record<string, WorkoutRowCopy> = {
   },
   Hevy: {
     platforms: 'iOS, Android',
-    free: 'Štedrá bezplatná verzia, platené Pro',
+    free: 'Bezplatná verzia (4 zostavy, 7 vlastných cvikov), platené Pro',
     bestFor: 'Sociálny kanál a univerzálne zapisovanie',
-    weakSpot: 'Bez prepojenia so strojmi, analytika je za predplatným',
+    weakSpot: 'Bez prepojenia so strojmi, grafy histórie zadarmo iba za 3 mesiace',
     unique: 'Vstavaná komunita a zdieľanie programov',
   },
   FitNotes: {
     platforms: 'Iba Android',
     free: 'Úplne zadarmo',
     bestFor: 'Jednoduché zapisovanie bez zbytočností na Androide',
-    weakSpot: 'Bez iOS, prepojenia so strojmi a modernejšieho rozhrania',
+    weakSpot: 'Bez iOS (aplikácie s podobným názvom pre iPhone sú od iných vývojárov), prepojenia so strojmi a modernejšieho rozhrania',
     unique: 'Úplne zadarmo, bez reklám a zamknutých platených funkcií',
   },
   JEFIT: {
     platforms: 'iOS, Android',
-    free: 'Zadarmo s reklamami, platené Elite',
+    free: 'Bezplatná verzia (2 plány, 7 vlastných cvikov), Elite za 12,99 USD mesačne alebo 69,99 USD ročne',
     bestFor: 'Obrovská knižnica cvikov',
-    weakSpot: 'Veľa reklám v bezplatnej verzii, staršie UX',
+    weakSpot: 'Nízke limity bezplatnej verzie, staršie UX',
     unique: 'Jedna z najväčších databáz cvikov',
   },
   Boostcamp: {
@@ -56,10 +56,10 @@ export const skRows: Record<string, WorkoutRowCopy> = {
   },
   MacroFactor: {
     platforms: 'iOS, Android',
-    free: 'Platené predplatné',
-    bestFor: 'Výživa a tréning v jednej aplikácii',
-    weakSpot: 'Sledovanie tréningu je novšie než u konkurencie',
-    unique: 'Adaptívne sledovanie makier s dôrazom na výskum',
+    free: 'Aplikácia Workouts: 7 dní na skúšku, potom 11,99 USD mesačne alebo 71,99 USD ročne',
+    bestFor: 'Cvičenci, ktorí už MacroFactor používajú na výživu',
+    weakSpot: 'Bez bezplatnej verzie; výživa je samostatná aplikácia s vlastným predplatným',
+    unique: 'Adaptívne silové plány s dôrazom na výskum',
   },
   Fitbod: {
     platforms: 'iOS, Android',
@@ -96,7 +96,7 @@ export const skCards: Record<string, WorkoutCardCopy> = {
       'Apple Watch a Wear OS',
     ],
     notGoodAt: [
-      'Bezplatná verzia má len niekoľko zostáv',
+      'Bezplatná verzia má iba 3 zostavy',
       'Bez prepojenia so strojmi a posilňovňou',
       'Bez vrstvy pre trénerov',
     ],
@@ -105,11 +105,14 @@ export const skCards: Record<string, WorkoutCardCopy> = {
   Hevy: {
     oneLine: 'Zapisovanie sérií so sociálnou vrstvou.',
     goodAt: [
-      'Štedrejšia bezplatná verzia než Strong',
+      'O jednu bezplatnú zostavu viac než Strong: 4 oproti 3',
       'Komunitný feed a zdieľanie programov',
-      'Milióny stiahnutí dosiahnuté organickým rastom',
+      'Podľa popisu v App Store mu dôveruje viac než 15 miliónov cvičencov',
     ],
-    notGoodAt: ['Bez prepojenia so strojmi', 'Pokročilá analytika je v Hevy Pro'],
+    notGoodAt: [
+      'Bez prepojenia so strojmi',
+      'Bezplatná verzia končí pri 4 zostavách, 7 vlastných cvikoch a 3 mesiacoch histórie v grafoch',
+    ],
     pickWhen: 'Chceš zapisovanie s komunitou a nepotrebuješ prepojenie so strojmi.',
   },
   FitNotes: {
@@ -119,14 +122,21 @@ export const skCards: Record<string, WorkoutCardCopy> = {
       'Spoľahlivý zápis série, opakovaní a váhy',
       'História v kalendári',
     ],
-    notGoodAt: ['Iba Android', 'Bez iOS, synchronizácie a prepojenia s posilňovňou', 'Zastaranejší vzhľad'],
+    notGoodAt: [
+      'Iba Android: aplikácie s podobným názvom pre iPhone sú od iných vývojárov',
+      'Bez synchronizácie a prepojenia s posilňovňou',
+      'Zastaranejší vzhľad',
+    ],
     pickWhen: 'Používaš Android, chceš nulové náklady a potrebuješ iba základný zápis a históriu.',
   },
   JEFIT: {
     oneLine: 'Veľká knižnica cvikov so starším rozhraním.',
     goodAt: ['Veľmi veľká databáza cvikov', 'Komunitné programy a šablóny'],
-    notGoodAt: ['Veľa reklám v bezplatnej verzii', 'Staršie UX'],
-    pickWhen: 'Chceš rozsiahlu knižnicu cvikov a neprekáža ti platená verzia bez reklám.',
+    notGoodAt: [
+      'Bezplatná verzia končí pri 2 plánoch, 7 vlastných cvikoch a 10 okamžitých tréningoch',
+      'Staršie UX',
+    ],
+    pickWhen: 'Chceš rozsiahlu knižnicu cvikov a neprekáža ti platiť 12,99 USD mesačne alebo 69,99 USD ročne, keď prekročíš bezplatné limity.',
   },
   Boostcamp: {
     oneLine: 'Bezplatné programy skutočných trénerov v jednej aplikácii.',
@@ -138,11 +148,14 @@ export const skCards: Record<string, WorkoutCardCopy> = {
     pickWhen: 'Chceš nasledovať program konkrétneho trénera a zapisovanie je až druhé.',
   },
   MacroFactor: {
-    oneLine: 'Aplikácia zameraná na výživu s rastúcim modulom tréningu.',
-    goodAt: ['Dôraz na výskum', 'Silné sledovanie výživy a makier'],
-    notGoodAt: ['Novšie sledovanie tréningu', 'Platené predplatné'],
+    oneLine: 'Aplikácia na výživu a samostatná aplikácia na tréning, každá s vlastným predplatným.',
+    goodAt: ['Dôraz na výskum', 'Silné sledovanie výživy a makier v sesterskej aplikácii'],
+    notGoodAt: [
+      'Novšie sledovanie tréningu',
+      'Bez bezplatnej verzie: Workouts stojí po 7-dňovej skúške 11,99 USD mesačne alebo 71,99 USD ročne, balík s výživou 89,99 USD ročne',
+    ],
     pickWhen:
-      'Chceš výživu aj tréning v jednej platenej aplikácii a záleží ti na značke, ktorá kladie dôraz na vedecké podklady.',
+      'Chceš riešiť výživu aj tréning, neprekáža ti platiť za dve aplikácie a záleží ti na značke, ktorá kladie dôraz na vedecké podklady.',
   },
   Fitbod: {
     oneLine: 'Aplikácia, ktorá ti vyberie tréning.',

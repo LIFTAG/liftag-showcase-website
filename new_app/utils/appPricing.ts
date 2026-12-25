@@ -33,7 +33,7 @@ function publishedPrice(name: keyof typeof publishedPrices, locale: SiteLocale):
  *   qualitative wording. Carrying a stale price forward is worse than saying
  *   "paid tier".
  */
-export const PRICING_CHECKED_ON = '2026-08-27'
+export const PRICING_CHECKED_ON = '2026-12-24'
 
 export const LIFTAG_APP_STORE_URL = 'https://apps.apple.com/app/id6761140080'
 export const LIFTAG_PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.liftag.app'
@@ -59,7 +59,7 @@ export const liftagPricing: AppPricing = {
   platforms: 'iOS and Android',
   freeTier:
     'Core tracking: set logging, rest timer, PRs, estimated 1RM, history, exercise library, gym and trainer discovery.',
-  paidTier: 'Premium intelligence, optional',
+  paidTier: 'None today',
   paidPrice: null,
   caveat: en.liftagCaveat,
   sourceLabel: en.liftagSource,
@@ -80,7 +80,7 @@ export const strongPricing: AppPricing = {
 export const hevyPricing: AppPricing = {
   name: 'Hevy',
   platforms: 'iOS and Android',
-  freeTier: 'Free logging with a cap on saved routines, custom exercises, and graph history.',
+  freeTier: 'Free logging, capped at 4 routines, 7 custom exercises, and 3 months of history graphs.',
   paidTier: 'Hevy Pro',
   paidPrice: publishedPrice('Hevy', 'en'),
   caveat: en.hevyCaveat,

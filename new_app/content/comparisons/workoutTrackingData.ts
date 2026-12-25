@@ -2,7 +2,7 @@ export const rows = [
   {
     name: 'LIFTAG',
     platforms: 'iOS, Android',
-    free: 'Core tracking free forever; optional premium intelligence',
+    free: 'Free, with no paid tier today',
     bestFor: 'Serious lifters at a gym with NFC/QR machine tags',
     weakSpot: 'Partner-gym network is still expanding',
     unique: 'Tap or scan a machine to open the exact exercise with setup videos',
@@ -18,9 +18,9 @@ export const rows = [
   {
     name: 'Hevy',
     platforms: 'iOS, Android',
-    free: 'Generous free tier, paid Pro',
+    free: 'Free tier (4 routines, 7 custom exercises), paid Pro',
     bestFor: 'Social feed plus general-purpose logging',
-    weakSpot: 'Not gym-aware, paid analytics behind subscription',
+    weakSpot: 'Not gym-aware, free history graphs stop at 3 months',
     unique: 'Built-in community and program sharing',
   },
   {
@@ -28,15 +28,15 @@ export const rows = [
     platforms: 'Android only',
     free: 'Fully free',
     bestFor: 'Lifters who want no-frills logging on Android',
-    weakSpot: 'No iOS, no machine integration, dated UI',
+    weakSpot: 'No iOS (iPhone apps with a similar name come from other developers), no machine integration, dated UI',
     unique: 'Truly free with no ads or paywalls',
   },
   {
     name: 'JEFIT',
     platforms: 'iOS, Android',
-    free: 'Free with ads, paid Elite',
+    free: 'Free tier (2 plans, 7 custom exercises), Elite $12.99/month or $69.99/year',
     bestFor: 'Massive exercise library',
-    weakSpot: 'Ad-heavy free tier, aging UX',
+    weakSpot: 'Low free limits, aging UX',
     unique: 'One of the largest exercise databases in the category',
   },
   {
@@ -50,10 +50,10 @@ export const rows = [
   {
     name: 'MacroFactor',
     platforms: 'iOS, Android',
-    free: 'Paid (subscription)',
-    bestFor: 'Lifters who want nutrition and workout in one app',
-    weakSpot: 'Workout tracking is newer than competitors’',
-    unique: 'Research-credibility positioning and adaptive macro tracking',
+    free: 'Workouts app: 7-day trial, then $11.99/month or $71.99/year',
+    bestFor: 'Lifters who already use MacroFactor for nutrition',
+    weakSpot: 'No free tier, and nutrition is a separate app with its own subscription',
+    unique: 'Research-credibility positioning and adaptive strength plans',
   },
   {
     name: 'Fitbod',
@@ -94,7 +94,7 @@ export const cards = [
       'Apple Watch and Wear OS integration',
     ],
     notGoodAt: [
-      'Free tier is limited to a handful of routines',
+      'Free tier is limited to 3 routines',
       'No gym-machine integration',
       'No partner-gym or coaching layer',
     ],
@@ -105,11 +105,14 @@ export const cards = [
     name: 'Hevy',
     oneLine: 'Set logger with a social layer.',
     goodAt: [
-      'Generous free tier compared to Strong',
+      'One more free routine than Strong: 4 against 3',
       'Social feed and program sharing built in',
-      'Reached millions of downloads through organic growth',
+      'Trusted by 15M+ lifters, per its own App Store listing',
     ],
-    notGoodAt: ['No machine-level gym integration', 'Advanced analytics gated behind paid Hevy Pro'],
+    notGoodAt: [
+      'No machine-level gym integration',
+      'Free tier stops at 4 routines, 7 custom exercises, and 3 months of history graphs',
+    ],
     pickWhen: 'You want logging plus a community feel, and you do not need gym-machine integration.',
   },
   {
@@ -120,7 +123,11 @@ export const cards = [
       'Reliable basic set/rep/weight logging',
       'Calendar history view',
     ],
-    notGoodAt: ['Android only', 'No iOS, no cross-device sync, no gym integration', 'Visual design is dated'],
+    notGoodAt: [
+      'Android only: iPhone apps with a similar name come from other developers',
+      'No cross-device sync, no gym integration',
+      'Visual design is dated',
+    ],
     pickWhen:
       'You are on Android, you want zero cost or friction, and you do not need anything beyond basic logging and history.',
   },
@@ -128,8 +135,11 @@ export const cards = [
     name: 'JEFIT',
     oneLine: 'Big exercise library, old-school UX.',
     goodAt: ['Very large exercise database', 'Community programs and templates'],
-    notGoodAt: ['Ad-heavy free tier', 'Aging UX compared to newer competitors'],
-    pickWhen: 'You want a deep exercise library and do not mind upgrading to remove ads.',
+    notGoodAt: [
+      'Free tier stops at 2 plans, 7 custom exercises, and 10 instant workouts',
+      'Aging UX compared to newer competitors',
+    ],
+    pickWhen: 'You want a deep exercise library and do not mind paying $12.99/month or $69.99/year once you outgrow the free limits.',
   },
   {
     name: 'Boostcamp',
@@ -143,11 +153,14 @@ export const cards = [
   },
   {
     name: 'MacroFactor',
-    oneLine: 'Nutrition-first app with a growing workout module.',
-    goodAt: ['Research-credibility brand association', 'Strong nutrition + macro tracking'],
-    notGoodAt: ['Workout tracking is newer than competitors’', 'Subscription pricing'],
+    oneLine: 'A nutrition app and a separate workout app, each with its own subscription.',
+    goodAt: ['Research-credibility brand association', 'Strong nutrition and macro tracking in the sister app'],
+    notGoodAt: [
+      'Workout tracking is newer than competitors’',
+      'No free tier: Workouts costs $11.99/month or $71.99/year after a 7-day trial, and the bundle with nutrition is $89.99/year',
+    ],
     pickWhen:
-      'You care about nutrition and workouts in one paid app and want the research-credibility positioning.',
+      'You care about nutrition and workouts, are happy to pay for two apps, and want the research-credibility positioning.',
   },
   {
     name: 'Fitbod',

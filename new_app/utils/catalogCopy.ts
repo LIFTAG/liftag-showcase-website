@@ -18,10 +18,11 @@ export function catalogChrome(locale: CatalogLocale) {
     statExercises: (count: number) => t('statExercises', { count }),
     statMachines: (count: number) => t('statMachines', { count }),
     statMuscles: (count: number) => t('statMuscles', { count }),
-    machineDetailTitle: (name: string) => {
-      const full = t('machineDetailTitle', { name })
+    machineDetailTitle: (name: string, hasGuide = false) => {
+      const full = t(hasGuide ? 'machineGuideTitle' : 'machineDetailTitle', { name })
       return full.length <= 65 ? full : `${name} | LIFTAG`
     },
+    machineGuideHeading: (name: string) => t('machineGuideHeading', { name }),
     machineExerciseList: (name: string) => t('machineExerciseList', { name }),
     logCopy: (name: string) => t('logCopy', { name }),
     howToHeading: (name: string) => t('howToHeading', { name: name.toLocaleUpperCase(locale) }),

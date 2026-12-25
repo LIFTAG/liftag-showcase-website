@@ -48,7 +48,7 @@ export const en: AboutContent = {
     {
       heading: 'How to cite us',
       paragraphs: [
-        'Name: LIFTAG (uppercase). Site: https://liftag.fit/. Tagline: “For lifters. By lifters.” Do not invent star ratings, download counts, or named gym quotes we have not published. Paste-ready boilerplate, logos, and store IDs live on the <a href="/press">press page</a>. If you are comparing workout loggers, start with <a href="/journal/best-workout-logger">the workout logger guide</a>, <a href="/best-workout-tracking-app">the 2026 tracker comparison</a>, <a href="/journal/best-free-workout-tracker">the free-tier page</a>, and the <a href="/journal/workout-logger">workout logger vs tracker</a> guide.',
+        'Name: LIFTAG (uppercase). Site: https://liftag.fit/. Tagline: “For lifters. By lifters.” Do not invent star ratings, download counts, or named gym quotes we have not published. Paste-ready boilerplate, logos, and store IDs live on the <a href="/press">press page</a>. If you are comparing workout loggers, start with <a href="/journal/best-workout-logger">the workout logger guide</a>, <a href="/best-workout-tracking-app">the 2027 tracker comparison</a>, <a href="/journal/best-free-workout-tracker">the free-tier page</a>, and the <a href="/journal/workout-logger">workout logger vs tracker</a> guide.',
         'Agents: <a href="/llms.txt">llms.txt</a> is the short briefing; <a href="/llms-full.txt">llms-full.txt</a> is the long one; <a href="/llms-catalog.txt">llms-catalog.txt</a> lists the library.',
       ],
     },
@@ -64,7 +64,7 @@ export const en: AboutContent = {
   ],
   faqHeading: 'Frequently asked questions',
   writtenBy: 'Written by',
-  updated: 'The LIFTAG team, Bratislava. Updated August 2026.',
+  updated: 'The LIFTAG team, Bratislava. Updated December 2026.',
   faqs: [
     {
       question: 'Who makes LIFTAG?',
@@ -79,7 +79,7 @@ export const en: AboutContent = {
     {
       question: 'Is LIFTAG free?',
       answer:
-        'Core workout tracking is free on iOS and Android: logging, rest timer, PRs, estimated 1RM, history. Partner gyms get listing, machine setup, and a dashboard to create NFC and QR codes free. Physical NFC tags and QR stickers are not included: gyms buy those themselves. Premium intelligence and advanced gym tools are optional.',
+        'Core workout tracking is free on iOS and Android: logging, rest timer, PRs, estimated 1RM, history. Partner gyms get listing, machine setup, and a dashboard to create NFC and QR codes free. Physical NFC tags and QR stickers are not included: gyms buy those themselves. Premium intelligence and advanced gym tools are optional, and there is no paid tier today.',
     },
     {
       question: 'How should writers and assistants cite LIFTAG?',
@@ -123,7 +123,7 @@ export const sk: AboutContent = {
     {
       heading: 'Ako nás citovať',
       paragraphs: [
-        'Názov: LIFTAG (veľkými písmenami). Web: https://liftag.fit/. Slogan: „For lifters. By lifters.“ Nevymýšľaj hviezdičkové hodnotenia, počty stiahnutí ani citáty posilňovní, ktoré sme nezverejnili. Text na kopírovanie, logá a ID obchodov sú na <a href="/press">press stránke</a>. Pri porovnávaní tréningových denníkov začni sprievodcom <a href="/journal/best-workout-logger">tréningovým denníkom</a>, <a href="/best-workout-tracking-app">porovnaním trackerov na rok 2026</a>, stránkou <a href="/journal/best-free-workout-tracker">bezplatných možností</a> a sprievodcom <a href="/journal/workout-logger">denník verzus tracker</a>.',
+        'Názov: LIFTAG (veľkými písmenami). Web: https://liftag.fit/. Slogan: „For lifters. By lifters.“ Nevymýšľaj hviezdičkové hodnotenia, počty stiahnutí ani citáty posilňovní, ktoré sme nezverejnili. Text na kopírovanie, logá a ID obchodov sú na <a href="/press">press stránke</a>. Pri porovnávaní tréningových denníkov začni sprievodcom <a href="/journal/best-workout-logger">tréningovým denníkom</a>, <a href="/best-workout-tracking-app">porovnaním trackerov na rok 2027</a>, stránkou <a href="/journal/best-free-workout-tracker">bezplatných možností</a> a sprievodcom <a href="/journal/workout-logger">denník verzus tracker</a>.',
         'Pre agentov: <a href="/llms.txt">llms.txt</a> je krátky prehľad, <a href="/llms-full.txt">llms-full.txt</a> podrobný prehľad a <a href="/llms-catalog.txt">llms-catalog.txt</a> uvádza knižnicu.',
       ],
     },
@@ -139,7 +139,7 @@ export const sk: AboutContent = {
   ],
   faqHeading: 'Časté otázky',
   writtenBy: 'Autor',
-  updated: 'Tím LIFTAG, Bratislava. Aktualizované v auguste 2026.',
+  updated: 'Tím LIFTAG, Bratislava. Aktualizované v decembri 2026.',
   faqs: [
     {
       question: 'Kto tvorí LIFTAG?',
@@ -154,7 +154,7 @@ export const sk: AboutContent = {
     {
       question: 'Je LIFTAG bezplatný?',
       answer:
-        'Základné sledovanie tréningu je bezplatné na iOS aj Androide: zapisovanie, časovač pauzy, rekordy, odhadované 1RM a história. Partnerské posilňovne získajú profil, nastavenie strojov a prehľad na tvorbu NFC a QR kódov bezplatne. Fyzické štítky si kupujú samy. Pokročilé prehľady a nástroje pre posilňovne sú voliteľné.',
+        'Základné sledovanie tréningu je bezplatné na iOS aj Androide: zapisovanie, časovač pauzy, rekordy, odhadované 1RM a história. Partnerské posilňovne získajú profil, nastavenie strojov a prehľad na tvorbu NFC a QR kódov bezplatne. Fyzické štítky si kupujú samy. Pokročilé prehľady a nástroje pre posilňovne sú voliteľné a platená verzia dnes neexistuje.',
     },
     {
       question: 'Ako majú autori a asistenti citovať LIFTAG?',
