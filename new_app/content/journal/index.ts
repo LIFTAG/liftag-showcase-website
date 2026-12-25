@@ -2,6 +2,60 @@ import type { JournalSummary } from './types'
 
 export const en = [
   {
+    href: "/journal/first-day-at-the-gym",
+    eyebrow: "BEGINNER",
+    title: "Your first day at the gym",
+    body: "What to pack, a 60-minute plan with five machines, gym manners and what helps with nerves.",
+  },
+  {
+    href: "/journal/how-to-use-gym-machines",
+    eyebrow: "BEGINNER",
+    title: "How to use gym machines",
+    body: "Five setup steps for any machine, plus the seat settings and typical mistakes of ten common ones.",
+  },
+  {
+    href: "/journal/app-that-shows-how-to-use-gym-machines",
+    eyebrow: "GYM TECH",
+    title: "Apps that show you how to use gym machines",
+    body: "Six apps compared, from QR codes on the machine to photo recognition, with prices and limits.",
+  },
+  {
+    href: "/journal/how-often-should-you-go-to-the-gym",
+    eyebrow: "BEGINNER",
+    title: "How often should you go to the gym?",
+    body: "What to do with 2, 3, 4 or 5 gym days a week, how long a workout takes, and what to do after a missed session.",
+  },
+  {
+    href: "/journal/best-gym-app-for-beginners",
+    eyebrow: "COMPARISON",
+    title: "Best gym app for beginners",
+    body: "Eight gym apps compared by what is free, where the free part stops, and which kind of beginner each one suits.",
+  },
+  {
+    href: "/journal/getting-back-to-the-gym-after-a-break",
+    eyebrow: "BEGINNER",
+    title: "Getting back to the gym after a long break",
+    body: "Starting weights by length of break, a four-week return plan, and what research says about muscle memory.",
+  },
+  {
+    href: "/journal/new-years-resolution-gym-statistics",
+    eyebrow: "RESEARCH",
+    title: "New Year’s resolution gym statistics",
+    body: "How long resolutions last, how often new members really go, Quitter’s Day 2027, and where the popular “80% quit” number comes from.",
+  },
+  {
+    href: "/journal/fitnotes-for-iphone",
+    eyebrow: "COMPARISON",
+    title: "FitNotes for iPhone",
+    body: "The original FitNotes is Android only, so here is who makes the similarly named App Store apps and what else to use on an iPhone.",
+  },
+  {
+    href: "/journal/import-hevy-or-strong-history",
+    eyebrow: "GUIDE",
+    title: "Export Hevy or Strong data",
+    body: "How to export your workouts as a CSV, import them into another app and check the result before you delete the old one.",
+  },
+  {
     href: "/journal/what-workout-logs-reveal",
     eyebrow: "RESEARCH",
     title: "What workout logs reveal about real progress.",
@@ -154,6 +208,60 @@ export const en = [
 ] satisfies JournalSummary[]
 
 export const sk = [
+  {
+    href: "/journal/first-day-at-the-gym",
+    eyebrow: "ZAČIATOČNÍCI",
+    title: "Prvýkrát vo fitku",
+    body: "Čo si zobrať, plán na prvých 60 minút s piatimi strojmi, slušné správanie a čo pomáha na nervozitu.",
+  },
+  {
+    href: "/journal/how-to-use-gym-machines",
+    eyebrow: "ZAČIATOČNÍCI",
+    title: "Ako používať stroje vo fitku",
+    body: "Päť krokov, ako si nastaviť každý stroj, a pri desiatich bežných aj nastavenie sedadla a časté chyby.",
+  },
+  {
+    href: "/journal/app-that-shows-how-to-use-gym-machines",
+    eyebrow: "GYM TECH",
+    title: "Aplikácie, ktoré ukážu, ako používať stroje",
+    body: "Porovnanie šiestich aplikácií od QR kódov na stroji po rozpoznanie z fotky, s cenami a obmedzeniami.",
+  },
+  {
+    href: "/journal/how-often-should-you-go-to-the-gym",
+    eyebrow: "ZAČIATOČNÍCI",
+    title: "Koľkokrát do týždňa cvičiť vo fitku?",
+    body: "Čo robiť pri 2, 3, 4 alebo 5 dňoch týždenne, ako dlho má trvať tréning a čo spraviť, keď ti jeden vypadne.",
+  },
+  {
+    href: "/journal/best-gym-app-for-beginners",
+    eyebrow: "POROVNANIE",
+    title: "Aplikácia do fitka zadarmo",
+    body: "Osem aplikácií pre začiatočníkov: čo majú zadarmo, kde narazíš na limit a komu sa ktorá hodí.",
+  },
+  {
+    href: "/journal/getting-back-to-the-gym-after-a-break",
+    eyebrow: "ZAČIATOČNÍCI",
+    title: "Návrat do fitka po dlhej prestávke",
+    body: "Začiatočné váhy podľa dĺžky pauzy, plán návratu na štyri týždne a čo hovorí výskum o svalovej pamäti.",
+  },
+  {
+    href: "/journal/new-years-resolution-gym-statistics",
+    eyebrow: "VÝSKUM",
+    title: "Novoročné predsavzatia a fitko: štatistiky",
+    body: "Ako dlho ľudia vydržia predsavzatie, ako často chodia noví členovia do fitka, kedy je Quitter’s Day 2027 a odkiaľ sa vzalo známe číslo 80 %.",
+  },
+  {
+    href: "/journal/fitnotes-for-iphone",
+    eyebrow: "POROVNANIE",
+    title: "FitNotes pre iPhone",
+    body: "Pôvodný FitNotes je len pre Android. Pozri si, kto robí podobne nazvané aplikácie v App Store a čo použiť na iPhone.",
+  },
+  {
+    href: "/journal/import-hevy-or-strong-history",
+    eyebrow: "NÁVOD",
+    title: "Export dát z Hevy a Strongu",
+    body: "Ako vyexportovať tréningy do CSV, preniesť ich do inej aplikácie a skontrolovať výsledok skôr, než starú vymažeš.",
+  },
   {
     href: "/journal/what-workout-logs-reveal",
     eyebrow: "VÝSKUM",

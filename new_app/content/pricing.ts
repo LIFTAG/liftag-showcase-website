@@ -39,7 +39,7 @@ export const en: PricingCopy = {
     { term: 'Platforms', value: 'iOS and Android' },
     { term: 'Core workout tracking', value: 'Free forever' },
     { term: 'In-app purchases today', value: 'None listed on the App Store or Google Play as of {checked}' },
-    { term: 'Premium tier', value: 'Optional, and unpriced: no published figure exists yet' },
+    { term: 'Premium tier', value: 'None today. Planned as an optional extra, with no published price' },
     { term: 'Ads on the free log', value: 'None' },
     { term: 'NFC and QR machine tags', value: 'Optional. The app is a complete tracker without them.' },
     {
@@ -76,11 +76,11 @@ export const en: PricingCopy = {
   willNotTail:
     'If you are choosing a tracker partly on what it will cost you in a year, that uncertainty is a fair thing to weigh against us. It is also why this page carries a verification date instead of a marketing one.',
   compareLead:
-    "Competitor figures are read off each vendor's own US App Store listing, opened on {checked}. Store pricing moves, varies by region, and varies by account, so the source column is the part that matters.",
+    "Competitor prices are read off each vendor's own US App Store listing, opened on {checked}, and Hevy's free limits come from its help center. Store pricing moves, varies by region, and varies by account, so the source column is the part that matters.",
   tableLabel: 'LIFTAG, Hevy, and Strong pricing compared',
   columns: { app: 'App', free: 'Free tier', paid: 'Paid tier', price: 'Price', source: 'Source' },
   compareTail:
-    'Row by row on features rather than price: LIFTAG vs Hevy and LIFTAG vs Strong. The eight-app matrix is the 2026 tracker comparison.',
+    'Row by row on features rather than price: LIFTAG vs Hevy and LIFTAG vs Strong. The eight-app matrix is the 2027 tracker comparison.',
   gymsHeading: 'Gyms and trainers',
   gymsBody:
     'A partner gym pays nothing for the software that touches the floor: the dashboard to create and manage NFC tags and QR codes, machine setup, the gym listing, and the full member app are free forever. Physical NFC tags and QR stickers are not included; gyms buy those themselves. Advanced business tools are the optional layer there, on the same terms as premium is for lifters. The rollout itself is documented in the gym NFC tag rollout guide, and what other machine-tag platforms charge a gym per month is priced out on the best gym QR and NFC app guide.',
@@ -90,17 +90,17 @@ export const en: PricingCopy = {
     {
       question: 'How much does LIFTAG cost?',
       answer:
-        'Nothing. LIFTAG is free to download on iOS and Android, and core workout tracking is free forever: logging sets, rest timer, PRs, estimated 1RM, and history. As of {checked} neither store listing shows any in-app purchase, so there is no paid tier to buy.',
+        'Nothing. LIFTAG is free to download on iOS and Android, and core workout tracking is free forever: logging sets, rest timer, PRs, estimated 1RM, and history. There are no ads and no subscription. As of {checked} neither store listing shows any in-app purchase, so there is no paid tier to buy.',
     },
     {
       question: 'Is there a LIFTAG premium plan, and what does it cost?',
       answer:
-        'Premium intelligence is described across this site as optional, and it has no published price, because there is no live paid SKU on either store. When a paid tier ships, this page carries the price and the date it was set.',
+        'Not today. Premium intelligence is planned as an optional extra, and it has no published price, because there is no live paid SKU on either store. When a paid tier ships, this page carries the price and the date it was set.',
     },
     {
       question: 'Is the free tier limited by number of routines or history depth?',
       answer:
-        'No. The free product is the whole logger: unlimited routines and plans, full history, PRs, estimated 1RM, and progress charts. That is the difference worth knowing when you compare it against a free tier that caps routines or truncates graph history.',
+        'No. The free product is the whole logger: unlimited routines and plans, full history, PRs, estimated 1RM, and progress charts. The one limit is the AI generator, which stops at 3 routines and 1 plan in total. That is the difference worth knowing when you compare it against a free tier that caps routines or truncates graph history.',
     },
     {
       question: 'Do I have to pay for the NFC or QR gym tags?',
@@ -124,17 +124,17 @@ export const en: PricingCopy = {
     },
   ],
   sourcesLead:
-    "LIFTAG figures are our own and describe the product as shipped. Competitor figures were read off the vendor's own store listing on {checked}, not off a review site:",
+    "LIFTAG figures are our own and describe the product as shipped. Competitor prices were read off the vendor's own store listing on {checked}, not off a review site:",
   sourcesTail:
-    'We ship one of the apps in that table, so read the pricing rows and the source links rather than the tone. Store prices change without warning; verify before you buy anything. Updated August 2026.',
+    'We ship one of the apps in that table, so read the pricing rows and the source links rather than the tone. Store prices change without warning; verify before you buy anything. Updated December 2026.',
   comparison: {
     LIFTAG: {
       freeTier:
         'Core tracking: set logging, rest timer, PRs, estimated 1RM, history, exercise library, gym and trainer discovery.',
-      paidTier: 'Premium intelligence, optional',
+      paidTier: 'None today',
     },
     Hevy: {
-      freeTier: 'Free logging with a cap on saved routines, custom exercises, and graph history.',
+      freeTier: 'Free logging, capped at 4 routines, 7 custom exercises, and 3 months of history graphs.',
       paidTier: 'Hevy Pro',
     },
     Strong: { freeTier: 'Unlimited saved workouts, capped at 3 custom routines.', paidTier: 'Strong PRO' },
@@ -151,7 +151,7 @@ export const sk: PricingCopy = {
       term: 'Nákupy v aplikácii dnes',
       value: 'V App Store ani Google Play nie je k {checked} uvedený žiadny',
     },
-    { term: 'Prémiová úroveň', value: 'Voliteľná a bez stanovenej ceny: zatiaľ neexistuje zverejnená suma' },
+    { term: 'Prémiová úroveň', value: 'Dnes žiadna. Plánujeme ju ako voliteľný doplnok, cena nie je zverejnená' },
     { term: 'Reklamy v bezplatnom zázname', value: 'Žiadne' },
     {
       term: 'NFC a QR štítky na strojoch',
@@ -194,7 +194,7 @@ export const sk: PricingCopy = {
   willNotTail:
     'Ak si tracker vyberáš aj podľa toho, koľko ťa bude stáť o rok, táto neistota je férový faktor. Preto stránka uvádza dátum overenia, nie marketingový dátum.',
   compareLead:
-    'Údaje konkurencie sme prečítali z vlastných amerických záznamov v App Store, otvorených {checked}. Ceny sa menia podľa regiónu a účtu, preto je najdôležitejší stĺpec so zdrojom.',
+    'Ceny konkurencie sme prečítali z vlastných amerických záznamov v App Store, otvorených {checked}, bezplatné limity Hevy z jeho centra pomoci. Ceny sa menia podľa regiónu a účtu, preto je najdôležitejší stĺpec so zdrojom.',
   tableLabel: 'Porovnanie cien LIFTAG, Hevy a Strong',
   columns: {
     app: 'Aplikácia',
@@ -204,7 +204,7 @@ export const sk: PricingCopy = {
     source: 'Zdroj',
   },
   compareTail:
-    'Porovnanie funkcií po riadkoch: LIFTAG vs Hevy a LIFTAG vs Strong. Maticu ôsmich aplikácií nájdeš v porovnaní trackerov na rok 2026.',
+    'Porovnanie funkcií po riadkoch: LIFTAG vs Hevy a LIFTAG vs Strong. Maticu ôsmich aplikácií nájdeš v porovnaní trackerov na rok 2027.',
   gymsHeading: 'Fitká a tréneri',
   gymsBody:
     'Partnerské fitko neplatí za softvér, ktorý používa na ploche: dashboard na tvorbu a správu NFC štítkov a QR kódov, nastavenie strojov, profil fitka aj celú členskú aplikáciu má navždy zadarmo. Fyzické NFC štítky a QR nálepky nie sú súčasťou; fitko si ich kupuje samo. Pokročilé firemné nástroje sú voliteľnou vrstvou, rovnako ako prémium pre cvičiacich. Postup nasadenia opisuje návod na zavedenie NFC štítkov vo fitku a ceny iných platforiem pre štítky nájdeš v prehľade najlepšej QR a NFC aplikácie pre fitká.',
@@ -214,17 +214,17 @@ export const sk: PricingCopy = {
     {
       question: 'Koľko stojí LIFTAG?',
       answer:
-        'Nič. LIFTAG je na stiahnutie v iOS aj Androide zadarmo a základné zaznamenávanie tréningov je navždy bezplatné: série, časovač odpočinku, PR, odhadované 1RM aj história. K {checked} žiadny obchod neuvádza nákup v aplikácii, takže niet čo kupovať ako platený program.',
+        'Nič. LIFTAG je na stiahnutie v iOS aj Androide zadarmo a základné zaznamenávanie tréningov je navždy bezplatné: série, časovač odpočinku, PR, odhadované 1RM aj história. Nemá reklamy ani predplatné. K {checked} žiadny obchod neuvádza nákup v aplikácii, takže niet čo kupovať ako platený program.',
     },
     {
       question: 'Existuje prémiový plán LIFTAG a koľko stojí?',
       answer:
-        'Prémiová inteligencia je na tomto webe opísaná ako voliteľná a nemá zverejnenú cenu, pretože v žiadnom obchode nie je aktívny platený produkt. Keď platená úroveň príde, stránka uvedie jej cenu aj dátum.',
+        'Dnes nie. Prémiovú inteligenciu plánujeme ako voliteľný doplnok a nemá zverejnenú cenu, pretože v žiadnom obchode nie je aktívny platený produkt. Keď platená úroveň príde, stránka uvedie jej cenu aj dátum.',
     },
     {
       question: 'Obmedzuje bezplatná verzia počet rutín alebo históriu?',
       answer:
-        'Nie. Bezplatný produkt je celý zapisovač: neobmedzené rutiny a plány, úplná história, PR, odhadované 1RM a grafy pokroku. To je dôležitý rozdiel oproti bezplatnej verzii s limitom rutín alebo skrátenou históriou grafov.',
+        'Nie. Bezplatný produkt je celý zapisovač: neobmedzené rutiny a plány, úplná história, PR, odhadované 1RM a grafy pokroku. Jediný limit má AI generátor: spolu 3 rutiny a 1 plán. To je dôležitý rozdiel oproti bezplatnej verzii s limitom rutín alebo skrátenou históriou grafov.',
     },
     {
       question: 'Musím platiť za NFC alebo QR štítky vo fitku?',
@@ -248,17 +248,17 @@ export const sk: PricingCopy = {
     },
   ],
   sourcesLead:
-    'Údaje LIFTAG sú naše a opisujú dodaný produkt. Údaje konkurencie sme čítali z vlastných záznamov v obchode k {checked}, nie z recenzného webu:',
+    'Údaje LIFTAG sú naše a opisujú dodaný produkt. Ceny konkurencie sme čítali z vlastných záznamov v obchode k {checked}, nie z recenzného webu:',
   sourcesTail:
-    'Jednu z aplikácií v tabuľke vydávame, preto si prečítaj riadky cien a zdroje, nie tón textu. Ceny v obchodoch sa môžu zmeniť bez upozornenia; pred nákupom ich over. Aktualizované v auguste 2026.',
+    'Jednu z aplikácií v tabuľke vydávame, preto si prečítaj riadky cien a zdroje, nie tón textu. Ceny v obchodoch sa môžu zmeniť bez upozornenia; pred nákupom ich over. Aktualizované v decembri 2026.',
   comparison: {
     LIFTAG: {
       freeTier:
         'Základné zaznamenávanie: série, časovač odpočinku, PR, odhadované 1RM, história, knižnica cvikov a vyhľadávanie fitiek a trénerov.',
-      paidTier: 'Voliteľná prémiová inteligencia',
+      paidTier: 'Dnes žiadna',
     },
     Hevy: {
-      freeTier: 'Bezplatné zaznamenávanie s limitom uložených rutín, vlastných cvikov a histórie grafov.',
+      freeTier: 'Bezplatné zaznamenávanie s limitom 4 rutín, 7 vlastných cvikov a 3 mesiacov histórie v grafoch.',
       paidTier: 'Hevy Pro',
     },
     Strong: { freeTier: 'Neobmedzené uložené tréningy, limit 3 vlastných rutín.', paidTier: 'Strong PRO' },

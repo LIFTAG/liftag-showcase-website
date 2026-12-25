@@ -2,9 +2,9 @@ export const en = {
   pricing: {
     eyebrow: 'PRICING',
     title: 'LIFTAG pricing: <span class="lime">zero.</span>',
-    seoTitle: "LIFTAG Pricing 2026 {'|'} Free Workout Tracker, No Paid Tier",
+    seoTitle: "LIFTAG Pricing 2027 {'|'} Free Workout Tracker, No Paid Tier",
     description:
-      'What LIFTAG costs in 2026. Core workout tracking is free forever on iOS and Android, NFC and QR machine tags are optional, and there is no paid tier on either store today.',
+      'What LIFTAG costs in 2027: core workout tracking is free forever on iOS and Android, with no ads and no paid tier today. NFC and QR machine tags are optional.',
     get: 'Get LIFTAG free',
     gyms: 'Pricing for gyms',
     facts: 'Fact sheet',
@@ -19,7 +19,7 @@ export const en = {
     exercisesLink: 'exercise library',
     hevyLink: 'LIFTAG vs Hevy',
     strongLink: 'LIFTAG vs Strong',
-    matrixLink: '2026 tracker comparison',
+    matrixLink: '2027 tracker comparison',
     rolloutLink: 'gym NFC tag rollout',
     gymAppLink: 'best gym QR and NFC app',
     becomeCoach: 'Become a coach',
@@ -29,9 +29,9 @@ export const sk = {
   pricing: {
     eyebrow: 'CENNÍK',
     title: 'Cenník LIFTAG: <span class="lime">nula.</span>',
-    seoTitle: "Cenník LIFTAG 2026 {'|'} Tréningový tracker zadarmo",
+    seoTitle: "Cenník LIFTAG 2027 {'|'} Tréningový tracker zadarmo",
     description:
-      'Koľko stojí LIFTAG v roku 2026. Základné zaznamenávanie tréningov je navždy bezplatné v iOS aj Androide, NFC a QR štítky sú voliteľné a v žiadnom obchode dnes nie je platený program.',
+      'Koľko stojí LIFTAG v roku 2027: základné zapisovanie tréningov je navždy zadarmo, bez reklám a dnes bez platenej verzie. NFC a QR štítky sú voliteľné.',
     get: 'Stiahnuť LIFTAG zadarmo',
     gyms: 'Cenník pre fitká',
     facts: 'Prehľad faktov',
@@ -46,7 +46,7 @@ export const sk = {
     exercisesLink: 'knižnica cvikov',
     hevyLink: 'LIFTAG vs Hevy',
     strongLink: 'LIFTAG vs Strong',
-    matrixLink: 'porovnanie trackerov na rok 2026',
+    matrixLink: 'porovnanie trackerov na rok 2027',
     rolloutLink: 'zavedenie NFC štítkov vo fitku',
     gymAppLink: 'najlepšia QR a NFC aplikácia pre fitká',
     becomeCoach: 'Stať sa trénerom',

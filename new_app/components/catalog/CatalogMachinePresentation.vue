@@ -184,6 +184,8 @@ watch(
         </div>
       </div>
 
+      <slot name="guide" />
+
       <section id="exercises" class="container ma-exercises" :aria-label="chrome.exercisesHeading">
         <h2 class="protocol ma-section-title">
           {{ chrome.exercisesHeading }}

@@ -5,7 +5,8 @@
  * never marked current.
  */
 export const NAV_ACTIVE_PREFIXES = {
-  exercises: ['/exercises', '/machines', '/muscles'],
+  exercises: ['/exercises', '/machines', '/muscles', '/gym-machine-names'],
+  plans: ['/workout-plans', '/tools'],
   gyms: ['/explore', '/gyms'],
   demo: ['/demo'],
   journal: ['/journal'],

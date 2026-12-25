@@ -1,7 +1,10 @@
+import { readdirSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 import { localizedRouteRules } from './utils/localizedRouteRules'
+import { STATIC_PAGES } from './utils/staticPages'
 // https://nuxt.com/docs/api/configuration/nuxt-config
 
-const DEFERRED_CHUNK = /(?:^|\/)(?:ScanSection|HowItWorks|LiftersSection|ProgressSection|AppMergeSection|GymsSection|DashboardSection|TrainersSection|Roadmap|FinalCta|SiteFooter|HomeFaq|FaqAccordion|PartnerMarquee|Phone3D|Macbook3D|HeroParticles|HeroDesktop|HeroMobile|HeroCharts|NfcTag3D|ForgedPrPlate|HologramPlate|MergeParticles|MergePrismCore|MergePrismaticBurst|MergeBurstHalo|RoadmapParticles|TapTokenCore)(?:\.vue)?(?:-|\.|$)/
+const DEFERRED_CHUNK = /(?:^|\/)(?:ScanSection|HowItWorks|LiftersSection|ProgressSection|AppMergeSection|GymsSection|DashboardSection|TrainersSection|Roadmap|FinalCta|SiteFooter|HomeStart|HomeFaq|FaqAccordion|PartnerMarquee|Phone3D|Macbook3D|HeroParticles|HeroDesktop|HeroMobile|HeroCharts|NfcTag3D|ForgedPrPlate|HologramPlate|MergeParticles|MergePrismCore|MergePrismaticBurst|MergeBurstHalo|RoadmapParticles|TapTokenCore)(?:\.vue)?(?:-|\.|$)/
 
 function isThreeManifestEntry(key: string, entry: { name?: string, file?: string }) {
   return entry.name === 'three' || key.includes('node_modules/three') || Boolean(entry.file?.includes('three'))
@@ -12,6 +15,25 @@ function isDeferredManifestEntry(key: string, entry: { name?: string, file?: str
 }
 
 const LONG_CACHE = 'public, max-age=31536000, stale-while-revalidate=86400'
+// Rebuilt under the same names whenever a plan changes, so not cached for a year.
+const DOWNLOAD_CACHE = 'public, max-age=86400, stale-while-revalidate=604800'
+
+/**
+ * Search engines index PDFs as pages of their own. The canonical header sends
+ * that credit to the page the file belongs to, which is where the visit helps.
+ */
+function pdfRouteRules() {
+  const homes: Record<string, string> = {
+    'gym-machine-names': '/gym-machine-names',
+    'workout-log': '/tools/workout-log-template',
+  }
+  return Object.fromEntries(readdirSync(fileURLToPath(new URL('./public/downloads', import.meta.url))).flatMap((file) => {
+    const [, name, locale] = /^(.+)-(en|sk)\.pdf$/.exec(file) ?? []
+    if (!name) return []
+    const page = `https://liftag.fit${locale === 'sk' ? '/sk' : ''}${homes[name] ?? `/workout-plans/${name}`}`
+    return [[`/downloads/${file}`, { headers: { 'cache-control': DOWNLOAD_CACHE, 'link': `<${page}>; rel="canonical"` } }]]
+  }))
+}
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-04-26',
@@ -61,7 +83,7 @@ export default defineNuxtConfig({
       // Homepage title and description are duplicated in pages/index.vue's
       // useLiftagSeo call, which is what actually renders OG/Twitter/canonical.
       // These are the pre-hydration fallback; change both together.
-      title: 'LIFTAG | Free Workout Tracker and Logger',
+      title: 'Free Gym App and Workout Tracker | LIFTAG',
       htmlAttrs: { lang: 'en' },
       meta: [
         { charset: 'utf-8' },
@@ -78,7 +100,7 @@ export default defineNuxtConfig({
         // engines that don't (iOS Safari today) ignore the token and keep the
         // --liftag-vv-top fallback published by SiteNav.
         { name: 'viewport', content: 'width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content' },
-        { name: 'description', content: 'LIFTAG is a free workout tracker and logger for iOS and Android. Tap NFC or scan QR on gym machines to log sets, run rest timers, and track PRs. Works without tags.' },
+        { name: 'description', content: 'Free gym app and workout tracker for iPhone and Android. Log sets, time your rest and see what you lifted last time. Tap NFC or scan QR on gym machines.' },
         { name: 'theme-color', content: '#000000' },
         { name: 'format-detection', content: 'telephone=no' },
         { name: 'apple-itunes-app', content: 'app-id=6761140080' },
@@ -187,7 +209,12 @@ export default defineNuxtConfig({
     '/vs/**': { prerender: true },
     '/journal': { prerender: true },
     '/journal/**': { prerender: true },
+    '/tools': { prerender: true },
     '/tools/**': { prerender: true },
+    '/gym-machine-names': { prerender: true },
+    '/gym-machine-names/**': { prerender: true },
+    '/workout-plans': { prerender: true },
+    '/workout-plans/**': { prerender: true },
     '/1rm-calculator': { redirect: { to: '/tools/1rm-calculator', statusCode: 308 } },
     '/pr-calculator': { redirect: { to: '/tools/1rm-calculator', statusCode: 308 } },
     '/one-rep-max-calculator': { redirect: { to: '/tools/1rm-calculator', statusCode: 308 } },
@@ -245,18 +272,27 @@ export default defineNuxtConfig({
     },
     '/assets/**': { headers: { 'cache-control': LONG_CACHE } },
     '/uploads/**': { headers: { 'cache-control': LONG_CACHE } },
+    '/downloads/**': { headers: { 'cache-control': DOWNLOAD_CACHE } },
+    ...pdfRouteRules(),
     '/logo.png': { headers: { 'cache-control': LONG_CACHE } },
     '/logo.svg': { headers: { 'cache-control': LONG_CACHE } },
     '/logo_silhouette.svg': { headers: { 'cache-control': LONG_CACHE } },
     '/logo-apple-touch.png': { headers: { 'cache-control': LONG_CACHE } },
     '/og-image.jpg': { headers: { 'cache-control': LONG_CACHE } },
     '/api/og/1rm-calculator': { headers: { 'cache-control': LONG_CACHE } },
+    '/api/og/guide': { headers: { 'cache-control': LONG_CACHE } },
   }),
   nitro: {
     compressPublicAssets: true,
     prerender: {
-      // Not linked from HTML, so the crawler would skip them without this list.
-      routes: ['/sitemap.xml', '/sitemap-pages.xml', '/sk/tools/1rm-calculator.md'],
+      // Nuxt prerenders pages without a parameter by itself. The rest are listed:
+      // files no page links to, and the guides behind `[part]` and `[slug]`.
+      routes: [
+        '/sitemap.xml', '/sitemap-pages.xml', '/sk/tools/1rm-calculator.md',
+        ...STATIC_PAGES.map(page => page.path)
+          .filter(path => /^\/(?:gym-machine-names|workout-plans)\//.test(path))
+          .flatMap(path => [path, `/sk${path}`]),
+      ],
     },
   },
   typescript: {

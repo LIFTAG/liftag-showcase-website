@@ -56,7 +56,7 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
   if (locale === 'sk')
     return {
       title: 'Alternatíva k Hevy, ktorá pozná <span class="lime">stroj.</span>',
-      description: `Porovnanie funkcií a cien Hevy a LIFTAGu v roku 2026. Hevy Pro stojí ${v.price}. Hevy vyniká komunitou; LIFTAG nemá platenú verziu a cvik v ňom otvoríš priložením telefónu k NFC štítku alebo naskenovaním QR kódu na stroji.`,
+      description: `Hevy a LIFTAG v roku 2026: funkcie, limity a ceny. Hevy vyniká komunitou, LIFTAG nemá platenú verziu a cvik otvoríš QR kódom alebo NFC štítkom na stroji.`,
       seoTitle: 'Alternatíva k Hevy 2026: LIFTAG verzus Hevy, funkcie a ceny',
       eyebrow: 'ALTERNATÍVY · HEVY',
       cta: 'Stiahnuť LIFTAG zadarmo',
@@ -80,36 +80,36 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
           ' a ' +
           link('/exercises/lat-pulldown', 'lat pulldown') +
           ' fungujú rovnako. Mimo štítkov zapisuje ako Hevy, bez bezplatných limitov.',
-        'Toto porovnanie tvorí tím LIFTAG, preto tón ber ako zaujatý a čísla si over. Každý údaj o Hevy nižšie pochádza z ' +
+        'Toto porovnanie tvorí tím LIFTAG, preto tón ber ako zaujatý a čísla si over. Každá cena Hevy nižšie pochádza z ' +
           x.source +
           ', skontrolovaného ' +
           v.date +
-          '.',
+          ', limity bezplatnej verzie z centra pomoci Hevy.',
       ],
       pricingBody: [
-        `Hevy sa dá stiahnuť zadarmo a zadarmo doň zapisovať. <strong>Hevy Pro stojí ${v.price}</strong> v americkom App Store. Podľa vlastného zoznamu Hevy Pro odomkne neobmedzené zostavy, históriu grafov a vlastné cviky a pridá pokročilé merania; tieto tri položky ukazujú hranice bezplatnej verzie.`,
-        `${v.caveat} Čísla bezplatnej verzie neopakujeme, pretože Hevy ich na tejto stránke neuvádza a nebudeme ich hádať.`,
+        `Hevy sa dá stiahnuť zadarmo a zadarmo doň zapisovať. <strong>Hevy Pro stojí ${v.price}</strong> v americkom App Store. Podľa popisu v obchode Hevy Pro prináša neobmedzené zostavy a vlastné cviky, celú históriu tréningov a Hevy Trainer. Bezplatná verzia má presné hranice: 4 zostavy, 7 vlastných cvikov a 3 mesiace histórie v grafoch.`,
+        v.caveat,
         `Na strane LIFTAG je odpoveď krátka: App Store ani Google Play k ${v.date} neuvádza nákup v aplikácii. Úplný rozpis vrátane toho, čo o budúcej prémiovej verzii netvrdíme, nájdeš na ${link('/pricing', 'cenách LIFTAG')}.`,
       ],
       rows: [
         [
           'Rýchly zápis série',
-          'Veľmi dobrý denník s desaťročným vývojom a veľkou používateľskou základňou.',
+          'Veľmi dobrý, roky dolaďovaný denník s veľkou používateľskou základňou.',
           'Veľmi dobrý a v označenej posilňovni najrýchlejší: stroj otvorí cvik.',
         ],
         [
           'Uložené tréningové zostavy zadarmo',
-          'Obmedzené. Hevy Pro odomkne neobmedzené zostavy.',
+          'Najviac 4. Hevy Pro odomkne neobmedzené zostavy.',
           'Neobmedzené v bezplatnej verzii.',
         ],
         [
           'História grafov zadarmo',
-          'Obmedzená. Hevy Pro odomkne celú históriu.',
+          'Posledné 3 mesiace. Hevy Pro odomkne celú históriu.',
           'Kompletná história bezplatne.',
         ],
         [
           'Vlastné cviky zadarmo',
-          'Obmedzené. Hevy Pro odomkne neobmedzené vlastné cviky.',
+          'Najviac 7. Hevy Pro odomkne neobmedzené vlastné cviky.',
           'Neobmedzené, s vlastnými fotkami alebo videom.',
         ],
         [
@@ -140,12 +140,12 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
         [
           'História produktu',
           'Roky používania vo veľkom meradle a dlhá verejná história recenzií.',
-          'Je nový, preto App Store ešte nemá dosť hodnotení na zobrazenie skóre.',
+          'V App Store má skóre 5,0, ale iba z 2 hodnotení. Je nový a malý.',
         ],
       ].map(([need, competitor, liftag]: string[]) => ({ need, competitor, liftag })),
       competitorWins: [
         'Kanál. Sledovanie ľudí, kopírovanie ich tréningov a porovnávanie je samotný produkt; LIFTAG ho nenahrádza.',
-        'Rozsah. Hevy vo vlastnom zozname App Store začína textom „Join +10 million users“ a jeho stránka tvrdí ešte viac. Tvoj tréningový partner tam pravdepodobne už je a pred inštaláciou si môžeš prečítať roky recenzií.',
+        'Rozsah. Hevy v popise v App Store uvádza, že mu dôveruje viac než 15 miliónov cvičencov. Tvoj tréningový partner tam pravdepodobne už je a pred inštaláciou si môžeš prečítať roky recenzií.',
         'Hodinky. Hevy funguje na Apple Watch aj Wear OS. LIFTAG aplikáciu pre hodinky nemá.',
         'Známy strop. Ak narazíš na bezplatné limity, Hevy Pro je lacný a jeho cena je zverejnená. LIFTAG taký sľub zatiaľ dať nemôže, pretože nemá platenú verziu.',
       ],
@@ -157,7 +157,9 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
       ],
       winsNote: `Časť o štítkoch je vysvetlená na ${link('/qr-nfc-gym-tags', 'NFC a QR štítkoch v posilňovniach')} a v ${link('/journal/nfc-tags-for-gym-equipment', 'sprievodcovi štítkami na vybavení')}.`,
       switchingBody: [
-        'Importér z Hevy neexistuje a predstierať opak by ti pokazilo večer. Funguje toto: nainštaluj LIFTAG, začni od najbližšieho tréningu a Hevy nechaj v telefóne, kým ho prestaneš otvárať. Dva denníky na dva týždne nič nestoja, pretože ani jeden ti za to neúčtuje poplatok.',
+        'Históriu z Hevy si vezmeš so sebou. V Hevy vyexportuj tréningy do súboru CSV a v LIFTAG (od verzie 1.1.2) otvor Nastavenia → Import a export → Import tréningov, zvoľ Hevy a vyber súbor. Skontroluješ priradené cviky, vyberieš, z ktorých tréningov vzniknú zostavy, a až potom import potvrdíš. Celý postup je v ' +
+          link('/journal/import-hevy-or-strong-history', 'návode na import histórie z Hevy alebo Strong') +
+          '. Hevy nechaj v telefóne, kým ho prestaneš otvárať. Dva denníky na dva týždne nič nestoja, pretože ani jeden ti za to neúčtuje poplatok.',
         'Počas tých dvoch týždňov sleduj dotyky medzi sériami, nie zoznam funkcií. Ak má fitko štítky, všimneš si to hneď. Ak ich nemá, výhoda LIFTAG oproti Hevy sa zúži na bezplatné limity a vrstvu trénerov a fitiek. Požiadaj fitko, aby sa ' +
           link('/contact/partner', 'stalo partnerom') +
           ', alebo si prečítaj, ako sa podlaha označuje v ' +
@@ -165,7 +167,7 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
           '.',
       ],
       comparisonsBody: [
-        `Strong namiesto Hevy, priamo proti LIFTAG: ${link('/vs/strong', 'LIFTAG verzus Strong')}. Všetky tri naraz vrátane bezplatných verzií a sociálnych funkcií: ${link('/journal/strong-vs-hevy-vs-liftag', 'Strong verzus Hevy verzus LIFTAG')}. Maticu ôsmich aplikácií s FitNotes, JEFIT, Boostcamp, MacroFactor a Fitbod nájdeš v ${link('/best-workout-tracking-app', 'porovnaní najlepších aplikácií na sledovanie tréningu 2026')}. Iba bezplatné verzie sú v ${link('/journal/best-free-workout-tracker', 'prehľade najlepších bezplatných denníkov')}.`,
+        `Strong namiesto Hevy, priamo proti LIFTAG: ${link('/vs/strong', 'LIFTAG verzus Strong')}. Všetky tri naraz vrátane bezplatných verzií a sociálnych funkcií: ${link('/journal/strong-vs-hevy-vs-liftag', 'Strong verzus Hevy verzus LIFTAG')}. Maticu ôsmich aplikácií s FitNotes, JEFIT, Boostcamp, MacroFactor a Fitbod nájdeš v ${link('/best-workout-tracking-app', 'porovnaní najlepších aplikácií na sledovanie tréningu 2027')}. Iba bezplatné verzie sú v ${link('/journal/best-free-workout-tracker', 'prehľade najlepších bezplatných denníkov')}.`,
       ],
       faqs: [
         [
@@ -174,7 +176,7 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
         ],
         [
           'Čo Hevy Pro odomkne?',
-          'Podľa vlastného zoznamu Hevy neobmedzené tréningové zostavy, históriu grafov, vlastné cviky a pokročilé telesné merania.',
+          'Podľa popisu Hevy v App Store neobmedzené tréningové zostavy a vlastné cviky, celú históriu tréningov a Hevy Trainer. Bezplatná verzia končí pri 4 zostavách, 7 vlastných cvikoch a 3 mesiacoch histórie v grafoch.',
         ],
         [
           'Existuje bezplatná alternatíva k Hevy bez limitu zostáv?',
@@ -186,7 +188,7 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
         ],
         [
           'Môžem preniesť históriu z Hevy do LIFTAG?',
-          'Import z Hevy zatiaľ nie je k dispozícii. Nainštaluj LIFTAG a začni zapisovať od najbližšieho tréningu; starú históriu môžeš ponechať v Hevy.',
+          'Áno. V Hevy vyexportuj tréningy do súboru CSV. V LIFTAG potom otvor Nastavenia → Import a export → Import tréningov, zvoľ Hevy, vyber súbor, skontroluj priradené cviky a import potvrď. Hevy nemusíš mazať, aby si vyskúšal obe aplikácie.',
         ],
         [
           'Potrebuje LIFTAG na užitočnosť štítky v posilňovni?',
@@ -194,18 +196,18 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
         ],
         [
           'Prečo veriť porovnaniu Hevy od LIFTAG?',
-          'Skontroluj riadky. Ceny a limity Hevy citujeme z jeho App Store stránky s dátumom kontroly a otvorene uvádzame, kde je Hevy lepší.',
+          'Skontroluj riadky. Ceny Hevy citujeme z jeho stránky v App Store s dátumom kontroly, bezplatné limity z jeho centra pomoci a otvorene uvádzame, kde je Hevy lepší.',
         ],
       ].map(([question, answer]) => ({ question, answer })),
       sourceBody: [
-        `Ceny Hevy, obsah platenej verzie a podpora platforiem pochádzajú z ${x.source}, skontrolovaného ${v.date}. Bezplatný stav LIFTAG si môžeš overiť na ${x.liftagSource}. Hodnotenia, počty stiahnutí ani ceny na tejto stránke neodhadujeme.`,
-        `Text pripravil tím LIFTAG, čo je zo svojej podstaty konflikt záujmov. Hevy nás neplatí a my neplatíme Hevy. Ceny a funkcie sa môžu zmeniť bez upozornenia; pred predplatným si over aktuálnu ponuku. Aktualizované v auguste 2026.`,
+        `Ceny Hevy, obsah platenej verzie a podpora platforiem pochádzajú z ${x.source}, skontrolovaného ${v.date}. Limity bezplatnej verzie uvádza <a href="https://help.hevyapp.com/hc/en-us/articles/35119778922263-Hevy-Pro-Subscription-How-to-get-Pro-and-What-Does-It-Include" rel="nofollow noopener" target="_blank">centrum pomoci Hevy</a>. Bezplatný stav LIFTAG si môžeš overiť na ${x.liftagSource}. Hodnotenia, počty stiahnutí ani ceny na tejto stránke neodhadujeme.`,
+        `Text pripravil tím LIFTAG, čo je zo svojej podstaty konflikt záujmov. Hevy nás neplatí a my neplatíme Hevy. Ceny a funkcie sa môžu zmeniť bez upozornenia; pred predplatným si over aktuálnu ponuku. Aktualizované v decembri 2026.`,
       ],
     }
   return {
     title: 'The Hevy alternative that knows the <span class="lime">machine.</span>',
     description:
-      'Hevy features and pricing in 2026, next to LIFTAG. Hevy Pro costs $2.99 a month and wins on community; LIFTAG has no paid tier and opens the exercise from an NFC tap or QR scan on the machine.',
+      'Hevy vs LIFTAG in 2026: features, limits and prices. Hevy wins on community. LIFTAG has no paid tier and opens the exercise from a QR code on the machine.',
     seoTitle: 'Hevy Alternative 2026: LIFTAG vs Hevy, Features and Pricing',
     eyebrow: 'ALTERNATIVES · HEVY',
     cta: 'Get LIFTAG free',
@@ -223,32 +225,32 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
     shortBody: [
       `Hevy is the best free general-purpose logger with a community attached. It is popular for a good reason, and if the feed is why you open the app, stop reading and keep Hevy.`,
       `LIFTAG is a different shape of the same job: the log is gym-aware. At a partner gym you tap the NFC tag or scan the QR on the machine, and the exercise in front of you is already open, with a setup video filmed on that exact equipment. The ${link('/exercises/barbell-bench-press', 'bench press')} and the ${link('/exercises/barbell-back-squat', 'back squat')} behave the same way as a ${link('/exercises/lat-pulldown', 'lat pulldown')} on the cable stack. Away from tags it logs like Hevy, without the free caps.`,
-      `We build LIFTAG, so treat the tone as biased and the numbers as checkable. Every Hevy figure below is quoted from ${x.source}, read on ${v.date}.`,
+      `We build LIFTAG, so treat the tone as biased and the numbers as checkable. Every Hevy price below is quoted from ${x.source}, read on ${v.date}; the free-tier limits come from Hevy's own help center.`,
     ],
     pricingBody: [
-      `Hevy is free to download and free to log in. <strong>Hevy Pro is ${v.price}</strong> on the US App Store. Per Hevy's own listing text, Pro is what makes routines, graph history, and custom exercises unlimited, and it adds advanced measurements, so those three lines are also the map of the free tier's edges.`,
-      `${v.caveat} We do not restate Hevy's free-tier numbers, because Hevy does not publish them on that listing and we are not going to guess them for you.`,
+      `Hevy is free to download and free to log in. <strong>Hevy Pro is ${v.price}</strong> on the US App Store. Per Hevy's own listing text, Pro gives you unlimited routines and custom exercises, your complete training history, and Hevy Trainer. The free tier has exact edges: 4 routines, 7 custom exercises, and 3 months of history graphs.`,
+      v.caveat,
       `LIFTAG's side of the same question is short: neither the App Store nor Google Play lists an in-app purchase for it as of ${v.date}. The full breakdown is on ${link('/pricing', 'LIFTAG pricing')}.`,
     ],
     rows: [
       [
         'Log a set fast',
-        'Very good. A decade-refined logger with a huge installed base.',
+        'Very good. A logger refined over years, with a huge installed base.',
         'Very good, and fastest at a tagged gym: the machine opens the lift.',
       ],
       [
         'Free saved routines',
-        'Capped. Hevy Pro is what makes routines unlimited.',
+        'Capped at 4. Hevy Pro is what makes routines unlimited.',
         'Unlimited on the free tier.',
       ],
       [
         'Free graph history',
-        'Capped. Hevy Pro is what makes graph history unlimited.',
+        'Capped at 3 months. Hevy Pro is what opens the full history.',
         'Full history, free.',
       ],
       [
         'Free custom exercises',
-        'Capped. Hevy Pro is what makes custom exercises unlimited.',
+        'Capped at 7. Hevy Pro is what makes custom exercises unlimited.',
         'Unlimited, with your own photos or video.',
       ],
       [
@@ -279,12 +281,12 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
       [
         'Track record',
         `Years of scale and a long public review history.`,
-        'New enough that the App Store has not collected enough ratings to show a score.',
+        '5.0 on the App Store, but from only 2 ratings. New and small.',
       ],
     ].map(([need, competitor, liftag]: string[]) => ({ need, competitor, liftag })),
     competitorWins: [
       `The feed. Following people, copying their sessions, and comparing yourself is the product, not a bolt-on, and nothing in LIFTAG replaces it.`,
-      `Scale. Hevy's own App Store listing opens with "Join +10 million users", and its site claims more. Your training partner is probably already there, and there are years of reviews to read before you install.`,
+      `Scale. Hevy's own App Store listing says it is trusted by 15M+ lifters. Your training partner is probably already there, and there are years of reviews to read before you install.`,
       `The watch. Hevy runs on Apple Watch and Wear OS. LIFTAG does not have a watch app.`,
       `A known ceiling. If you outgrow the free caps, Hevy Pro is cheap and the price is published. LIFTAG cannot make you the same promise yet, because it has no paid tier to publish.`,
     ],
@@ -296,11 +298,11 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
     ],
     winsNote: `The tag half of that list is documented on ${link('/qr-nfc-gym-tags', 'NFC and QR gym tags')} and in the ${link('/journal/nfc-tags-for-gym-equipment', 'NFC tags for gym equipment')} guide.`,
     switchingBody: [
-      `There is no Hevy importer, and pretending otherwise would waste your evening. What works: install LIFTAG, run it forward from your next session, and leave Hevy on the phone until you stop opening it. Two loggers for a fortnight costs nothing, because neither one is charging you.`,
+      `Your Hevy history can come with you. Export it from Hevy as a CSV, then in LIFTAG (version 1.1.2 or newer) open Settings → Import and export → Import workouts, pick Hevy, and choose the file. You check the exercise matches, pick which workouts become routines, and only then confirm. Every step is in the ${link('/journal/import-hevy-or-strong-history', 'Hevy and Strong import guide')}. Leave Hevy on the phone until you stop opening it. Two loggers for a fortnight costs nothing, because neither one is charging you.`,
       `The thing to watch during that fortnight is not features, it is taps between sets. If your gym has tags, you will notice immediately. If it does not, LIFTAG's advantage over Hevy narrows to the free caps and the trainer and gym layer. You can ask your gym to ${link('/contact/partner', 'become a partner')}, or read how a floor actually gets tagged in ${link('/journal/gym-nfc-rollout', 'gym NFC tag rollout')}.`,
     ],
     comparisonsBody: [
-      `Strong instead of Hevy, head to head with LIFTAG: ${link('/vs/strong', 'LIFTAG vs Strong')}. All three at once, including free tiers and social features: ${link('/journal/strong-vs-hevy-vs-liftag', 'Strong vs Hevy vs LIFTAG')}. The eight-app matrix with FitNotes, JEFIT, Boostcamp, MacroFactor, and Fitbod: ${link('/best-workout-tracking-app', 'best workout tracking app 2026')}. Only the free tiers: ${link('/journal/best-free-workout-tracker', 'best free workout tracker')}.`,
+      `Strong instead of Hevy, head to head with LIFTAG: ${link('/vs/strong', 'LIFTAG vs Strong')}. All three at once, including free tiers and social features: ${link('/journal/strong-vs-hevy-vs-liftag', 'Strong vs Hevy vs LIFTAG')}. The eight-app matrix with FitNotes, JEFIT, Boostcamp, MacroFactor, and Fitbod: ${link('/best-workout-tracking-app', 'best workout tracking app 2027')}. Only the free tiers: ${link('/journal/best-free-workout-tracker', 'best free workout tracker')}.`,
     ],
     faqs: [
       [
@@ -309,7 +311,7 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
       ],
       [
         'What does Hevy Pro actually unlock?',
-        `Per Hevy's own listing: unlimited routines, unlimited graph history, unlimited custom exercises, and advanced body measurements. Those four lines are also the shape of the free tier, because they describe the caps Pro removes.`,
+        `Per Hevy's own listing: unlimited routines and custom exercises, your complete training history, and Hevy Trainer. The free tier stops at 4 routines, 7 custom exercises, and 3 months of history graphs.`,
       ],
       [
         'Is there a free Hevy alternative with no routine limit?',
@@ -321,7 +323,7 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
       ],
       [
         'Can I move my Hevy history into LIFTAG?',
-        'There is no Hevy import today. In practice people run LIFTAG forward from the day they install it and leave the old history where it is; the log that matters for your next session is the last few weeks, not the last few years. You do not have to delete anything to try both.',
+        'Yes. Export your workouts from Hevy as a CSV file, then in LIFTAG open Settings → Import and export → Import workouts, pick Hevy, choose the file, check the exercise matches, and confirm. You do not have to delete Hevy to try both.',
       ],
       [
         'Does LIFTAG need gym tags to be useful?',
@@ -329,12 +331,12 @@ export function hevyContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
       ],
       [
         'Why trust a Hevy comparison written by LIFTAG?',
-        `Do not trust the tone, check the rows. Hevy's prices and feature caps here are quoted from its own App Store listing with the date we read it, and the page says out loud where Hevy is the better app. We benefit if you install LIFTAG, which is exactly why the losing rows are on the same page.`,
+        `Do not trust the tone, check the rows. Hevy's prices are quoted from its own App Store listing with the date we read it, its free limits come from its help center, and the page says out loud where Hevy is the better app. We benefit if you install LIFTAG, which is exactly why the losing rows are on the same page.`,
       ],
     ].map(([question, answer]) => ({ question, answer })),
     sourceBody: [
-      `Hevy prices, paid-tier contents, and platform support are quoted from ${x.source}, read on ${v.date}. LIFTAG's own free status is checkable at ${x.liftagSource}. No ratings, download counts, or prices on this page are estimated: where a figure was not published, the row stays qualitative instead.`,
-      `Written by the LIFTAG team, which is a conflict of interest by definition. Hevy does not pay us and we do not pay Hevy. Store pricing and feature gating change without notice; verify on the listing before you subscribe to anything. Updated August 2026.`,
+      `Hevy prices, paid-tier contents, and platform support are quoted from ${x.source}, read on ${v.date}. Free-tier limits come from <a href="https://help.hevyapp.com/hc/en-us/articles/35119778922263-Hevy-Pro-Subscription-How-to-get-Pro-and-What-Does-It-Include" rel="nofollow noopener" target="_blank">Hevy's help center</a>. LIFTAG's own free status is checkable at ${x.liftagSource}. No ratings, download counts, or prices on this page are estimated: where a figure was not published, the row stays qualitative instead.`,
+      `Written by the LIFTAG team, which is a conflict of interest by definition. Hevy does not pay us and we do not pay Hevy. Store pricing and feature gating change without notice; verify on the listing before you subscribe to anything. Updated December 2026.`,
     ],
   }
 }
@@ -344,7 +346,7 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
   const L = sk
     ? {
         title: 'LIFTAG verzus <span class="lime">Strong.</span>',
-        description: `LIFTAG proti Strong v roku 2026. Strong obmedzuje bezplatnú verziu na 3 tréningové zostavy a PRO stojí ${v.price}. LIFTAG počet zostáv neobmedzuje, nemá platenú verziu a cvik v ňom otvoríš priložením telefónu k NFC štítku alebo naskenovaním QR kódu na stroji.`,
+        description: `LIFTAG a Strong v roku 2026. Strong má zadarmo 3 tréningové zostavy, LIFTAG počet neobmedzuje, nemá platenú verziu a cvik otvoríš QR kódom na stroji.`,
         seoTitle: 'LIFTAG verzus Strong 2026 | Bezplatná verzia, funkcie a cena PRO',
         eyebrow: 'POROVNANIE · LIFTAG VERZUS STRONG',
         cta: 'Stiahnuť LIFTAG zadarmo',
@@ -362,7 +364,7 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
       }
     : {
         title: 'LIFTAG vs <span class="lime">Strong.</span>',
-        description: `LIFTAG against Strong in 2026. Strong caps free routines at 3 and sells PRO at ${v.price}; LIFTAG has no cap and no paid tier, and opens the lift from an NFC tap or QR scan on the machine.`,
+        description: `LIFTAG vs Strong in 2026. Strong caps free routines at 3. LIFTAG has no cap and no paid tier, and opens the lift from a QR code or NFC tag on the machine.`,
         seoTitle: 'LIFTAG vs Strong 2026 | Free Tier, Features, PRO Pricing',
         eyebrow: 'COMPARISON · LIFTAG VS STRONG',
         cta: 'Get LIFTAG free',
@@ -418,11 +420,11 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
           'Žiadne, zámerne. Iba zdieľanie.',
           'Verejné profily a zdieľané zostavy, bez kanála na prezeranie.',
         ],
-        ['Export dát', 'Export CSV do Poznámok alebo e-mailu.', 'Zatiaľ bez exportu pre používateľa.'],
+        ['Export dát', 'Export CSV do Poznámok alebo e-mailu.', 'Export histórie tréningov do CSV a import CSV z Hevy a Strong.'],
         [
           'História produktu',
           'Viac než desať rokov v App Store a dlhá verejná história recenzií.',
-          'Je nový, preto App Store ešte nemá dosť hodnotení na zobrazenie skóre.',
+          'V App Store má skóre 5,0, ale iba z 2 hodnotení. Je nový a malý.',
         ],
       ]
     : [
@@ -468,11 +470,11 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
           'None, deliberately. Share sheet only.',
           'Public profiles and shared routines, but no feed to scroll.',
         ],
-        ['Data export', 'CSV export to Notes or email.', 'No self-serve export yet.'],
+        ['Data export', 'CSV export to Notes or email.', 'CSV export of your workout history, plus CSV import from Hevy and Strong.'],
         [
           'Track record',
           'Over a decade in the App Store and a long public review history.',
-          'New enough that the App Store has not collected enough ratings to show a score.',
+          '5.0 on the App Store, but from only 2 ratings. New and small.',
         ],
       ].map(([need, competitor, liftag]: string[]) => ({ need, competitor, liftag }))
   const rowsObj =
@@ -525,13 +527,13 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
     competitorWins: sk
       ? [
           'Hodinky. Apple Watch aplikácia Strong zaznamená celý tréning aj s telefónom v skrinke. LIFTAG aplikáciu pre hodinky nemá.',
-          'Roky dolaďovania. Kalkulačka rozcvičky, kotúčov, export CSV a miešanie imperiálnych a metrických jednotiek v jednom denníku.',
+          'Roky dolaďovania. Kalkulačka rozcvičky, kalkulačka kotúčov a miešanie imperiálnych a metrických jednotiek v jednom denníku.',
           'Minimalizmus. Žiadny kanál, vrstva fitiek ani návrhy. Ak chceš, aby aplikácia medzi sériami zmizla, Strong je stále najlepší.',
           'Známy účet. PRO má zverejnenú cenu aj doživotnú možnosť. LIFTAG to zatiaľ sľúbiť nemôže, pretože nemá platenú verziu.',
         ]
       : [
           'The watch. Strong’s Apple Watch app logs a full session with the phone in a locker. LIFTAG has no watch app.',
-          'A decade of sanding. Warm-up calculator, plate calculator, CSV export, imperial and metric mixed in one log.',
+          'A decade of sanding. Warm-up calculator, plate calculator, imperial and metric mixed in one log.',
           'Restraint. No feed, no gym layer, no suggestions. If you want the app to disappear between sets, Strong is still the best at it.',
           'A knowable bill. PRO is published at a price with a lifetime option; LIFTAG cannot promise that yet.',
         ],
@@ -551,14 +553,14 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
     winsNote: `${sk ? 'Časť o štítkoch je v ' : 'The tag details are in '}${link('/qr-nfc-gym-tags', sk ? 'NFC a QR štítkoch v posilňovniach' : 'NFC and QR gym tags')} ${sk ? 'a v ' : 'and '}${link('/journal/nfc-tags-for-gym-equipment', sk ? 'sprievodcovi štítkami' : 'the equipment-tag guide')}.`,
     switchingBody: [
       sk
-        ? 'Strong exportuje CSV, LIFTAG ho zatiaľ nevie importovať. Namiesto migrácie prekry tréningy: nainštaluj LIFTAG, zapisuj najbližší týždeň v oboch aplikáciách a sleduj, po ktorej siahneš pri tretej sérii.'
-        : 'Strong exports CSV; LIFTAG has no importer. Install LIFTAG, log the next week in both, and see which one you reach for on the third set.',
+        ? 'Strong exportuje CSV a LIFTAG ho vie importovať. Prenes si históriu, zapisuj najbližší týždeň v oboch aplikáciách a sleduj, po ktorej siahneš pri tretej sérii.'
+        : 'Strong exports CSV and LIFTAG imports it. Bring your history over, log the next week in both, and see which one you reach for on the third set.',
       sk
         ? `Ak fitko nemá štítky, rozdiel sa zúži na limit zostáv a vrstvu trénerov a fitiek. Požiadaj fitko, aby sa ${link('/contact/partner', 'stalo partnerom')}, alebo si prečítaj ${link('/journal/gym-nfc-rollout', 'zavedenie NFC v posilňovni')}.`
         : `If your gym has no tags, the difference narrows to the routine cap and trainer and gym layer. Ask your gym to ${link('/contact/partner', 'become a partner')} or read about ${link('/journal/gym-nfc-rollout', 'gym NFC rollout')}.`,
     ],
     comparisonsBody: [
-      `${link('/alternatives/hevy', sk ? 'LIFTAG verzus Hevy' : 'LIFTAG vs Hevy')}. ${link('/journal/strong-vs-hevy-vs-liftag', sk ? 'Strong verzus Hevy verzus LIFTAG' : 'Strong vs Hevy vs LIFTAG')}. ${link('/best-workout-tracking-app', sk ? 'Najlepšia aplikácia na sledovanie tréningu 2026' : 'best workout tracking app 2026')}.`,
+      `${link('/alternatives/hevy', sk ? 'LIFTAG verzus Hevy' : 'LIFTAG vs Hevy')}. ${link('/journal/strong-vs-hevy-vs-liftag', sk ? 'Strong verzus Hevy verzus LIFTAG' : 'Strong vs Hevy vs LIFTAG')}. ${link('/best-workout-tracking-app', sk ? 'Najlepšia aplikácia na sledovanie tréningu 2027' : 'best workout tracking app 2027')}.`,
     ],
     faqs: (sk
       ? [
@@ -580,7 +582,7 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
           ],
           [
             'Môžem preniesť históriu zo Strong?',
-            'Strong vie exportovať CSV, ale LIFTAG ho dnes nevie importovať. CSV si nechaj ako archív a zapisuj nové tréningy v LIFTAG.',
+            'Áno. Strong exportuje CSV a LIFTAG ho importuje cez Nastavenia → Import a export → Import tréningov.',
           ],
           ['Potrebuje LIFTAG štítky?', 'Nie. Štítky iba urýchlia otvorenie cviku v partnerskej posilňovni.'],
           [
@@ -607,7 +609,7 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
           ],
           [
             'Can I move my Strong history into LIFTAG?',
-            'Strong exports CSV, but LIFTAG has no importer today. Keep the CSV as an archive and log forward.',
+            'Yes. Strong exports CSV and LIFTAG imports it under Settings → Import and export → Import workouts.',
           ],
           [
             'Does LIFTAG work without tags?',
@@ -669,13 +671,13 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
   result.competitorWins = sk
     ? [
         'Hodinky. Apple Watch aplikácia Strong zaznamená celý tréning aj s telefónom v skrinke. LIFTAG aplikáciu pre hodinky nemá a ak takto trénuješ, porovnanie sa tu končí.',
-        'Roky dolaďovania. Kalkulačka rozcvičky, kotúčov, export CSV a miešanie imperiálnych a metrických jednotiek v jednom denníku sú drobnosti, na ktorých mal Strong roky pracovať.',
+        'Roky dolaďovania. Kalkulačka rozcvičky, kalkulačka kotúčov a miešanie imperiálnych a metrických jednotiek v jednom denníku sú drobnosti, na ktorých mal Strong roky pracovať.',
         'Minimalizmus. Žiadny kanál, vrstva fitiek ani návrhy. Ak chceš, aby aplikácia medzi sériami zmizla, Strong je stále najlepší.',
         'Známy účet. PRO má zverejnenú cenu aj doživotnú možnosť, takže sa môžeš rozhodnúť raz. LIFTAG to zatiaľ sľúbiť nemôže, pretože nemá platenú verziu.',
       ]
     : [
         "The watch. Strong's Apple Watch app logs a full session with the phone in a locker. LIFTAG has no watch app, and if that is how you train, this comparison ends here.",
-        'A decade of sanding. Warm-up calculator, plate calculator, CSV export, imperial and metric mixed in one log. Small things, and Strong has had years to get them right.',
+        'A decade of sanding. Warm-up calculator, plate calculator, imperial and metric mixed in one log. Small things, and Strong has had years to get them right.',
         'Restraint. No feed, no gym layer, no suggestions. If you want the app to disappear between sets, that is a feature and Strong is still the best at it.',
         'A knowable bill. PRO is published at a price with a lifetime option, so you can decide once. LIFTAG cannot promise you that yet, because it has no paid tier to publish.',
       ]
@@ -694,7 +696,9 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
       ]
   result.switchingBody = sk
     ? [
-        'Strong exportuje CSV, LIFTAG ho zatiaľ nevie importovať. Namiesto migrácie prekry tréningy: nainštaluj LIFTAG, zapisuj najbližší týždeň v oboch aplikáciách a sleduj, po ktorej siahneš pri tretej sérii. Ani jedna aplikácia ti za tento týždeň neúčtuje poplatok.',
+        'Strong exportuje CSV a LIFTAG ho od verzie 1.1.2 vie importovať. Otvor Nastavenia → Import a export → Import tréningov, zvoľ Strong, vyber súbor, skontroluj priradené cviky a import potvrď. Celý postup je v ' +
+          link('/journal/import-hevy-or-strong-history', 'návode na import histórie z Hevy alebo Strong') +
+          '. Potom si daj týždeň na porovnanie: zapisuj tréningy v oboch aplikáciách a sleduj, po ktorej siahneš pri tretej sérii. Ani jedna aplikácia ti za tento týždeň neúčtuje poplatok.',
         'Ak fitko nemá štítky, rozdiel sa zúži na limit zostáv a vrstvu trénerov a fitiek. Požiadaj fitko, aby sa ' +
           link('/contact/partner', 'stalo partnerom') +
           ', alebo si prečítaj, ako sa podlaha označuje v ' +
@@ -702,7 +706,9 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
           '.',
       ]
     : [
-        'Strong exports CSV; LIFTAG has no importer for it. So do not migrate, overlap. Install LIFTAG, log the next session in both for a week, and see which one you reach for on the third set of the day. Neither app is charging you during that week.',
+        'Strong exports CSV, and LIFTAG imports it (version 1.1.2 or newer). Open Settings → Import and export → Import workouts, pick Strong, choose the file, check the exercise matches, and confirm. Every step is in the ' +
+          link('/journal/import-hevy-or-strong-history', 'Hevy and Strong import guide') +
+          '. Then overlap for a week: log your sessions in both and see which one you reach for on the third set of the day. Neither app is charging you during that week.',
         'If your gym has no tags, the difference narrows to the routine cap and the trainer and gym layer, and you should know that before you decide. You can ask your gym to ' +
           link('/contact/partner', 'become a partner') +
           ', or read what tagging a floor actually involves in ' +
@@ -711,10 +717,10 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
       ]
   result.comparisonsBody = sk
     ? [
-        `${link('/alternatives/hevy', 'LIFTAG verzus Hevy')}. ${link('/journal/strong-vs-hevy-vs-liftag', 'Strong verzus Hevy verzus LIFTAG')}. ${link('/best-workout-tracking-app', 'najlepšia aplikácia na sledovanie tréningu 2026')}. ${link('/journal/best-workout-app-for-powerlifting', 'najlepšia aplikácia na powerlifting')}.`,
+        `${link('/alternatives/hevy', 'LIFTAG verzus Hevy')}. ${link('/journal/strong-vs-hevy-vs-liftag', 'Strong verzus Hevy verzus LIFTAG')}. ${link('/best-workout-tracking-app', 'najlepšia aplikácia na sledovanie tréningu 2027')}. ${link('/journal/best-workout-app-for-powerlifting', 'najlepšia aplikácia na powerlifting')}.`,
       ]
     : [
-        `Hevy instead of Strong: ${link('/alternatives/hevy', 'LIFTAG vs Hevy')}. All three at once: ${link('/journal/strong-vs-hevy-vs-liftag', 'Strong vs Hevy vs LIFTAG')}. The eight-app matrix: ${link('/best-workout-tracking-app', 'best workout tracking app 2026')}. Powerlifting specifically: ${link('/journal/best-workout-app-for-powerlifting', 'best workout app for powerlifting')}.`,
+        `Hevy instead of Strong: ${link('/alternatives/hevy', 'LIFTAG vs Hevy')}. All three at once: ${link('/journal/strong-vs-hevy-vs-liftag', 'Strong vs Hevy vs LIFTAG')}. The eight-app matrix: ${link('/best-workout-tracking-app', 'best workout tracking app 2027')}. Powerlifting specifically: ${link('/journal/best-workout-app-for-powerlifting', 'best workout app for powerlifting')}.`,
       ]
   result.faqs = sk
     ? [
@@ -740,7 +746,7 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
         {
           question: 'Môžem preniesť históriu zo Strong do LIFTAG?',
           answer:
-            'Nie automaticky. Strong vie exportovať dáta ako CSV, ale LIFTAG ho dnes nevie importovať. Väčšina ľudí začne v LIFTAG od najbližšieho tréningu a CSV si nechá ako archív. Strong nemusíš mazať, aby si LIFTAG vyskúšal.',
+            'Áno. V Strong vyexportuj dáta ako CSV. V LIFTAG potom otvor Nastavenia → Import a export → Import tréningov, zvoľ Strong, vyber súbor, skontroluj priradené cviky a import potvrď. Strong nemusíš mazať, aby si LIFTAG vyskúšal.',
         },
         {
           question: 'Funguje LIFTAG vo fitku bez NFC alebo QR štítkov?',
@@ -776,7 +782,7 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
         {
           question: 'Can I move my Strong history into LIFTAG?',
           answer:
-            'Not automatically. Strong can export your data as CSV, but LIFTAG has no importer for it today. Most people run LIFTAG forward from the next session and keep the CSV as an archive. You do not have to delete Strong to try it.',
+            'Yes. Export your data from Strong as a CSV file, then in LIFTAG open Settings → Import and export → Import workouts, pick Strong, choose the file, check the exercise matches, and confirm. You do not have to delete Strong to try it.',
         },
         {
           question: 'Does LIFTAG work at a gym with no NFC or QR tags?',
@@ -792,11 +798,11 @@ export function strongContent(locale: 'en' | 'sk', v: Vars): ComparisonContent {
   result.sourceBody = sk
     ? [
         `Cenu, limit bezplatnej verzie, podporu Apple Watch a zoznam funkcií Strong citujeme z <a href="${v.sourceUrl}" rel="nofollow noopener" target="_blank">${v.source}</a>, skontrolovaného ${v.date}. Bezplatný stav LIFTAG si môžeš overiť na ${x.liftagSource}. Hodnotenia, počty stiahnutí ani ceny tu neodhadujeme: ak údaj nebol zverejnený, riadok zostáva kvalitatívny.`,
-        `Text pripravil tím LIFTAG, čo je zo svojej podstaty konflikt záujmov. Strong nás neplatí a my neplatíme Strong. Ceny a funkcie v obchodoch sa môžu zmeniť bez upozornenia; pred predplatným si over aktuálnu ponuku. Aktualizované v auguste 2026.`,
+        `Text pripravil tím LIFTAG, čo je zo svojej podstaty konflikt záujmov. Strong nás neplatí a my neplatíme Strong. Ceny a funkcie v obchodoch sa môžu zmeniť bez upozornenia; pred predplatným si over aktuálnu ponuku. Aktualizované v decembri 2026.`,
       ]
     : [
         `Strong's price, free-tier cap, Apple Watch support, and feature list are quoted from <a href="${v.sourceUrl}" rel="nofollow noopener" target="_blank">${v.source}</a>, read on ${v.date}. LIFTAG's own free status is checkable at ${x.liftagSource}. No ratings, download counts, or prices here are estimated: where a figure was not published, the row stays qualitative instead.`,
-        `Written by the LIFTAG team, which is a conflict of interest by definition. Strong does not pay us and we do not pay Strong. Store pricing and feature gating change without notice; verify on the listing before you subscribe to anything. Updated August 2026.`,
+        `Written by the LIFTAG team, which is a conflict of interest by definition. Strong does not pay us and we do not pay Strong. Store pricing and feature gating change without notice; verify on the listing before you subscribe to anything. Updated December 2026.`,
       ]
   return result
 }

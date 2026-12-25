@@ -11,7 +11,11 @@ const { t } = useI18n({ useScope: 'local', messages: { en, sk } })
 const { href: localeHref } = useSiteLocale()
 
 const productLinks: FooterLink[] = [
-  { key: 'gyms', href: '/explore' }, { key: 'demo', href: '/demo' }, { key: 'calculator', href: '/tools/1rm-calculator' }, { key: 'exercises', href: '/exercises' }, { key: 'machines', href: '/machines' }, { key: 'lifters', href: '/for-lifters' }, { key: 'trainers', href: '/for-trainers' }, { key: 'coach', href: '/become-a-coach' }, { key: 'owners', href: '/for-gyms' }, { key: 'tags', href: '/qr-nfc-gym-tags' }, { key: 'pricing', href: '/pricing' }, { key: 'about', href: '/about' }, { key: 'press', href: '/press' }, { key: 'roadmap', href: '/#roadmap' }, { key: 'partner', href: '/contact/partner' }, { key: 'support', href: '/contact/support' },
+  { key: 'gyms', href: '/explore' }, { key: 'demo', href: '/demo' }, { key: 'exercises', href: '/exercises' }, { key: 'machines', href: '/machines' }, { key: 'lifters', href: '/for-lifters' }, { key: 'trainers', href: '/for-trainers' }, { key: 'coach', href: '/become-a-coach' }, { key: 'owners', href: '/for-gyms' }, { key: 'tags', href: '/qr-nfc-gym-tags' }, { key: 'pricing', href: '/pricing' }, { key: 'about', href: '/about' }, { key: 'press', href: '/press' }, { key: 'roadmap', href: '/#roadmap' }, { key: 'partner', href: '/contact/partner' }, { key: 'support', href: '/contact/support' },
+]
+
+const startLinks: FooterLink[] = [
+  { key: 'machineNames', href: '/gym-machine-names' }, { key: 'plans', href: '/workout-plans' }, { key: 'planBeginner', href: '/workout-plans/beginner-gym-workout-plan' }, { key: 'planGenerator', href: '/tools/workout-plan-generator' }, { key: 'startingWeight', href: '/tools/starting-weight-calculator' }, { key: 'logTemplate', href: '/tools/workout-log-template' }, { key: 'plates', href: '/tools/plate-calculator' }, { key: 'calculator', href: '/tools/1rm-calculator' }, { key: 'tools', href: '/tools' }, { key: 'firstDay', href: '/journal/first-day-at-the-gym' }, { key: 'howMachines', href: '/journal/how-to-use-gym-machines' }, { key: 'beginnerApp', href: '/journal/best-gym-app-for-beginners' },
 ]
 
 const libraryLinks: FooterLink[] = [
@@ -210,6 +214,25 @@ onBeforeUnmount(() => {
         </a>
         <ul class="footer-link-list">
           <li v-for="item in productLinks" :key="item.key">
+            <a
+              :href="localeHref(item.href)"
+              class="footer-link ti-host"
+              :aria-label="t(`shell.footer.links.${item.key}`)"
+            ><IndexedText :text="t(`shell.footer.links.${item.key}`)" /></a>
+          </li>
+        </ul>
+      </div>
+
+      <div class="footer-col">
+        <NuxtLink
+          :to="localeHref('/workout-plans')"
+          class="protocol footer-col-heading footer-heading-link ti-host"
+          :aria-label="t('shell.footer.start')"
+        >
+          <IndexedText :text="t('shell.footer.start')" />
+        </NuxtLink>
+        <ul class="footer-link-list">
+          <li v-for="item in startLinks" :key="item.key">
             <a
               :href="localeHref(item.href)"
               class="footer-link ti-host"
@@ -461,9 +484,15 @@ onBeforeUnmount(() => {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: minmax(220px, 1.2fr) minmax(140px, 0.65fr) minmax(140px, 0.65fr) minmax(170px, 0.7fr) minmax(140px, 0.55fr);
-  gap: 48px;
+  grid-template-columns: minmax(200px, 1.2fr) minmax(120px, 0.6fr) minmax(150px, 0.75fr) minmax(110px, 0.55fr) minmax(170px, 0.8fr) minmax(110px, 0.5fr);
+  gap: 48px 36px;
   overflow-x: clip;
+}
+
+@media (max-width: 1180px) {
+  .footer-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 960px) {

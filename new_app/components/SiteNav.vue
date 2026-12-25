@@ -40,6 +40,7 @@ interface AudienceLink { id: AudienceId, label: string, hint: string, href: stri
 
 const pageLinks = computed<PageLink[]>(() => [
   { id: 'exercises', label: t('shell.nav.exercises'), href: href('/exercises'), current: current(NAV_ACTIVE_PREFIXES.exercises) },
+  { id: 'plans', label: t('shell.nav.plans'), href: href('/workout-plans'), current: current(NAV_ACTIVE_PREFIXES.plans) },
   { id: 'gyms', label: t('shell.nav.gyms'), href: localeReady.value ? discoveryHref('/explore', locale.value) : href('/explore'), current: current(NAV_ACTIVE_PREFIXES.gyms) },
   { id: 'demo', label: t('shell.nav.demo'), href: href('/demo'), current: current(NAV_ACTIVE_PREFIXES.demo) },
   { id: 'journal', label: t('shell.nav.journal'), href: href('/journal'), current: current(NAV_ACTIVE_PREFIXES.journal) },
@@ -58,7 +59,7 @@ const audienceLinks = computed<AudienceLink[]>(() => [
 
 // Desktop order: the audience menu keeps the slot the three section links held,
 // between the catalog pages and the rest. The entry stagger counts it as one.
-const AUDIENCE_SLOT = 2
+const AUDIENCE_SLOT = 3
 const leadLinks = computed(() => pageLinks.value.slice(0, AUDIENCE_SLOT))
 const trailLinks = computed(() => pageLinks.value.slice(AUDIENCE_SLOT))
 
@@ -1539,7 +1540,7 @@ onBeforeUnmount(() => {
   height: 44px;
 }
 
-/* Five links and one menu fit a 1200px laptop with room to spare in both
+/* Six links and one menu fit a 1200px laptop with room to spare in both
    languages; the hamburger only takes over below that. */
 @media (max-width: 1199px) {
   .nav-center-links {

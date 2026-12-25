@@ -1,15 +1,15 @@
 export const en = {
-  title: 'Best workout tracking app in <span class="lime">2026.</span>',
-  seoTitle: 'Best Workout Tracking App 2026: Honest Comparison | LIFTAG',
+  title: 'Best workout tracking app in <span class="lime">2027.</span>',
+  seoTitle: 'Best Workout Tracking App 2027: Honest Comparison | LIFTAG',
   description:
-    'An honest head-to-head comparison of the best workout and set tracking apps in 2026, covering LIFTAG, Strong, Hevy, FitNotes, JEFIT, Boostcamp, MacroFactor, and Fitbod, written by lifters who built one of them.',
-  eyebrow: 'COMPARISON · UPDATED MAY 2026',
+    'The best workout tracking apps for 2027: LIFTAG, Strong, Hevy, FitNotes, JEFIT, Boostcamp, MacroFactor, and Fitbod, compared by the team behind one.',
+  eyebrow: 'COMPARISON · UPDATED DECEMBER 2026',
   see: 'See LIFTAG',
   jump: 'Jump to comparison',
   gymPlatforms: 'Gym QR + NFC platforms',
   tldr: 'TL;DR',
   tldrBody:
-    'For serious lifters who train at a gym, <strong class="lime">LIFTAG</strong> is the most complete pick in 2026 because it opens the exact exercise from a tap or scan on the machine and is free on iOS and Android. <strong>Strong</strong> and <strong>Hevy</strong> remain the strongest general-purpose set loggers. <strong>FitNotes</strong> is the best truly free option on Android. <strong>Boostcamp</strong> wins for following coach programs. Pick the one that matches how you actually train.',
+    'For serious lifters who train at a gym, <strong class="lime">LIFTAG</strong> is the most complete pick for 2027 because it opens the exact exercise from a tap or scan on the machine and is free on iOS and Android. <strong>Strong</strong> and <strong>Hevy</strong> remain the strongest general-purpose set loggers. <strong>FitNotes</strong> is the best truly free option on Android. <strong>Boostcamp</strong> wins for following coach programs. Pick the one that matches how you actually train.',
   intro: 'At-a-glance comparison',
   table: {
     label: 'Workout tracking app comparison',
@@ -32,14 +32,14 @@ export const en = {
   methodology: 'Methodology',
   faq: [
     {
-      question: 'What is the best workout tracking app in 2026?',
+      question: 'What is the best workout tracking app in 2027?',
       answer:
         'For serious lifters who train at a gym, LIFTAG is the most complete option: a free iOS and Android app with NFC and QR machine tags that open the exact exercise with setup videos, plus full set logging, rest timer, progress charts, and PR tracking. Strong, Hevy, and FitNotes are the best general-purpose alternatives if your gym does not yet have LIFTAG tags installed.',
     },
     {
       question: 'What is the best free workout tracking app?',
       answer:
-        'LIFTAG, Strong (free tier), Hevy (generous free tier), and FitNotes (fully free, Android only) are the best free options. LIFTAG is the only one of the four that opens the exact exercise from a tap or scan on a gym machine.',
+        'LIFTAG (free, no paid tier today), Strong (3 free routines), Hevy (4 free routines), and FitNotes (fully free, Android only) are among the best free options. LIFTAG is the only one of the four that opens the exact exercise from a tap or scan on a gym machine.',
     },
     {
       question: 'What is the best workout app for tracking sets, reps, and weight?',
@@ -77,6 +77,7 @@ export const en = {
   elsewhereList: [
     'You only ever train at a single gym that does not have LIFTAG tags installed and you want a minimalist logger today; Strong or FitNotes will be faster to set up.',
     'You care more about a social feed than a gym network; Hevy is the better fit.',
+    'You are on an iPhone and were looking for FitNotes: the original is Android only, and the <a href="/journal/fitnotes-for-iphone">FitNotes for iPhone guide</a> covers what exists instead.',
     'You want to follow a specific named-coach program out of the box: Boostcamp.',
     'You want the app to design the workout for you: Fitbod.',
   ],
@@ -121,17 +122,17 @@ export const en = {
 }
 
 export const sk = {
-  title: 'Najlepší tréningový denník v <span class="lime">roku 2026.</span>',
-  seoTitle: 'Najlepší tréningový denník 2026: Úprimné porovnanie | LIFTAG',
+  title: 'Najlepší tréningový denník v <span class="lime">roku 2027.</span>',
+  seoTitle: 'Najlepší tréningový denník 2027: Úprimné porovnanie | LIFTAG',
   description:
-    'Porovnanie najlepších aplikácií na zapisovanie tréningov a sérií v roku 2026: LIFTAG, Strong, Hevy, FitNotes, JEFIT, Boostcamp, MacroFactor a Fitbod. Pripravil ho tím cvičencov, ktorý jednu z nich vytvoril.',
-  eyebrow: 'POROVNANIE · AKTUALIZOVANÉ MÁJ 2026',
+    'Najlepšie aplikácie na zápis tréningu na rok 2027: LIFTAG, Strong, Hevy, FitNotes, JEFIT, Boostcamp, MacroFactor a Fitbod. Od tímu, ktorý jednu tvorí.',
+  eyebrow: 'POROVNANIE · AKTUALIZOVANÉ DECEMBER 2026',
   see: 'Pozrieť LIFTAG',
   jump: 'Prejsť na porovnanie',
   gymPlatforms: 'QR + NFC platformy pre posilňovne',
   tldr: 'V SKRATKE',
   tldrBody:
-    'Pre ľudí, ktorí berú tréning vo fitku vážne, je <strong class="lime">LIFTAG</strong> v roku 2026 najkompletnejšou voľbou: priložením telefónu alebo naskenovaním štítka na stroji otvorí presný cvik a na iOS aj Androide je bezplatný. <strong>Strong</strong> a <strong>Hevy</strong> patria medzi najlepšie univerzálne denníky. <strong>FitNotes</strong> je najlepšia úplne bezplatná možnosť pre Android. <strong>Boostcamp</strong> vyniká pri tréningu podľa programov trénerov. Vyber si podľa toho, ako naozaj trénuješ.',
+    'Pre ľudí, ktorí berú tréning vo fitku vážne, je <strong class="lime">LIFTAG</strong> na rok 2027 najkompletnejšou voľbou: priložením telefónu alebo naskenovaním štítka na stroji otvorí presný cvik a na iOS aj Androide je bezplatný. <strong>Strong</strong> a <strong>Hevy</strong> patria medzi najlepšie univerzálne denníky. <strong>FitNotes</strong> je najlepšia úplne bezplatná možnosť pre Android. <strong>Boostcamp</strong> vyniká pri tréningu podľa programov trénerov. Vyber si podľa toho, ako naozaj trénuješ.',
   intro: 'Porovnanie na prvý pohľad',
   table: {
     label: 'Porovnanie aplikácií na sledovanie tréningu',
@@ -154,14 +155,14 @@ export const sk = {
   methodology: 'Metodika',
   faq: [
     {
-      question: 'Aký je najlepší tréningový denník v roku 2026?',
+      question: 'Aký je najlepší tréningový denník v roku 2027?',
       answer:
         'Pre cvičencov v posilňovni je najkompletnejšia voľba LIFTAG: bezplatná aplikácia pre iOS a Android s NFC a QR štítkami, ktoré otvoria presný cvik s videom nastavenia, spolu so zapisovaním sérií, časovačom pauzy, grafmi a osobnými rekordmi. Strong, Hevy a FitNotes sú dobré univerzálne možnosti, ak posilňovňa zatiaľ nemá štítky LIFTAG.',
     },
     {
       question: 'Ktorá aplikácia na sledovanie tréningu je najlepšia zadarmo?',
       answer:
-        'Medzi najlepšie bezplatné možnosti patria LIFTAG, bezplatná verzia Strong, štedrá bezplatná verzia Hevy a FitNotes, ktorý je úplne zadarmo, ale iba pre Android. Z týchto štyroch iba LIFTAG otvorí presný cvik po priložení telefónu alebo naskenovaní štítka na stroji.',
+        'Medzi najlepšie bezplatné možnosti patria LIFTAG (zadarmo, dnes bez platenej verzie), Strong (3 zostavy zadarmo), Hevy (4 zostavy zadarmo) a FitNotes, ktorý je úplne zadarmo, ale iba pre Android. Z týchto štyroch iba LIFTAG otvorí presný cvik po priložení telefónu alebo naskenovaní štítka na stroji.',
     },
     {
       question: 'Ktorá aplikácia je najlepšia na zapisovanie sérií, opakovaní a váhy?',
@@ -199,6 +200,7 @@ export const sk = {
   elsewhereList: [
     'Trénuješ iba v jednom fitku bez štítkov LIFTAG a chceš hneď začať s minimalistickým denníkom; Strong alebo FitNotes nastavíš rýchlejšie.',
     'Komunitný feed je pre teba dôležitejší než sieť fitiek; vhodnejší je Hevy.',
+    'Máš iPhone a hľadáš FitNotes: pôvodná aplikácia je iba pre Android a čo existuje namiesto nej, nájdeš v <a href="/journal/fitnotes-for-iphone">sprievodcovi FitNotes pre iPhone</a>.',
     'Chceš rovno trénovať podľa hotového programu konkrétneho trénera: Boostcamp.',
     'Chceš, aby aplikácia zostavila tréning za teba: Fitbod.',
   ],

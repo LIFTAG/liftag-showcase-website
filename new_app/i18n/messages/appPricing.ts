@@ -5,13 +5,13 @@ export const en = {
   updated: 'Updated {date}',
   pricingName: 'LIFTAG pricing',
   pricingCrumb: 'Pricing',
-  pricingHeadline: 'LIFTAG pricing in 2026',
+  pricingHeadline: 'LIFTAG pricing in 2027',
   alternatives: 'Alternatives',
   comparisons: 'Comparisons',
   hevyName: 'LIFTAG vs Hevy',
   strongName: 'LIFTAG vs Strong',
   hevyCaveat:
-    "Read off the in-app purchase list on Hevy's US App Store page, which also carries a second $3.99 monthly SKU. Hevy Pro is what removes the routine, custom-exercise, and graph-history caps, per Hevy's own listing text.",
+    "Read off the in-app purchase list on Hevy's US App Store page, which also carries a second $3.99 monthly SKU. Hevy Pro is what removes the routine, custom-exercise, and history caps, per Hevy's own listing text.",
   strongCaveat:
     'Those are the two figures Strong markets in its US App Store description. The in-app purchase list on the same page also shows a $99.99 "Strong PRO Forever" and several other price points, and Strong states the prices are for US customers and vary by account. Treat the store, not this table, as final.',
   liftagCaveat:
@@ -27,13 +27,13 @@ export const sk: typeof en = {
   updated: 'Aktualizované {date}',
   pricingName: 'Cenník LIFTAG',
   pricingCrumb: 'Cenník',
-  pricingHeadline: 'Cenník LIFTAG v roku 2026',
+  pricingHeadline: 'Cenník LIFTAG v roku 2027',
   alternatives: 'Alternatívy',
   comparisons: 'Porovnania',
   hevyName: 'LIFTAG verzus Hevy',
   strongName: 'LIFTAG verzus Strong',
   hevyCaveat:
-    'Údaje pochádzajú zo zoznamu nákupov v aplikácii na americkej stránke Hevy v App Store, kde je uvedený aj druhý mesačný produkt za 3,99 USD. Podľa opisu Hevy odstraňuje Pro obmedzenia počtu zostáv, vlastných cvikov a histórie grafov.',
+    'Údaje pochádzajú zo zoznamu nákupov v aplikácii na americkej stránke Hevy v App Store, kde je uvedený aj druhý mesačný produkt za 3,99 USD. Podľa opisu Hevy odstraňuje Pro obmedzenia počtu zostáv, vlastných cvikov a histórie tréningov.',
   strongCaveat:
     'Tieto dve ceny Strong uvádza v opise amerického App Store. Zoznam nákupov v aplikácii na tej istej stránke obsahuje aj „Strong PRO Forever“ za 99,99 USD a ďalšie cenové možnosti. Strong upozorňuje, že ceny platia pre amerických zákazníkov a môžu sa líšiť podľa účtu. Rozhodujúca je cena v obchode.',
   liftagCaveat:

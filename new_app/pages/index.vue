@@ -80,6 +80,7 @@ useHead({
     <LazyDashboardSection :hydrate-on-visible="{ rootMargin: '200px' }" />
     <LazyTrainersSection class="below-fold" :hydrate-on-visible="{ rootMargin: '200px' }" />
     <LazyRoadmap class="below-fold" :hydrate-on-visible="{ rootMargin: '200px' }" />
+    <LazyHomeStart class="below-fold" :hydrate-on-visible="{ rootMargin: '200px' }" />
     <LazyHomeFaq class="below-fold" :hydrate-on-visible="{ rootMargin: '200px' }" />
     <LazyFinalCta class="below-fold" :hydrate-on-visible="{ rootMargin: '200px' }" />
   </div>

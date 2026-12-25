@@ -86,7 +86,7 @@ export const liftagSoftwareApplication = {
   applicationCategory: 'HealthApplication',
   applicationSubCategory: 'Fitness',
   operatingSystem: 'iOS, Android',
-  softwareVersion: '1.0',
+  softwareVersion: '1.1.3',
   downloadUrl: [APP_STORE_URL, PLAY_STORE_URL],
   installUrl: APP_STORE_URL,
   screenshot: [

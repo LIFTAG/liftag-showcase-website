@@ -9,9 +9,9 @@ export const en = {
   trainersBreadcrumb: 'For Trainers',
   gymsBreadcrumb: 'For Gyms',
   home: {
-    seoTitle: "LIFTAG {'|'} Free Workout Tracker and Logger",
+    seoTitle: "Free Gym App and Workout Tracker {'|'} LIFTAG",
     description:
-      'LIFTAG is a free workout tracker and logger for iOS and Android. Tap NFC or scan QR on gym machines to log sets, run rest timers, and track PRs. Works without tags.',
+      'Free gym app and workout tracker for iPhone and Android. Log sets, time your rest and see what you lifted last time. Tap NFC or scan QR on gym machines.',
     breadcrumb: 'LIFTAG workout tracker',
   },
   lifters: {
@@ -143,9 +143,9 @@ export const sk = {
   trainersBreadcrumb: 'Pre trénerov',
   gymsBreadcrumb: 'Pre fitká',
   home: {
-    seoTitle: "LIFTAG {'|'} Bezplatná aplikácia na zaznamenávanie tréningu",
+    seoTitle: "Aplikácia do fitka zadarmo a tréningový denník {'|'} LIFTAG",
     description:
-      'LIFTAG je bezplatná aplikácia na zaznamenávanie tréningu pre iOS a Android. Prilož NFC alebo naskenuj QR na stroji, zaznamenaj série, spusti časovač a sleduj rekordy. Funguje aj bez štítkov.',
+      'Bezplatná aplikácia do fitka a tréningový denník pre iPhone a Android. Zapisuj série, stopuj prestávky a hneď uvidíš, koľko si dal minule. Aj s NFC a QR na strojoch.',
     breadcrumb: 'Aplikácia LIFTAG na sledovanie tréningu',
   },
   lifters: {
