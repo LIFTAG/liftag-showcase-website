@@ -1,5 +1,7 @@
 import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { DEV_PAGES, devMarkdownRules } from './utils/devPages'
+import { devSandboxOpenApiPath, devSandboxScenarios } from './utils/devSandbox'
 import { localizedRouteRules } from './utils/localizedRouteRules'
 import { STATIC_PAGES } from './utils/staticPages'
 // https://nuxt.com/docs/api/configuration/nuxt-config
@@ -17,6 +19,10 @@ function isDeferredManifestEntry(key: string, entry: { name?: string, file?: str
 const LONG_CACHE = 'public, max-age=31536000, stale-while-revalidate=86400'
 // Rebuilt under the same names whenever a plan changes, so not cached for a year.
 const DOWNLOAD_CACHE = 'public, max-age=86400, stale-while-revalidate=604800'
+const devDocuments = devMarkdownRules()
+// Let a gym's developer prototype against the public examples from another
+// origin. Keep the allowlist exact, without credentials or a site-wide rule.
+const devExamples = [devSandboxOpenApiPath, ...devSandboxScenarios.map(scenario => scenario.path)]
 
 /**
  * Search engines index PDFs as pages of their own. The canonical header sends
@@ -103,14 +109,11 @@ export default defineNuxtConfig({
         { name: 'description', content: 'Free gym app and workout tracker for iPhone and Android. Log sets, time your rest and see what you lifted last time. Tap NFC or scan QR on gym machines.' },
         { name: 'theme-color', content: '#000000' },
         { name: 'format-detection', content: 'telephone=no' },
-        { name: 'apple-itunes-app', content: 'app-id=6761140080' },
         { name: 'mobile-web-app-capable', content: 'yes' },
-        { name: 'application-name', content: 'LIFTAG' },
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', sizes: 'any', href: '/assets/favicon.svg' },
         { rel: 'apple-touch-icon', href: '/logo-apple-touch.png' },
-        { rel: 'manifest', href: '/site.webmanifest' },
         { rel: 'alternate', type: 'text/plain', href: 'https://liftag.fit/llms.txt', title: 'llms.txt' },
         { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: '/assets/fonts/inter-latin.woff2' },
         { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: '', href: '/assets/fonts/space-grotesk-latin.woff2' },
@@ -200,6 +203,13 @@ export default defineNuxtConfig({
     '/for-lifters': { prerender: true },
     '/for-trainers': { prerender: true },
     '/for-gyms': { prerender: true },
+    [DEV_PAGES.service.path]: { prerender: true },
+    [DEV_PAGES.api.path]: { prerender: true },
+    [DEV_PAGES.guide.path]: { prerender: true },
+    ...devDocuments,
+    ...Object.fromEntries(devExamples.map(path => [path, {
+      headers: { 'x-robots-tag': 'noindex', 'access-control-allow-origin': '*' },
+    }])),
     '/become-a-coach': { prerender: true },
     '/qr-nfc-gym-tags': { prerender: true },
     '/best-workout-tracking-app': { prerender: true },
@@ -271,6 +281,7 @@ export default defineNuxtConfig({
       },
     },
     '/assets/**': { headers: { 'cache-control': LONG_CACHE } },
+    '/images/dev/**': { headers: { 'cache-control': DOWNLOAD_CACHE } },
     '/uploads/**': { headers: { 'cache-control': LONG_CACHE } },
     '/downloads/**': { headers: { 'cache-control': DOWNLOAD_CACHE } },
     ...pdfRouteRules(),
@@ -289,6 +300,7 @@ export default defineNuxtConfig({
       // files no page links to, and the guides behind `[part]` and `[slug]`.
       routes: [
         '/sitemap.xml', '/sitemap-pages.xml', '/sk/tools/1rm-calculator.md',
+        ...Object.keys(devDocuments),
         ...STATIC_PAGES.map(page => page.path)
           .filter(path => /^\/(?:gym-machine-names|workout-plans)\//.test(path))
           .flatMap(path => [path, `/sk${path}`]),

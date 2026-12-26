@@ -415,6 +415,7 @@ onBeforeUnmount(() => {
                 <HoloPill />{{ t('marketing.gymCompare') }}
               </a>
             </div>
+            <a :href="href('/dev')" class="gyms-custom">{{ t('marketing.gymCustom') }} <span aria-hidden="true">↗</span></a>
           </div>
         </div>
       </div>
@@ -468,6 +469,17 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.gyms-custom {
+  display: inline-block;
+  margin-top: 12px;
+  padding: 10px 0;
+  color: #d7dad3;
+  font-size: 14px;
+  line-height: 1.5;
+  text-underline-offset: .26em;
+}
+.gyms-custom:hover, .gyms-custom span { color: var(--liftag-primary); }
+
 /* Lerped pointer, normalized to -1..1 and unitless. useLerpVars overwrites these
    on the section each frame; the defaults keep SSR and first paint correct
    before the first pointer event. */

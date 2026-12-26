@@ -1,0 +1,6 @@
+<template>
+  <svg class="dv-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M4 12h16m-7-7 7 7-7 7" />
+  </svg>
+</template>

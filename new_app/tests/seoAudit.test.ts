@@ -64,6 +64,9 @@ test('static inventory covers every EN/SK route and CS legal routes', () => {
   const paths = expectedStaticPaths()
   assert.ok(paths.includes('/'))
   assert.ok(paths.includes('/sk'))
+  assert.ok(paths.includes('/dev/gym-api'))
+  assert.ok(paths.includes('/sk/dev/gym-api'))
+  assert.equal(paths.some(path => path.includes('/dev/sandbox/') || path.endsWith('.md')), false)
   assert.ok(paths.includes('/cs/privacy-policy'))
   assert.ok(paths.includes('/cs/terms-and-conditions'))
   assert.equal(paths.some(path => path === '/cs/for-lifters'), false)
@@ -71,11 +74,11 @@ test('static inventory covers every EN/SK route and CS legal routes', () => {
 })
 
 test('local audit resolves file endpoints directly and HTML routes to index files', () => {
-  assert.equal(routeFile('/build', '/robots.txt'), '/build/robots.txt')
-  assert.equal(routeFile('/build', '/sitemap-pages.xml'), '/build/sitemap-pages.xml')
-  assert.equal(routeFile('/build', '/llms-full.txt'), '/build/llms-full.txt')
-  assert.equal(routeFile('/build', '/sk/exercises?page=2'), '/build/sk/exercises/index.html')
-  assert.equal(routeFile('/build', '/'), '/build/index.html')
+  assert.equal(routeFile('/build', '/robots.txt'), join('/build', 'robots.txt'))
+  assert.equal(routeFile('/build', '/sitemap-pages.xml'), join('/build', 'sitemap-pages.xml'))
+  assert.equal(routeFile('/build', '/llms-full.txt'), join('/build', 'llms-full.txt'))
+  assert.equal(routeFile('/build', '/sk/exercises?page=2'), join('/build', 'sk', 'exercises', 'index.html'))
+  assert.equal(routeFile('/build', '/'), join('/build', 'index.html'))
 })
 
 test('discovery sitemap inventory accepts only supported same-origin public families', () => {

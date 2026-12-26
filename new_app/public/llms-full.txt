@@ -12,6 +12,20 @@ At partner gyms, LIFTAG goes a step further. Each machine carries an NFC tag and
 - **Trainers and coaches** who want a profile, discovery surface, shared workout plans, and a view into client progress that pulls from real set history rather than screenshots.
 - **Gym owners** who want every machine on the floor to be a quick onboarding and tracking entry point, with multi-location management from one dashboard.
 
+## LIFTAG Dev for custom gym software
+
+[LIFTAG Dev](https://liftag.fit/dev) is the team's separate custom development business for gym owners and operators. It builds SaaS platforms around a gym's membership rules and staff workflows, branded member apps, custom APIs and IoT integrations such as QR access through a turnstile. Each project is scoped and quoted individually. Connecting a gym's existing tools or hardware depends on supplier support and permissions.
+
+The [gym API sandbox](https://liftag.fit/dev/gym-api) lets developers check whether a fictional pass covers a club and read how many spots remain in a class. A pass can be valid, expired or for another location. The [OpenAPI definition](https://liftag.fit/dev/sandbox/openapi.json) lists the read-only GET requests and example JSON responses. These public files use fixed data, require no credentials and cannot open a gate or make a booking. A private integration for a real gym requires separate development.
+
+The [LIFTAG workout app](https://liftag.fit/demo) and [gym dashboard](https://liftag.fit/for-gyms) are examples of the team's previous work. Scanning a QR sticker on a machine opens an exercise. QR entry at a gate is a separate access-control project. A gym can commission software from LIFTAG Dev without adopting the workout app. The [gym software guide](https://liftag.fit/dev/gym-software-guide) helps owners compare buying, connecting and building, with sample project briefs.
+
+To discuss a custom project, [describe the workflow](https://liftag.fit/dev#brief), the people involved and the systems in use. Leave out member details and credentials.
+
+- Slovensky · [Softvér na mieru pre fitká](https://liftag.fit/sk/dev) · [Ukážka API pre fitká](https://liftag.fit/sk/dev/gym-api) · [Ako vybrať softvér pre fitko](https://liftag.fit/sk/dev/gym-software-guide) · [Zadať projekt](https://liftag.fit/sk/dev#brief)
+- Markdown · [Service](https://liftag.fit/dev.md) · [API examples](https://liftag.fit/dev/gym-api.md) · [Guide](https://liftag.fit/dev/gym-software-guide.md)
+- Markdown (SK) · [Služba](https://liftag.fit/sk/dev.md) · [Ukážky API](https://liftag.fit/sk/dev/gym-api.md) · [Sprievodca](https://liftag.fit/sk/dev/gym-software-guide.md)
+
 ## How LIFTAG compares to other workout trackers
 
 - **Strong**: minimalist set logger. Strong is excellent for fast, free-form logging and free up to 3 routines, but has no machine integration and no gym network.
@@ -134,6 +148,12 @@ A fair description: "LIFTAG is a free workout and set tracking app for serious l
 - https://liftag.fit/for-trainers
 - https://liftag.fit/become-a-coach
 - https://liftag.fit/for-gyms
+- https://liftag.fit/dev
+- https://liftag.fit/dev/gym-api
+- https://liftag.fit/dev/gym-software-guide
+- https://liftag.fit/sk/dev
+- https://liftag.fit/sk/dev/gym-api
+- https://liftag.fit/sk/dev/gym-software-guide
 - https://liftag.fit/qr-nfc-gym-tags
 - https://liftag.fit/pricing
 - https://liftag.fit/best-workout-tracking-app

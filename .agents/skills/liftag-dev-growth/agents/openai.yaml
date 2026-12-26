@@ -1,0 +1,4 @@
+interface:
+  display_name: "LIFTAG Dev Growth"
+  short_description: "Review gym software demand and prepare the next campaign"
+  default_prompt: "Use $liftag-dev-growth to check LIFTAG Dev launch readiness and prepare the next campaign from verified evidence."

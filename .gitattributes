@@ -1,0 +1,2 @@
+# The public IndexNow key must contain only the key and an optional LF on every OS.
+new_app/public/liftag-*.txt text eol=lf

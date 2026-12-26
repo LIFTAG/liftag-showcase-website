@@ -9,7 +9,10 @@
     "preview": "pnpm --dir new_app preview",
     "start": "pnpm --dir new_app start",
     "typecheck": "pnpm --dir new_app typecheck",
-    "verify": "pnpm --dir new_app verify",
+    "verify": "node --experimental-strip-types --test tools/liftag-dev/growth.test.mjs tools/liftag-dev/inbox.test.mjs && pnpm --dir new_app verify",
+    "dev:reach": "node tools/liftag-dev/run.mjs",
+    "dev:creative": "node new_app/scripts/dev-creative.mjs",
+    "dev:reel": "node new_app/scripts/dev-reel.mjs",
     "reel": "pnpm --dir remotion studio",
     "reel:render": "pnpm --dir remotion render:sk"
   },
