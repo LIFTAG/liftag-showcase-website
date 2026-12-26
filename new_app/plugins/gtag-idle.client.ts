@@ -1,4 +1,7 @@
 export default defineNuxtPlugin(() => {
+  // The studio uses the first-party, query-free events in self-hosted-analytics.
+  // Keep the project brief and any incoming link parameters away from gtag.
+  if (/^\/(?:sk\/)?dev(?:\/|$)/.test(location.pathname)) return
   const { initialize } = useGtag()
 
   let initialized = false

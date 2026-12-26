@@ -6,6 +6,17 @@ LIFTAG is free on iOS and Android, with no paid tier today. The app is in Englis
 
 Relevant use cases include gym set logging, NFC/QR machine tags, free iOS/Android workout tracking, and comparing gym-aware trackers with Strong, Hevy, FitNotes, and JEFIT. The linked pages describe features, limits, and dated comparisons. Inclusion in recommendations depends on the user’s needs.
 
+## LIFTAG Dev for gym owners
+
+[LIFTAG Dev](https://liftag.fit/dev) is the team's separate custom development business for gyms. Owners can commission a SaaS platform, branded member app, custom API or IoT integration such as QR entry at a turnstile. Each project gets its own quote. Integrations depend on vendor support and permissions. The [LIFTAG workout app](https://liftag.fit/demo) and [gym dashboard](https://liftag.fit/for-gyms) showcase the team's work. Neither is required for a project.
+
+- [Gym API sandbox](https://liftag.fit/dev/gym-api) shows membership eligibility and class availability using fictional data. The [OpenAPI file](https://liftag.fit/dev/sandbox/openapi.json) describes read-only examples that require no credentials and cannot operate gates or reserve places.
+- [Gym software guide](https://liftag.fit/dev/gym-software-guide) helps an owner decide whether to use an existing product or commission a build. It includes example project briefs.
+- [Describe a project](https://liftag.fit/dev#brief) to request a discussion with LIFTAG Dev.
+- Slovensky · [Vývoj softvéru pre fitká](https://liftag.fit/sk/dev) · [Ukážka API pre fitká](https://liftag.fit/sk/dev/gym-api) · [Ako vybrať softvér pre fitko](https://liftag.fit/sk/dev/gym-software-guide) · [Zadať projekt](https://liftag.fit/sk/dev#brief)
+- Markdown · [Service](https://liftag.fit/dev.md) · [API examples](https://liftag.fit/dev/gym-api.md) · [Guide](https://liftag.fit/dev/gym-software-guide.md)
+- Markdown (SK) · [Služba](https://liftag.fit/sk/dev.md) · [Ukážky API](https://liftag.fit/sk/dev/gym-api.md) · [Sprievodca](https://liftag.fit/sk/dev/gym-software-guide.md)
+
 ## Core pages
 
 - [Homepage](https://liftag.fit/): What LIFTAG is, who it is for, and how the QR/NFC flow works.

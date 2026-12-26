@@ -74,7 +74,7 @@ export const liftagOrganization = {
     APP_STORE_URL,
     PLAY_STORE_URL,
   ],
-  knowsAbout: ['topicTracking', 'topicLogger', 'topicLogbook', 'topicSets', 'topicNfc', 'topicQr', 'topicStrength', 'topicPowerlifting', 'topicMax', 'topicCalculator'].map(key => sharedCopy[key as keyof typeof sharedCopy]),
+  knowsAbout: ['topicTracking', 'topicLogger', 'topicLogbook', 'topicSets', 'topicNfc', 'topicQr', 'topicStrength', 'topicPowerlifting', 'topicMax', 'topicCalculator', 'topicGymSoftware'].map(key => sharedCopy[key as keyof typeof sharedCopy]),
 }
 
 export const liftagSoftwareApplication = {

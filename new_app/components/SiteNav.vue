@@ -35,7 +35,7 @@ const sectionHref = (hash: string) => isHomeLike.value ? hash : href(`/${hash}`)
 const current = (prefixes: readonly [string, ...string[]]) => navCurrent(basePath.value, prefixes)
 
 interface PageLink { id: string, label: string, href: string, current: NavCurrent }
-type AudienceId = 'lifters' | 'owners' | 'trainers'
+type AudienceId = 'lifters' | 'owners' | 'trainers' | 'dev'
 interface AudienceLink { id: AudienceId, label: string, hint: string, href: string }
 
 const pageLinks = computed<PageLink[]>(() => [
@@ -47,14 +47,13 @@ const pageLinks = computed<PageLink[]>(() => [
   { id: 'pricing', label: t('shell.nav.pricing'), href: href('/pricing'), current: current(NAV_ACTIVE_PREFIXES.pricing) },
 ])
 
-// The three audiences are homepage sections, which the URL cannot tell apart,
-// so none of them is ever current. They sit behind one "Who it's for" menu so
-// the bar reads as pages, and each carries a line saying what that side of
-// LIFTAG is, rather than leaving a bare "Trainers" to be guessed at.
+// The free product links point to homepage sections. Custom projects have
+// their own page and navigation, separate from free gym onboarding.
 const audienceLinks = computed<AudienceLink[]>(() => [
   { id: 'lifters', label: t('shell.nav.lifters'), hint: t('shell.nav.liftersHint'), href: sectionHref('#lifters') },
   { id: 'owners', label: t('shell.nav.owners'), hint: t('shell.nav.ownersHint'), href: sectionHref('#gyms') },
   { id: 'trainers', label: t('shell.nav.trainers'), hint: t('shell.nav.trainersHint'), href: sectionHref('#trainers') },
+  { id: 'dev', label: 'LIFTAG Dev', hint: t('shell.nav.devHint'), href: href('/dev') },
 ])
 
 // Desktop order: the audience menu keeps the slot the three section links held,
@@ -576,6 +575,7 @@ onBeforeUnmount(() => {
         :key="audience.id"
         :href="audience.href"
         class="nav-drawer-audience__item"
+        :class="{ 'nav-drawer-audience__dev': audience.id === 'dev' }"
         @click="onAudienceClick(audience.id, audience.href, $event)"
       >
         <span class="nav-drawer-audience__title">{{ audience.label }}</span>
@@ -1553,10 +1553,17 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 768px) {
-  /* Keep the app download action in the first phone view when the drawer opens. */
   .nav-drawer-audience {
+    margin-top: 0;
+  }
+
+  /* Keep the compact drawer, with one direct link out to the studio. */
+  .nav-drawer-audience__label,
+  .nav-drawer-audience__item:not(.nav-drawer-audience__dev) {
     display: none;
   }
+
+  .nav-drawer-audience__dev { padding-block: 10px; }
 
   /* At the top of a phone viewport the hero should meet a completely clear
      nav. Bring the lime lower edge in with the same state that enables the
