@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>LIFTAG Dev · River Club</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--accent:#cf0;--ink:#0c0e0c;--paper:#f4f6f1;--muted:#b9bdb5;--line:#393b36;--warn:#ffcb83}
+body{margin:0;background:var(--ink);color:var(--paper);font:500 16px/1.5 "Segoe UI",Arial,sans-serif;letter-spacing:-.02em}
+main{width:min(1190px,91vw);margin:auto;padding:28px 0 56px}
+p,h1,h2{margin:0}
+header,.brand,.split,.levels,.choose,.switches,.badge,footer{display:flex;align-items:center;gap:12px}
+header,.split,.levels,footer{justify-content:space-between}
+header{padding-bottom:24px;border-bottom:1px solid var(--line)}
+.brand{font-size:21px;font-weight:840;letter-spacing:-.06em;gap:5px}
+.brand b{color:var(--accent);font-weight:630}
+.brand:before{content:"";width:28px;height:20px;transform:skewX(-19deg);background:repeating-linear-gradient(90deg,var(--accent) 0 5px,transparent 5px 9px);margin-right:5px}
+button,input,select{font:inherit;color:inherit;cursor:pointer;accent-color:var(--accent)}
+button{border:1px solid #747a72;padding:11px 20px;font-weight:620;background:none;border-radius:28px;line-height:1.3}
+button:hover{border-color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+small,.eyebrow,.badge,.number{font:600 .76rem/1.6 Consolas,monospace;text-transform:uppercase;letter-spacing:.08em}
+.eyebrow{color:var(--accent);margin-bottom:14px}
+.lead{padding:clamp(36px,5.6vw,78px) 0 clamp(32px,4vw,55px);display:grid;grid-template-columns:1fr 30%;gap:8%;align-items:center}
+h1{font-size:clamp(2.5rem,5.7vw,5.7rem);line-height:1.04;letter-spacing:-.067em;font-weight:650;text-wrap:balance}
+.lead p:last-child{font-size:clamp(1.05rem,1.35vw,1.32rem);margin-top:22px;max-width:60ch;color:var(--muted)}
+.mock{background:var(--accent);color:var(--ink);position:relative;isolation:isolate;border-radius:9px;overflow:hidden;padding:24px;min-height:207px}
+.mock .big{font-size:clamp(2.8rem,5.5vw,5.5rem);letter-spacing:-.09em;font-weight:700;line-height:1;margin:20px 0}
+.mock svg{width:128px;height:140px;position:absolute;right:4%;bottom:6%;opacity:.16;z-index:-1}
+.mock p{font-size:1.04rem;font-weight:600;max-width:23ch;line-height:1.35}
+.controls{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--line);margin:0 0 44px}
+.panel{padding:32px 0;min-width:0}
+.panel:first-child{padding-right:7%}
+.panel+.panel{border-left:1px solid var(--line);padding-left:7%}
+h2{font-size:clamp(1.25rem,2.4vw,1.85rem);letter-spacing:-.045em;font-weight:620;line-height:1.25}
+.panel p,footer,.context{font-size:.96rem;color:var(--muted)}
+.panel p,.context{margin-top:9px}
+.choose{display:flex;gap:11px;align-items:center;justify-content:space-between;margin-top:28px}
+output{font-size:2rem;font-weight:650;letter-spacing:-.045em;color:var(--accent);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;margin:4px 0;display:block;min-height:36px}
+.levels{color:var(--muted);font:500 .83rem Consolas,monospace}
+.switches{flex-wrap:wrap;gap:10px;margin-top:30px}
+.switches label{display:flex;gap:9px;align-items:center;border:1px solid #636a60;cursor:pointer;padding:12px 15px;border-radius:6px;min-height:49px}
+.switches label:has(input:checked){border-color:var(--accent);color:var(--accent)}
+input[type=checkbox]{width:20px;height:20px;margin:0}
+.apply{margin-top:20px;background:var(--paper);color:var(--ink);border-color:transparent}
+.apply:hover{background:var(--accent)}
+.apply:disabled{background:#353930;color:var(--muted);cursor:default}
+.split{flex-wrap:wrap;align-items:end}
+.badge{color:var(--warn)}
+.badge.good{color:var(--accent)}
+.badge:before{content:"";width:9px;height:9px;background:currentColor;border-radius:50%}
+table{width:100%;border-spacing:0;border-collapse:collapse;font-variant-numeric:tabular-nums;margin:26px 0 16px;text-align:left}
+th,td{border-bottom:1px solid var(--line);padding:17px 9px}
+th:first-child,td:first-child{padding-left:0}
+thead th{font-size:.86rem;color:var(--muted);font-weight:560}
+tbody th{font-size:1.07rem;font-weight:590}
+td.yes{color:var(--accent)}td.no{color:#d2d6cf}
+td.issue{color:var(--warn);font-weight:650}
+td.issue:before{content:"! ";font:700 1rem Consolas,monospace}
+td time{font:550 .98rem Consolas,monospace}
+footer{flex-wrap:wrap;justify-content:space-between;margin-top:35px}
+footer p{max-width:64ch}
+@media(max-width:850px){
+  .lead{grid-template-columns:1fr;gap:26px}.mock{min-height:0;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding:18px}
+  .mock .big{grid-row:1/3;grid-column:2;justify-self:end;margin:0 18px;font-size:3.3rem}
+  .mock p{font-size:.92rem}.mock small{font-size:.67rem}
+  .controls{grid-template-columns:1fr;gap:0;margin-bottom:28px}
+  .panel:first-child,.panel+.panel{border-left:0;padding:24px 0}.panel+.panel{border-top:1px solid var(--line)}
+  .choose,.switches{margin-top:15px}.switches label{padding:9px 10px;font-size:.95rem}
+  table,tbody,tr,th,td{display:block}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  tr{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid var(--line);padding:18px 0}
+  tbody th{grid-column:1/-1;color:var(--paper)}th,td{padding:0;border:0}
+  td:before,td.issue:before{display:block;content:attr(data-label);font:500 .79rem/1.6 "Segoe UI",sans-serif;color:var(--muted)}
+  td.issue:before{content:"! " attr(data-label);color:var(--warn)}
+}
+@media(prefers-reduced-motion:no-preference){.mock,button,.switches label{transition:color .18s ease-out,background-color .18s ease-out,border-color .18s ease-out}}
+@media print{body{background:white;color:black}button{display:none}*{color:black!important}.mock{border:1px solid}main{width:100%}tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">LIFTAG <b>DEV</b></div><button id="language" type="button" lang="en">English</button></header>
+<div class="lead">
+  <div><p class="eyebrow" data-text="label"></p><h1 data-text="title"></h1><p data-text="intro"></p></div>
+  <div class="mock" role="status" aria-atomic="true">
+    <small data-text="counter"></small><div class="big" id="count"></div><p id="verdict"></p>
+    <svg viewBox="0 0 124 144" fill="none" stroke="currentColor" stroke-width="8" aria-hidden="true"><rect x="4" y="12" width="17" height="120" rx="8"/><rect x="103" y="12" width="17" height="120" rx="8"/><path d="M22 75 55 42M102 75 69 42"/></svg>
+  </div>
+</div>
+<div class="controls">
+  <section class="panel">
+    <h2 data-text="rule"></h2><p data-text="baseline"></p>
+    <div class="choose"><label for="cutoff" data-text="until"></label><output id="until" for="cutoff"></output></div>
+    <input id="cutoff" type="range" min="840" max="1020" step="15" value="960">
+    <div class="levels"><span>14:00</span><span>15:00</span><span>16:00</span><span>17:00</span></div>
+  </section>
+  <section class="panel">
+    <h2 data-text="which"></h2><p data-text="route"></p>
+    <div class="switches">
+      <label><input id="app" type="checkbox" checked><span data-text="app"></span></label>
+      <label><input id="kiosk" type="checkbox"><span data-text="kiosk"></span></label>
+      <label><input id="desk" type="checkbox" checked><span data-text="desk"></span></label>
+    </div>
+    <button class="apply" id="sync" type="button" data-text="sync"></button>
+  </section>
+</div>
+<div class="split">
+  <div><h2 id="cases" data-text="cases"></h2><p class="context" data-text="context"></p></div>
+  <div id="state" class="badge"></div>
+</div>
+<table aria-labelledby="cases">
+  <thead><tr><th data-text="pass"></th><th data-text="time"></th><th data-text="expected"></th><th data-text="app"></th><th data-text="kiosk"></th><th data-text="desk"></th></tr></thead>
+  <tbody></tbody>
+</table>
+<footer><p data-text="foot"></p><button id="reset" type="button" data-text="reset"></button></footer>
+</main>
+<script>
+const copy = {
+  sk: {
+    label: 'River Club · Interaktívny návrh', title: 'Rovnaká permanentka. Rovnaký výsledok?',
+    intro: 'Člen príde po zmene pravidiel o 15:15. Skontrolujte, či mu aplikácia, kiosk a recepcia vo vzorovom fitku povolia rovnaký vstup.',
+    counter: 'Nezhody v testoch', fine: 'Všetky testy sedia s návrhom.', issue: 'Skontrolujte označené odpovede.',
+    rule: '01 / Zmeňte čas vstupu', baseline: 'Vstup mimo špičky je od 09:00 do 15:00 vrátane. Navrhnite nový koniec.',
+    until: 'Posledný povolený vstup', which: '02 / Kde už platí zmena?', route: 'Zaškrtnuté miesta používajú navrhnutý čas. Ostatné stále používajú 15:00.',
+    app: 'Aplikácia', kiosk: 'Kiosk', desk: 'Recepcia', sync: 'Vyskúšať zmenu všade', cases: 'Kontrola pravidiel',
+    context: 'Vstup do pobočky River. Testy sa prepočítajú pri každej zmene.',
+    pass: 'Permanentka', time: 'Príchod', expected: 'Návrh', peak: 'Mimo špičky', all: 'Celá sieť', other: 'Iba Uptown', expired: 'Po platnosti',
+    yes: 'Povoliť', no: 'Zamietnuť', ok: 'Všetko sedí', check: 'Rozdiel oproti návrhu',
+    foot: 'Ukážka používa vymyslené pravidlá a údaje. Nepotrebuje pripojenie a neovláda žiadny turniket.', reset: 'Obnoviť príklad',
+  },
+  en: {
+    label: 'River Club · Interactive concept', title: 'Same pass. Same decision?',
+    intro: 'A member arrives at 15:15 after a rule change. Check whether the app, kiosk and front desk at our fictional club give the same answer.',
+    counter: 'Test mismatches', fine: 'All cases match the proposal.', issue: 'Review the highlighted answers.',
+    rule: '01 / Change the cutoff', baseline: 'Off-peak entry runs from 09:00 through 15:00 inclusive. Propose a new end time.',
+    until: 'Last permitted entry', which: '02 / Who has the update?', route: 'Checked channels use the proposed time. The others still use 15:00.',
+    app: 'Member app', kiosk: 'Kiosk', desk: 'Front desk', sync: 'Test the update everywhere', cases: 'Check the rules',
+    context: 'Entry at River Club. Every change runs the cases again.',
+    pass: 'Pass', time: 'Arrival', expected: 'Proposed', peak: 'Off-peak', all: 'All clubs', other: 'Uptown only', expired: 'Expired',
+    yes: 'Admit', no: 'Decline', ok: 'All matched', check: 'Differs from proposal',
+    foot: 'This example uses fictional rules and data. It runs offline and cannot operate a gate.', reset: 'Reset example',
+  },
+}
+const byId = id => document.getElementById(id)
+const channels = ['app', 'kiosk', 'desk']
+const names = ['pass', 'time', 'expected', ...channels]
+const cutoff = byId('cutoff')
+const time = value => String(Math.floor(value/60)).padStart(2, '0') + ':' + String(value%60).padStart(2, '0')
+const allowed = (kind, at, until) => kind === 'all' || (kind === 'peak' && at >= 540 && at <= until)
+function render(){
+  const lang = document.documentElement.lang
+  const t = copy[lang]
+  document.querySelectorAll('[data-text]').forEach(node => { node.textContent = t[node.dataset.text] })
+  byId('language').lang = lang === 'sk' ? 'en' : 'sk'
+  byId('language').textContent = lang === 'sk' ? 'English' : 'Slovenčina'
+  const value = Number(cutoff.value)
+  cutoff.setAttribute('aria-valuetext', time(value))
+  byId('until').value = time(value)
+  byId('sync').disabled = channels.every(id => byId(id).checked)
+  const checks = [...new Set([539,540,900,915,value,value+1])].sort((a,b)=>a-b).map(at=>['peak',at])
+  checks.push(['all',1005],['other',720],['expired',720])
+  const body = document.querySelector('tbody')
+  body.replaceChildren()
+  let failed = 0
+  for (const [kind, at] of checks) {
+    const row = body.insertRow()
+    const header = document.createElement('th')
+    header.scope = 'row'
+    header.textContent = t[kind]
+    row.append(header)
+    const expected = allowed(kind, at, value)
+    const results = channels.map(id => allowed(kind, at, byId(id).checked ? value : 900))
+    if (results.some(answer => answer !== expected)) failed++
+    for(const [index, result] of [time(at),expected,...results].entries()){
+      const cell = row.insertCell()
+      cell.dataset.label = t[names[index+1]]
+      if(index===0){
+        cell.textContent = result
+      }else{
+        cell.textContent = result ? t.yes : t.no
+        cell.className = result === expected ? (result ? 'yes' : 'no') : 'issue'
+        if(result !== expected) cell.setAttribute('aria-label', t.check + ' · ' + cell.textContent)
+      }
+    }
+  }
+  byId('count').textContent = failed + '/' + checks.length
+  byId('verdict').textContent = failed ? t.issue : t.fine
+  byId('state').textContent = failed ? t.check : t.ok
+  byId('state').classList.toggle('good', !failed)
+}
+byId('language').onclick = () => {
+  document.documentElement.lang = document.documentElement.lang === 'sk' ? 'en' : 'sk'
+  render()
+}
+byId('reset').onclick = () => {
+  cutoff.value = '960'
+  channels.forEach(id => { byId(id).checked = id !== 'kiosk' })
+  render()
+}
+byId('sync').onclick = () => {
+  channels.forEach(id => { byId(id).checked = true })
+  render()
+}
+document.addEventListener('input', render)
+render()
+</script>
+</body>
+</html>

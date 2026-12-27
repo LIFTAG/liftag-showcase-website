@@ -11,6 +11,7 @@ const { t } = useI18n({ useScope: 'local', messages: { en, sk } })
 const { href: localeHref } = useSiteLocale()
 
 const productLinks: FooterLink[] = [
+  { key: 'dev', href: '/dev' },
   { key: 'gyms', href: '/explore' }, { key: 'demo', href: '/demo' }, { key: 'exercises', href: '/exercises' }, { key: 'machines', href: '/machines' }, { key: 'lifters', href: '/for-lifters' }, { key: 'trainers', href: '/for-trainers' }, { key: 'coach', href: '/become-a-coach' }, { key: 'owners', href: '/for-gyms' }, { key: 'tags', href: '/qr-nfc-gym-tags' }, { key: 'pricing', href: '/pricing' }, { key: 'about', href: '/about' }, { key: 'press', href: '/press' }, { key: 'roadmap', href: '/#roadmap' }, { key: 'partner', href: '/contact/partner' }, { key: 'support', href: '/contact/support' },
 ]
 

@@ -1,0 +1,8 @@
+{
+  "sandbox": true,
+  "clubId": "river",
+  "classes": [
+    { "name": "Strength", "startsAt": "2027-01-12T18:00:00+01:00", "capacity": 12, "spotsLeft": 1 },
+    { "name": "Mobility", "startsAt": "2027-01-12T19:00:00+01:00", "capacity": 8, "spotsLeft": 0 }
+  ]
+}

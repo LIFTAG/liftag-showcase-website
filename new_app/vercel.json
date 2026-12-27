@@ -92,6 +92,15 @@
       ]
     },
     {
+      "source": "/dev/sandbox/:path*",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        }
+      ]
+    },
+    {
       "source": "/assets/:path*",
       "headers": [
         {
@@ -169,7 +178,7 @@
       "permanent": false
     },
     {
-      "source": "/:path((?:about|press|credits|pricing|demo|gym-scan|for-lifters|for-trainers|for-gyms|become-a-coach|qr-nfc-gym-tags|best-workout-tracking-app|best-workout-tracker|best-gym-qr-nfc-app|privacy-policy|terms-and-conditions|contact|journal|guides|alternatives|vs|tools|exercises|machines|muscles|explore|gyms|1rm-calculator|pr-calculator|one-rep-max-calculator)(?:/.*)?)",
+      "source": "/:path(dev(?:/(?:gym-api|gym-software-guide))?(?:\\.md)?|(?:about|press|credits|pricing|demo|gym-scan|for-lifters|for-trainers|for-gyms|become-a-coach|qr-nfc-gym-tags|best-workout-tracking-app|best-workout-tracker|best-gym-qr-nfc-app|privacy-policy|terms-and-conditions|contact|journal|guides|alternatives|vs|tools|exercises|machines|muscles|explore|gyms|1rm-calculator|pr-calculator|one-rep-max-calculator)(?:/.*)?)",
       "has": [
         {
           "type": "query",

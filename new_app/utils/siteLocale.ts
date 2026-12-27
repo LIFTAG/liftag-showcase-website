@@ -33,7 +33,7 @@ export function siteBasePath(path: string): string {
   return path === '/sk' || path === '/sk/' ? '/' : path.startsWith('/sk/') ? path.slice(3) : path
 }
 const publicPath =
-  /^\/(?:$|(?:about|press|credits|pricing|demo|gym-scan|for-lifters|for-trainers|for-gyms|become-a-coach|qr-nfc-gym-tags|best-workout-tracking-app|best-workout-tracker|best-gym-qr-nfc-app|privacy-policy|terms-and-conditions|1rm-calculator|pr-calculator|one-rep-max-calculator)\/?$|(?:contact|journal|guides|alternatives|vs|tools|gym-machine-names|workout-plans|exercises|machines|muscles|explore|gyms)(?:\/|$))/
+  /^\/(?:$|(?:about|press|credits|pricing|demo|dev(?:\/(?:gym-api|gym-software-guide))?(?:\.md)?|gym-scan|for-lifters|for-trainers|for-gyms|become-a-coach|qr-nfc-gym-tags|best-workout-tracking-app|best-workout-tracker|best-gym-qr-nfc-app|privacy-policy|terms-and-conditions|1rm-calculator|pr-calculator|one-rep-max-calculator)\/?$|(?:contact|journal|guides|alternatives|vs|tools|gym-machine-names|workout-plans|exercises|machines|muscles|explore|gyms)(?:\/|$))/
 export function isLocalizedSitePath(path: string): boolean {
   return publicPath.test(siteBasePath(path))
 }

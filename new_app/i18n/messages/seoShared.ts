@@ -1,6 +1,6 @@
 export const en = {
   organization:
-    'LIFTAG is a workout and set tracking app for serious lifters. Tap NFC tags or scan QR codes on gym machines to open the right exercise, log sets, and track progress.',
+    'LIFTAG makes the LIFTAG workout tracker and gym dashboard. Its development business, LIFTAG Dev, builds custom SaaS platforms, apps, APIs and IoT integrations for gyms.',
   application:
     'LIFTAG is a workout and set tracking app for serious lifters. Tap NFC tags or scan QR codes on gym machines to open the right exercise, log every set, run rest timers, and track progress over time.',
   website:
@@ -26,10 +26,11 @@ export const en = {
   topicPowerlifting: 'powerlifting',
   topicMax: 'one-rep max',
   topicCalculator: '1RM calculator',
+  topicGymSoftware: 'custom gym software development',
 }
 export const sk = {
   organization:
-    'LIFTAG je aplikácia na zaznamenávanie tréningov a sérií pre ľudí, ktorí to s cvičením myslia vážne. Prilož telefón k NFC štítku alebo naskenuj QR kód na stroji, otvor správny cvik a sleduj svoj pokrok.',
+    'Tím LIFTAG vyvíja tréningovú aplikáciu LIFTAG a nástroje pre partnerské fitká. Pod značkou LIFTAG Dev tvorí pre fitnescentrá na mieru platformy SaaS, aplikácie, rozhrania API a prepojenia so zariadeniami IoT.',
   application:
     'LIFTAG je aplikácia na zaznamenávanie tréningov a sérií pre ľudí, ktorí to s cvičením myslia vážne. Cvik otvoríš cez NFC štítok alebo QR kód na stroji. Zaznamenaj každú sériu, odmeraj prestávky a sleduj, ako sa zlepšuješ.',
   website:
@@ -55,4 +56,5 @@ export const sk = {
   topicPowerlifting: 'silový trojboj',
   topicMax: 'maximum na jedno opakovanie',
   topicCalculator: 'kalkulačka 1RM',
+  topicGymSoftware: 'vývoj softvéru na mieru pre fitness centrá',
 } satisfies typeof en

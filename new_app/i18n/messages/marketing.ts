@@ -3,6 +3,7 @@ export const en = {
     gymApply: 'NFC + QR · APPLY NOW',
     gymPartner: 'Partner with us',
     gymCompare: 'Compare gym QR platforms',
+    gymCustom: 'Need custom software for your gym? Explore LIFTAG Dev',
     faqItems: [
       {
         question: 'What is LIFTAG?',
@@ -449,6 +450,7 @@ export const sk = {
     gymApply: 'NFC + QR · POŽIADAJ TERAZ',
     gymPartner: 'Spolupracuj s nami',
     gymCompare: 'Porovnať QR platformy pre fitká',
+    gymCustom: 'Potrebujete softvér na mieru? Spoznajte LIFTAG Dev',
     faqItems: [
       {
         question: 'Čo je LIFTAG?',

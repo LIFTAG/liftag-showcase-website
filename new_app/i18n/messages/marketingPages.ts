@@ -129,6 +129,12 @@ export const en = {
       label: 'Gym cost and tag comparison',
       link: 'Full QR + NFC comparison',
     },
+    custom: {
+      title: 'Does your gym need custom software?',
+      body: 'LIFTAG Dev builds paid, custom software for gyms and chains. Run memberships and bookings under your own brand, connect your existing tools through an API or plan automated entry with your gate supplier.',
+      service: 'Explore LIFTAG Dev',
+      guide: 'Compare off-the-shelf and custom software',
+    },
   },
 }
 
@@ -261,6 +267,12 @@ export const sk = {
       lead: 'Liftd, ScanLiftLog a RepTag účtujú fitku mesačný poplatok. LIFTAG necháva profil, nastavenie strojov a nástroj na tvorbu NFC a QR kódov zadarmo. Fyzické štítky si fitká kupujú samy.',
       label: 'Porovnanie nákladov fitka a štítkov',
       link: 'Úplné porovnanie QR + NFC',
+    },
+    custom: {
+      title: 'Potrebuje vaše fitko softvér na mieru?',
+      body: 'LIFTAG Dev ponúka platený vývoj softvéru pre fitká a siete fitnescentier. Spravujte členstvá a rezervácie pod vlastnou značkou, prepojte systémy cez API alebo s dodávateľom turniketov pripravte automatický vstup.',
+      service: 'Spoznajte LIFTAG Dev',
+      guide: 'Porovnajte hotový softvér a vývoj na mieru',
     },
   },
 } satisfies typeof en

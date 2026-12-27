@@ -1,3 +1,5 @@
+import { DEV_PAGES } from './devPages.ts'
+
 export interface StaticPageEntry {
   path: string
   lastmod: string
@@ -10,6 +12,9 @@ export const STATIC_PAGES: StaticPageEntry[] = [
   { path: '/', lastmod: '2026-12-24', changefreq: 'weekly', priority: '1.0' },
   { path: '/for-lifters', lastmod: '2026-08-19', changefreq: 'weekly', priority: '0.8' },
   { path: '/for-gyms', lastmod: '2026-08-19', changefreq: 'weekly', priority: '0.8' },
+  { ...DEV_PAGES.service, changefreq: 'monthly', priority: '0.9' },
+  { ...DEV_PAGES.api, changefreq: 'monthly', priority: '0.8' },
+  { ...DEV_PAGES.guide, changefreq: 'monthly', priority: '0.8' },
   { path: '/for-trainers', lastmod: '2026-08-19', changefreq: 'weekly', priority: '0.8' },
   { path: '/become-a-coach', lastmod: '2026-08-19', changefreq: 'weekly', priority: '0.8' },
   { path: '/contact/partner', lastmod: '2026-10-02', changefreq: 'monthly', priority: '0.6' },

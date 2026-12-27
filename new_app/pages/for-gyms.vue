@@ -46,11 +46,27 @@ useLiftagStructuredData(() => [
       <p class="gym-compare-lead">{{ rt(pageCopy.compare.lead) }}</p>
       <GymQrComparisonTable kind="matrix" variant="gym" :label="rt(pageCopy.compare.label)" />
       <a :href="href('/best-gym-qr-nfc-app')" class="gym-compare-more">{{ rt(pageCopy.compare.link) }}</a>
+      <aside class="gym-custom" aria-labelledby="gym-custom-title">
+        <h2 id="gym-custom-title" class="gym-compare-title">{{ rt(pageCopy.custom.title) }}</h2>
+        <p class="gym-compare-lead">{{ rt(pageCopy.custom.body) }}</p>
+        <div>
+          <a :href="href('/dev')" class="gym-compare-more">{{ rt(pageCopy.custom.service) }} <span aria-hidden="true">↗</span></a>
+          <a :href="href('/dev/gym-software-guide')" class="gym-compare-more">{{ rt(pageCopy.custom.guide) }} <span aria-hidden="true">↗</span></a>
+        </div>
+      </aside>
     </div>
   </SeoLandingPage>
 </template>
 
 <style scoped>
+.gym-custom {
+  border-top: 1px solid var(--liftag-border-soft);
+  margin-top: clamp(52px, 7vw, 104px);
+  padding-top: clamp(42px, 5vw, 82px);
+}
+.gym-custom .gym-compare-lead { margin-bottom: 0; }
+.gym-custom > div { display: flex; flex-wrap: wrap; column-gap: 36px; line-height: 1.65; }
+
 .gym-compare-eyebrow {
   color: var(--liftag-primary);
   margin: 0 0 18px;

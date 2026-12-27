@@ -4,6 +4,7 @@ import type { SiteLocale } from '~/types/locale'
 
 import { SITE_LANGUAGES } from '~/utils/siteLocale'
 
+const props = defineProps<{ includeCodeInLabel?: boolean }>()
 const emit = defineEmits<{ select: [] }>()
 const { locale, setLocale, switching } = useSiteLocale()
 const route = useRoute()
@@ -120,7 +121,7 @@ watch(open, (visible, _, cleanup) => {
       type="button"
       class="site-language-trigger"
       :disabled="switching"
-      :aria-label="`${label}: ${currentLanguage.label}`"
+      :aria-label="(props.includeCodeInLabel ? locale.toUpperCase() + ' · ' : '') + `${label}: ${currentLanguage.label}`"
       aria-haspopup="listbox"
       :aria-expanded="open"
       :aria-controls="menuId"

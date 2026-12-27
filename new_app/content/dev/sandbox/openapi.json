@@ -1,0 +1,118 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "LIFTAG Dev Gym API sandbox",
+    "version": "1.0.0",
+    "description": "Read-only examples for a fictional gym. Use only the listed IDs. These static files accept no member details or credentials, make no reservations and never operate a gate."
+  },
+  "servers": [{ "url": "https://liftag.fit/dev/sandbox/v1" }],
+  "security": [],
+  "paths": {
+    "/clubs/{clubId}/passes/{passId}.json": {
+      "get": {
+        "operationId": "getPassEligibility",
+        "summary": "Check whether a sample pass covers the selected club",
+        "parameters": [
+          { "$ref": "#/components/parameters/ClubId" },
+          {
+            "name": "passId",
+            "in": "path",
+            "required": true,
+            "description": "Choose day for a valid pass, expired for a lapsed pass or uptown for a different club.",
+            "schema": { "type": "string", "enum": ["day", "expired", "uptown"] },
+            "example": "day"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The example loaded. Read eligible and reason to decide what to show at the desk.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Eligibility" },
+                "examples": {
+                  "day": { "value": { "sandbox": true, "clubId": "river", "passId": "day", "eligible": true, "reason": "valid" } },
+                  "expired": { "value": { "sandbox": true, "clubId": "river", "passId": "expired", "eligible": false, "reason": "expired" } },
+                  "uptown": { "value": { "sandbox": true, "clubId": "river", "passId": "uptown", "eligible": false, "reason": "wrong_club" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/clubs/{clubId}/classes.json": {
+      "get": {
+        "operationId": "getClassAvailability",
+        "summary": "Read class capacity and remaining places at a sample club",
+        "parameters": [{ "$ref": "#/components/parameters/ClubId" }],
+        "responses": {
+          "200": {
+            "description": "A fixed snapshot. Reading it leaves the number of places unchanged.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Availability" },
+                "example": {
+                  "sandbox": true,
+                  "clubId": "river",
+                  "classes": [
+                    { "name": "Strength", "startsAt": "2027-01-12T18:00:00+01:00", "capacity": 12, "spotsLeft": 1 },
+                    { "name": "Mobility", "startsAt": "2027-01-12T19:00:00+01:00", "capacity": 8, "spotsLeft": 0 }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "ClubId": {
+        "name": "clubId",
+        "in": "path",
+        "required": true,
+        "schema": { "type": "string", "enum": ["river"] },
+        "example": "river"
+      }
+    },
+    "schemas": {
+      "Eligibility": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sandbox", "clubId", "passId", "eligible", "reason"],
+        "properties": {
+          "sandbox": { "type": "boolean", "enum": [true] },
+          "clubId": { "type": "string", "enum": ["river"] },
+          "passId": { "type": "string", "enum": ["day", "expired", "uptown"] },
+          "eligible": { "type": "boolean" },
+          "reason": { "type": "string", "enum": ["valid", "expired", "wrong_club"] }
+        }
+      },
+      "Availability": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["sandbox", "clubId", "classes"],
+        "properties": {
+          "sandbox": { "type": "boolean", "enum": [true] },
+          "clubId": { "type": "string", "enum": ["river"] },
+          "classes": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/ClassSession" }
+          }
+        }
+      },
+      "ClassSession": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "startsAt", "capacity", "spotsLeft"],
+        "properties": {
+          "name": { "type": "string" },
+          "startsAt": { "type": "string", "format": "date-time", "description": "Local start time with the club's UTC offset." },
+          "capacity": { "type": "integer", "minimum": 1 },
+          "spotsLeft": { "type": "integer", "minimum": 0, "description": "Zero means the class is full." }
+        }
+      }
+    }
+  }
+}
