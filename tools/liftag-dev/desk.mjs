@@ -13,6 +13,12 @@ const metrics = { impressions: 'Impressions', clicks: 'Search clicks', views: 'P
 
 function portfolio(item, workspace) {
   const film = `creative/${item.locale}-studio.mp4`
+  const offer = `offer/liftag-dev-${item.locale}.pdf`
+  const materials = [
+    file(workspace, 'river-club.html') && `<a href="../river-club.html#${item.locale}">Try River Club offline ↗</a>`,
+    file(workspace, film) && `<a href="../${film}">Play launch film ↗</a>`,
+    file(workspace, offer) && `<a href="../${offer}">View one-page offer ↗</a>`,
+  ].filter(Boolean)
   const figures = Object.entries(metrics).map(([key, title]) =>
     `<div><dt>${title}</dt><dd>${item.summary[key] ?? '—'}</dd></div>`).join('')
   const drafts = item.queue.map((draft, i) => {
@@ -34,8 +40,8 @@ function portfolio(item, workspace) {
     <h2>${escape(item.task)}</h2>
     <dl>${figures}</dl>
     <p class="note">— means no feed. Search counts reflect matched queries. Form acceptance and sales are separate events.</p>
-    <div class="queue"><h2>Campaigns</h2>${item.queue.length ? picker : ''}
-    ${file(workspace, film) ? `<a href="../${film}">Play launch film ↗</a>` : ''}</div>
+    ${materials.length ? `<div class="links">${materials.join('')}</div>` : ''}
+    <div class="queue"><h2>Campaigns</h2>${item.queue.length ? picker : ''}</div>
     ${drafts || `<p>${escape(item.nextEdition.assignment)}</p>`}
     <details><summary>Why this topic and what to check next</summary><p>${escape(item.rationale)}</p>
     <p>${escape(item.search)}</p><p>${item.aiPages === null ? 'No Google generative search feed.' :

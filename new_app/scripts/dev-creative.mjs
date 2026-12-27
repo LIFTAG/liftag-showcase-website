@@ -15,88 +15,87 @@ if (!values.social && !values.workspace) throw new Error('Choose --social for si
 const out = values.workspace && workspacePath(join(workspacePath(values.workspace), 'creative'))
 const root = fileURLToPath(new URL('../public/', import.meta.url))
 
-// The third line on campaign posters is a footer. Only link cards ship on the site.
+// An open graph card has a three-line headline. Campaign artwork carries
+// its subject at the foot, independently of the caption picked in the desk.
 const copy = {
   en: {
-    social: ['Custom software', 'for your gym.'],
-    guide: ['Gym software', 'Buy, connect', 'or build?'],
-    decision: ['Before you buy', 'gym software.', 'A guide for gym owners'],
-    api: ['Gym API', 'Memberships', '& bookings.'],
-    member: ['One spot left.', 'Who gets it?', 'Branded member apps'],
+    social: ['Custom', 'software for', 'your gym.'],
+    guide: ['Gym software.', 'Buy, connect', 'or build?'],
+    api: ['Gym API.', 'Will my pass', 'work here?'],
+    decision: ['Does your gym need', 'custom software?', 'Buyer’s guide'],
+    member: ['One spot left.', 'Who gets it?', 'Member apps'],
     staff: ['One frozen pass.', 'Every club.', 'Gym management SaaS'],
-    sync: ['Can they train', 'at both clubs?', 'Try the Gym API'],
+    sync: ['Can they train', 'at both clubs?', 'Gym API'],
     access: ['From phone', 'to turnstile.', 'Access control & IoT'],
   },
   sk: {
-    social: ['Softvér na mieru', 'pre vaše fitko.'],
-    guide: ['Softvér pre fitká', 'Kúpiť, prepojiť', 'alebo vyvinúť?'],
-    decision: ['Pred kúpou softvéru', 'pre vaše fitko.', 'Návod pre majiteľov fitiek'],
-    api: ['API pre fitká', 'Členstvá', 'a rezervácie.'],
+    social: ['Softvér', 'na mieru pre', 'vaše fitko.'],
+    guide: ['Softvér pre fitká.', 'Kúpiť, prepojiť', 'či vyvinúť?'],
+    api: ['API pre fitká.', 'Platí mi tu', 'permanentka?'],
+    decision: ['Potrebuje vaše fitko', 'softvér na mieru?', 'Sprievodca výberom'],
     member: ['Posledné miesto.', 'Kto ho získa?', 'Aplikácie pre členov'],
     staff: ['Jedno prerušenie.', 'Všetky pobočky.', 'Systém pre fitká'],
-    sync: ['Platí vstup', 'v oboch fitkách?', 'Vyskúšajte API'],
+    sync: ['Platí vstup', 'v oboch fitkách?', 'API pre fitká'],
     access: ['Z mobilu', 'cez turniket.', 'Vstupné systémy a IoT'],
   },
 }
 
-// Reuse the production font subsets (including Slovak accents) and the handset geometry.
+const files = {
+  social: 'river-club', guide: 'club-floor-detail', api: 'club-entry-detail',
+  decision: 'overhead', member: 'club-studio-detail', staff: 'club-desk-detail',
+  sync: 'river-club', access: 'club-entry-detail',
+}
 const siteCss = await readFile(new URL('../assets/css/main.css', import.meta.url), 'utf8')
-const fonts = siteCss.match(/@font-face\s*{[^}]+}/g).filter(font => /Big Shoulders|Inter|JetBrains Mono/.test(font)).join('\n')
+const studio = await readFile(new URL('../assets/css/dev.css', import.meta.url), 'utf8')
+const fonts = (siteCss + studio).match(/@font-face\s*{[^}]+}/g)
+  .filter(font => /Archivo|Inter|JetBrains Mono|Big Shoulders/.test(font)).join('\n')
+const mark = (await readFile(new URL('../components/dev/DevWordmark.vue', import.meta.url), 'utf8')).match(/<svg[\s\S]+?<\/svg>/)[0]
 const css = `
 ${fonts}
 *{box-sizing:border-box}
-body{margin:0;background:#0a0b0a;color:#f8f9f5;--lime:#ccff00;font-family:Inter,sans-serif;overflow:hidden}
+body{margin:0;background:#0b0e0c;color:#f6f7f4;--lime:#ccff00;font-family:Archivo,sans-serif;overflow:hidden}
 main{width:100vw;height:100vh;overflow:hidden;position:relative;isolation:isolate}
-figure{margin:0;position:absolute;inset:0 0 0 auto;z-index:-1}
-figure>img{width:100%;height:100%;object-fit:cover}
-.phone{aspect-ratio:1672/941}
-.device{position:absolute;left:66.09%;top:7.33%;width:19.74%;height:75.98%;transform-origin:0 0;transform:matrix(1,.104,-.1215,1,0,0);border-radius:13% / 6%}
-.phone:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0a0b0a 0%,rgba(10,11,10,.75) 33%,transparent 61%)}
-header,footer{position:absolute;left:5.7vw;display:flex;align-items:center}
-header{top:8%;font-size:33px;font-weight:850;letter-spacing:-.05em}
-header span{font-weight:550;margin-left:.23em;color:var(--lime)}
-header i{background:var(--lime);width:54px;height:54px;margin-left:-4px;margin-right:8px;mask:url('/assets/logo.svg') center/contain no-repeat}
-footer{bottom:9%;font:600 23px 'JetBrains Mono',monospace;letter-spacing:-.025em}
-footer:before{content:'';width:27px;height:18px;margin-right:14px;transform:skew(-22deg);background:repeating-linear-gradient(90deg,var(--lime) 0 5px,transparent 5px 10px)}
-h1{font:700 105px/1.03 'Big Shoulders',sans-serif;position:absolute;top:50%;transform:translateY(-49%);left:5.7vw;text-transform:uppercase;letter-spacing:-.01em;white-space:nowrap;margin:0}
-b{display:block;font-weight:inherit}
-b:last-child{transform:skew(-9deg);transform-origin:left bottom;color:var(--lime)}
-:lang(sk) h1{line-height:1.1}
-.guide figure,.api figure{width:44%}
-.guide h1,.api h1{font-size:86px}
-.poster header{top:5%;font-size:39px}
-.poster header i{width:65px;height:65px}
-.poster h1{font-size:149px;top:14%;transform:none}
-.poster footer{font-size:30px;bottom:4%;right:5.7vw}
-.poster footer span{font:600 22px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:.04em;margin-left:auto}
-.poster figure{top:40%;left:0;bottom:12%;overflow:hidden}
-.poster .phone{left:auto;top:37%;bottom:10%;width:auto;right:4%}
-.poster .phone:after{background:linear-gradient(0deg,#0a0b0a,transparent 8%,transparent 94%,#0a0b0a),linear-gradient(90deg,#0a0b0a,transparent 27%,transparent 88%,#0a0b0a)}
-.poster figure:not(.phone) img{object-position:center 45%}
-.poster.staff{background:var(--lime);color:#0a0b0a}
-.staff b:last-child,.staff header span{color:inherit}
-.staff header i,.staff footer:before{background-color:#0a0b0a}
-.staff footer:before{background-image:repeating-linear-gradient(90deg,#0a0b0a 0 5px,var(--lime) 5px 10px)}
-.poster.staff .phone{inset:40% 5.7vw 11%;border-radius:20px;background:#0a0b0a;aspect-ratio:auto;container-type:size}
-.poster.staff .phone img{width:auto;height:100%;position:absolute;right:0}
-.poster.staff .phone img.device{width:35.075cqh;height:75.98%;right:auto;left:calc(100% - 60.25cqh)}
-.poster.staff .phone:after{background:linear-gradient(90deg,#0a0b0a,transparent 36%)}
+figure{margin:0;position:absolute;inset:0 0 0 auto;z-index:-1;width:61%;mask-image:linear-gradient(90deg,transparent 6%,#111 60%)}
+figure img{height:100%;width:100%;object-fit:cover}
+.social figure{width:58.5%;inset:0 -.5% 0 auto;mask-image:none}
+.social figure img,.sync figure img{object-fit:contain;filter:drop-shadow(0 26px 26px #050705a1)}
+.social,.sync{background:radial-gradient(ellipse at 68% 47%,#323933,transparent 58%),#0b0e0c}
+.social:before,.sync:before{content:'';position:absolute;inset:0 0 0 34%;z-index:-1;background:repeating-linear-gradient(30deg,transparent 0 42px,#b1c7bb12 42px 43px),repeating-linear-gradient(-30deg,transparent 0 42px,#b1c7bb12 42px 43px);mask-image:linear-gradient(to right,transparent,#111 65%)}
+header,h1,footer{position:absolute;left:5.7%}
+header{top:8%;display:flex;align-items:center;font-size:35px;font-weight:820;letter-spacing:-.055em;line-height:1}
+header svg{color:var(--lime);width:1.32em;height:1.32em;margin-right:.37em}
+header span{color:var(--lime);margin-left:.14em;font-weight:510;letter-spacing:-.064em}
+h1{top:50%;transform:translateY(-50%);margin:0;line-height:.998;letter-spacing:-.058em;font-size:98px;width:max-content;white-space:nowrap;word-spacing:.018em}
+h1 b{display:block;font-weight:560}
+h1 b:last-child{color:var(--lime)}
+:lang(sk) h1{line-height:1.06}
+footer{bottom:8%;display:flex;align-items:center;font:520 24px Archivo,sans-serif;letter-spacing:-.015em;color:#e3e7e1}
+footer:before{content:'';width:13px;height:13px;background:var(--lime);margin-right:15px;border-radius:2px}
+.poster header{top:5.4%;font-size:44px}
+.poster h1{top:15.2%;transform:none;font-size:135px}
+.poster figure{inset:39% 0 0;width:100%;mask-image:linear-gradient(0deg,#111 61%,transparent 100%)}
+.poster figure img{object-position:center 55%}
+.poster footer{left:0;bottom:0;padding:0 5.7%;width:100%;height:8.6%;background:#0b0e0c;font-size:25px;border-top:1px solid #ffffff3d}
+.poster footer span{margin-left:auto;font:500 27px Archivo;letter-spacing:-.025em}
+.poster.sync figure{inset:35.75% -1% 6.4%;width:102%;mask-image:none}
+.poster.sync:before{inset:32% 0 0;mask-image:linear-gradient(transparent,#111 40%)}
+.poster.access figure{inset:38.2% 0 0}
+.poster.member figure{inset:38% 0 0}
+.poster.staff figure{inset:37% 0 0}
+.poster.decision figure{inset:31% 0 0; mask-image:linear-gradient(0deg,#111 65%,transparent 96%)}
+.poster.member figure:after{content:'11 / 12';position:absolute;top:56%;left:5.7%;padding:20px 34px;border-radius:14px;background:#0b0e0c;color:var(--lime);font:560 57px Archivo;letter-spacing:-.042em}
 `
 
 function layout(locale, type, poster) {
   const title = copy[locale][type]
-  const phone = ['social', 'member', 'staff'].includes(type)
-  const photo = phone ? 'gym-floor' : ['access', 'api'].includes(type) ? 'club-entry' : type === 'sync' ? 'strength-class' : 'overhead'
-  const screen = type === 'member' ? 'member' : 'ops'
+  const suffix = ['sync', 'api'].includes(type) ? '/gym-api'
+    : ['guide', 'decision'].includes(type) ? '/gym-software-guide' : ''
   return `<!DOCTYPE html><html lang="${locale}"><meta charset="utf-8"><style>${css}</style>
     <main class="${type} ${poster ? 'poster' : ''}">
-      <header><i></i>LIFTAG<span>DEV</span></header>
+      <header>${mark}LIFTAG<span>Dev</span></header>
       <h1>${title.slice(0, poster ? 2 : 3).map(line => `<b>${line}</b>`).join('')}</h1>
-      <figure class="${phone ? 'phone' : ''}">
-        <img src="/images/dev/${photo}.webp">
-        ${phone ? `<img class="device" src="/images/dev/${screen}-${locale}.webp">` : ''}
-      </figure>
-      <footer>liftag.fit/${locale === 'sk' ? 'sk/' : ''}dev${['sync', 'api'].includes(type) ? '/gym-api' : ''}${poster ? `<span>${title[2]}</span>` : ''}</footer>
+      <figure><img src="/images/dev/${files[type]}.webp"></figure>
+      <footer>liftag.fit/${locale === 'sk' ? 'sk/' : ''}dev${suffix}${poster ? `<span>${title[2]}</span>` : ''}</footer>
     </main></html>`
 }
 
@@ -136,12 +135,12 @@ try {
       await page.evaluate(async max => {
         await Promise.all([...document.images].map(image => image.decode()))
         await document.fonts.ready
-        if (!document.fonts.check('700 90px "Big Shoulders"')) throw new Error('Display font unavailable.')
+        if (!document.fonts.check('560 90px Archivo')) throw new Error('Display font unavailable.')
         const heading = document.querySelector('h1')
         const size = parseFloat(getComputedStyle(heading).fontSize)
         const ratio = Math.min(1, max / heading.offsetWidth)
         heading.style.fontSize = Math.floor(size * ratio) + 'px'
-      }, poster ? 935 : kind === 'social' ? 628 : 565)
+      }, poster ? 940 : kind === 'social' ? 452 : 532)
       const png = await page.screenshot()
       const path = poster ? join(out, `${locale}-${kind}.png`) : join(root, 'images/dev', `${kind}-${locale}.jpg`)
       if (poster) await writeFile(path, png)

@@ -22,16 +22,16 @@ const font = (name, file, weight) => ['latin-ext', 'latin'].map(subset =>
   `@font-face{font-family:${name};font-weight:${weight};src:url('${inline('assets/fonts/' + file + '-' + subset + '.woff2', 'font/woff2')}');unicode-range:${subset === 'latin' ? 'U+0000-00FF,U+2000-206F' : 'U+0100-024F'}}`).join('')
 const copy = {
   en: [
-    ['Your gym.', 'Your software.', 'A platform built around your clubs.'],
-    ['One open spot.', 'Booked in the app.', 'Branded apps & gym SaaS'],
-    ['A valid pass?', 'Check the API.', 'Entry & turnstiles'],
-    ['We built LIFTAG.', 'See our work.', 'LIFTAG coach dashboard'],
+    ['One place left', 'in the 6 pm class.', 'A booking at River Club, our demo gym.'],
+    ['The next member', 'books in the app.', 'Member apps & gym software'],
+    ['One pass check', 'at the gate.', 'Gym API & access control'],
+    ['Our team also', 'built LIFTAG.', 'Coach workspace'],
     ['Custom software', 'for your gym.', 'Tell us what your team needs.'],
   ],
   sk: [
-    ['Vaše fitko.', 'Váš softvér.', 'Platforma podľa pravidiel vášho fitka.'],
-    ['Voľné miesto.', 'Rezervácia v appke.', 'Aplikácie pre členov a SaaS'],
-    ['Platí vstup?', 'Overí to API.', 'Vstupné systémy a turnikety'],
+    ['Posledné miesto', 'na lekcii o 18.00.', 'Rezervácia vo vzorovom fitku River Club.'],
+    ['Náhradník sa', 'prihlási v appke.', 'Aplikácie pre členov a SaaS'],
+    ['Pri vstupe sa overí', 'permanentka.', 'API a vstupné systémy'],
     ['Vytvorili sme', 'aj LIFTAG.', 'LIFTAG pre trénerov'],
     ['Softvér na mieru', 'pre vaše fitko.', 'Napíšte nám, čo váš tím potrebuje.'],
   ],
@@ -45,41 +45,36 @@ const scenes = [
   { duration: 4 },
 ]
 const css = `
-${font('Inter', 'inter', '300 900')}${font('Display', 'big-shoulders', '700')}${font('Mono', 'jetbrains-mono', '100 800')}
+${font('Inter', 'inter', '300 900')}${font('Display', 'archivo', '400 850')}${font('Mono', 'jetbrains-mono', '100 800')}
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;font:500 40px Inter;color:#f8f9f4;--ink:#090a08;--lime:#ccff00}
 #stage,#cap{position:absolute;inset:0;overflow:hidden}
 #stage{background:var(--ink)}
-.s2 #stage{background:var(--lime)}
-.s2{color:var(--ink)}
-.brand{position:absolute;top:172px;left:79px;display:flex;align-items:center;font-size:44px;font-weight:840;letter-spacing:-.05em}
+
+.brand{position:absolute;top:172px;left:79px;display:flex;align-items:center;font:820 48px/1 Display;letter-spacing:-.055em}
 .brand span{margin-left:9px;color:var(--lime);font-weight:540}
 .brand i{width:71px;height:71px;margin-right:10px;background:var(--lime);mask:url('${inline('assets/logo.svg', 'image/svg+xml')}') center/contain no-repeat}
 .title{position:absolute;top:310px;left:82px}
-h1{font:700 121px/1.055 Display;letter-spacing:-.01em;white-space:nowrap;margin:0;text-transform:uppercase}
+h1{font:555 115px/1.035 Display;letter-spacing:-.052em;white-space:nowrap;margin:0}
 :lang(sk) h1{line-height:1.115}
-em{display:block;color:var(--lime);font-style:normal;transform-origin:left bottom;transform:skew(-9deg)}
-.s2 em,.s2 .brand span{color:var(--ink)}
-.s2 .brand i{background:var(--ink)}
-.meta{position:absolute;top:621px;left:82px;width:878px;display:flex;gap:25px;align-items:center;font:650 30px Mono;text-transform:uppercase;letter-spacing:.025em}
+em{display:block;color:var(--lime);font-style:normal}
+
+.meta{position:absolute;top:621px;left:82px;width:878px;display:flex;gap:25px;align-items:center;font:540 33px Display;letter-spacing:-.025em}
 .meta strong{font-weight:650;margin-left:auto}
 .demo{position:absolute;left:82px;top:1500px;font:550 26px Mono;letter-spacing:.02em}
 #window{position:absolute;outline:6px solid #1e201e;box-shadow:0 0 0 9px #777a71,0 30px 60px -15px rgba(0,0,0,.4)}
 .s1 #window{border-radius:58px;outline:12px solid #151613;box-shadow:0 0 0 15px #66695e,0 0 0 18px #373a31,0 35px 60px #020302}
-.s1 .meta{top:290px;font-size:25px}
+.s1 .meta{top:290px;font-size:30px}
 .s1 .title{top:350px}
 .s1 .demo{transform-origin:left bottom;transform:rotate(-90deg);top:1440px}
 .s1 #stage:before{content:'';position:absolute;inset:0;opacity:.36;background:radial-gradient(circle,#666 1px,transparent 1.6px) center/30px 30px;mask-image:linear-gradient(transparent 25%,black,transparent 98%)}
 .s0 #stage{background:linear-gradient(#05060633 0%,#05060611 30%,#050606ee 72%,#050606 95%),url('${inline('images/dev/overhead.webp')}') center/cover}
 .s0 .title{top:1060px}
-.s4 .title{top:1040px}
+.s4 .title{top:1028px}
+.s4 #stage{background:radial-gradient(ellipse at 58% 33%,#303630,transparent 51%),var(--ink)}
 .s0 h1,.s4 h1{font-size:164px}
-.title p{font-size:38px;letter-spacing:-.03em;margin:40px 0}
-.title a{display:inline-block;font:700 40px Mono;background:var(--lime);border-radius:66px;color:var(--ink);padding:24px 48px;letter-spacing:-.025em}
-#cover{position:absolute;height:1060px;top:0;left:-825px;aspect-ratio:1672/941;background:url('${inline('images/dev/gym-floor.webp')}') center/cover;mask-image:linear-gradient(transparent,#000 17%,#000 85%,transparent)}
-#cover img{position:absolute;left:66.09%;top:7.33%;width:19.74%;height:75.98%;transform-origin:0 0;transform:matrix(1,.104,-.1215,1,0,0);border-radius:13% / 6%}
-#cover:after{content:'';position:absolute;inset:0;background:linear-gradient(100deg,#03050499 48%,transparent 67%)}
-#stripe{position:absolute;inset:-1% 26%;transform:skewX(-11deg);background:var(--lime);border-left:26px solid var(--ink);border-right:26px solid var(--ink)}
+.title p{font-size:38px;letter-spacing:-.03em;margin:35px 0;max-width:865px;line-height:1.28}
+.title a{display:inline-block;font:555 42px Display;background:var(--lime);border-radius:15px;color:var(--ink);padding:24px 48px;letter-spacing:-.025em}
 `
 
 async function layers(page, locale, index) {
@@ -87,9 +82,9 @@ async function layers(page, locale, index) {
   const { x, y, w, h, file } = scenes[index]
   const demo = index === 3 ? (locale === 'sk' ? 'LIFTAG · Vzorové údaje' : 'LIFTAG · Demo data')
     : locale === 'sk' ? 'River Club · Návrh aplikácie' : 'River Club · Product concept'
-  const parts = `<div id="stage">${index === 4 ? `<div id="cover"><img src="${inline('images/dev/ops-' + locale + '.webp')}"></div>` : ''}
+  const parts = `<div id="stage">
     ${file ? `<div id="window" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px"></div>` : ''}
-    <div class="brand"><i></i>LIFTAG<span>DEV</span></div>
+    <div class="brand"><i></i>LIFTAG<span>Dev</span></div>
     ${file ? `<div class="meta">${detail}<strong>0${index} / 03</strong></div><div class="demo">${demo}</div>` : ''}
   </div><div id="cap"><div class="title"><h1>${first}<em>${second}</em></h1>
    ${!file ? `<p>${detail}</p>` : ''}${index === 4 ? `<a>liftag.fit/${locale === 'sk' ? 'sk/' : ''}dev</a>` : ''}</div></div>`
@@ -124,43 +119,51 @@ async function cut(page, scene, i, locale) {
   const color = 'out_range=tv:out_color_matrix=bt709'
   still('back.png')
   still('cap.png')
-  still('stripe.png')
   filters.push(`[0:v]scale=iw:ih:${color},format=yuv420p,${hold}[base]`, `[1:v]format=rgba,${hold},fade=t=in:d=0.21:alpha=1[title]`)
   if (file) {
     const scale = `scale=${w}:${h}:flags=lanczos:${color},setsar=1,format=yuv420p`
     if (file === 'screens') {
       for (const [j, screen] of ['ops', 'member', 'access'].entries()) {
         input.push('-framerate', '30', '-i', join(root, 'images/dev', `${screen}-${locale}.webp`))
-        filters.push(`[${3+j}:v]${scale},${hold},trim=duration=2.2[v${j}]`)
+        filters.push(`[${2+j}:v]${scale},${hold},trim=duration=2.2[v${j}]`)
       }
       filters.push('[v0][v1]xfade=transition=slideleft:duration=0.3:offset=1.9[booking]',
         '[booking][v2]xfade=transition=slideleft:duration=0.3:offset=3.8[clip]')
       await page.setContent(`<style>body{margin:0;background:#000}div{background:white;border-radius:58px;width:${w}px;height:${h}px}</style><div></div>`)
       await page.screenshot({ path: scratch('mask.png'), clip: { x: 0, y: 0, width: w, height: h } })
       still('mask.png')
-      filters.push('[6:v]format=gray[mask]', '[clip][mask]alphamerge[window]')
+      filters.push('[5:v]format=gray[mask]', '[clip][mask]alphamerge[window]')
     } else if (file === 'reader') {
-      input.push('-i', join(root, 'images/dev/club-entry.webp'))
-      const sample = JSON.parse(readFileSync(join(root, 'dev/sandbox/v1/clubs/river/passes/day.json'), 'utf8'))
+      input.push('-i', join(root, 'images/dev/club-entry-detail.webp'))
+      const sample = JSON.parse(readFileSync(join(root, '../content/dev/sandbox/v1/clubs/river/passes/day.json'), 'utf8'))
       if (sample.sandbox !== true || sample.eligible !== true) throw new Error('Review the attached demo before rendering.')
       await page.setContent(`<style>${css} body{background:none}aside{position:absolute;inset:auto 0 0 0;background:#0b0c0bf2;color:#cf0;font:600 36px Mono;padding:26px 34px}</style>
         <div style="width:${w}px;height:${h}px;position:relative"><aside>GET · 200 OK &nbsp; "eligible": true</aside></div>`)
       await page.evaluate(() => document.fonts.ready)
       await page.screenshot({ path: scratch('answer.png'), omitBackground: true, clip: { x: 0, y: 0, width: w, height: h } })
       still('answer.png')
-      filters.push(`[3:v]crop=1268:958:46:2,scale=1880:1420:${color},zoompan=z='1+on*0.00072':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=120:s=${w}x${h}:fps=30,setsar=1[gate]`,
-        `[4:v]format=rgba,${hold},fade=t=in:st=1.05:d=0.22:alpha=1[answer]`, '[gate][answer]overlay[window]')
+      filters.push(`[2:v]crop=1298:980:12:8,scale=1880:1420:${color},zoompan=z='1+on*0.00072':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=120:s=${w}x${h}:fps=30,setsar=1[gate]`,
+        `[3:v]format=rgba,${hold},fade=t=in:st=1.05:d=0.22:alpha=1[answer]`, '[gate][answer]overlay[window]')
     } else {
       input.push('-threads', '2', '-ss', String(start), '-i', join(root, file))
-      filters.push(`[3:v]fps=30,crop=${crop},${scale}[window]`)
+      filters.push(`[2:v]fps=30,crop=${crop},${scale}[window]`)
     }
     filters.push(`[base][window]overlay=${x}:${y}[stage]`)
+  } else if (i === 4) {
+    // Travel from plan to model on the same physical camera path as /dev.
+    // 10 held frames, then one frame per pose. End on the high-res plate.
+    for (const asset of ['river-plan', 'river-orbit', 'river-club'])
+      input.push('-framerate', '30', '-i', join(root, 'images/dev', asset + '.webp'))
+    filters.push(
+      `[2:v]format=rgba,scale=876:656,${hold}[plan]`,
+      `[3:v]format=rgba,${hold},trim=end_frame=16,crop=iw/4:ih/4:x='mod(15-n,4)*ow':y='floor((15-n)/4)*oh',scale=1056:790,setpts=PTS+10/(30*TB)[turn]`,
+      `[4:v]format=rgba,scale=1056:790,${hold}[club]`,
+      "[base][plan]overlay=102:352:enable='lt(n,10)'[start]",
+      "[start][turn]overlay=12:247:enable='between(n,10,25)'[moving]",
+      "[moving][club]overlay=12:247:enable='gte(n,26)'[stage]",
+    )
   }
-  filters.push(`[${file ? 'stage' : 'base'}][title]overlay=y='64*pow(max(1-t/0.48,0),4)'[card]`)
-  // The cut lands at the middle of a diagonal wipe on the first and final beats.
-  const a = i === 1 || i === 4 ? 'between(t,0,0.17)' : '0'
-  const b = i === 0 || i === 3 ? `gt(t,${duration}-0.17)` : '0'
-  filters.push(`[card][2:v]overlay=x='if(lt(t,1),t,t-${duration})*6400':enable='${a}+${b}'[film]`)
+  filters.push(`[${file || i === 4 ? 'stage' : 'base'}][title]overlay=y='36*pow(max(1-t/0.32,0),4)'[film]`)
   ffmpeg([...input, '-filter_complex', filters.join(';'), '-map', '[film]', '-frames:v', String(duration * 30),
     '-c:v', 'libx264', '-threads', '2', '-crf', '17', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',
     '-color_range', 'tv', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', scratch(`scene-${i}.mp4`)])
@@ -196,8 +199,6 @@ function score() {
 const browser = await chromium.launch()
 try {
   const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } })
-  await page.setContent(`<style>${css}</style><div id="stripe"></div>`)
-  await page.screenshot({ path: scratch('stripe.png'), omitBackground: true })
   score()
   writeFileSync(scratch('cuts.txt'), scenes.map((_, i) => `file 'scene-${i}.mp4'`).join('\n'))
   for (const locale of Object.keys(copy)) {

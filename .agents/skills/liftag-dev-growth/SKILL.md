@@ -18,6 +18,7 @@ Start with [the operator guide](../../../docs/liftag-dev.md). Work from the repo
 
 ## Prepare the next decision
 
+- For a meeting or an offline walkthrough, [export and check River Club](../../../docs/liftag-dev-assets.md#take-the-demo-to-a-meeting). The single HTML file uses fictional data. Keep the private review desk, prospects and publication history separate. A local demo cannot pass the public release checks.
 - Choose a useful next action for each language. Check [search coverage](../../../docs/liftag-dev-search.md), localized landing links, [the API examples](../../../docs/liftag-dev-api.md) and [campaign artwork](../../../docs/liftag-dev-assets.md). Keep the generated attribution parameters intact.
 - When a queue runs out, use its next-edition brief. Retain the prior edition's receipt IDs and give genuinely new material a fresh ID. Verify claims, destination, matching artwork and focused tests before proposing distribution.
 - Return the run date, release status and holds, source coverage, actual outcomes, evidence links, draft IDs and private file locations. Separate verified enquiries, possible introductions and procurement opportunities.

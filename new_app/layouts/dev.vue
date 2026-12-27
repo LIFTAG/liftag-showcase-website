@@ -4,6 +4,7 @@ const { guide, api, service, track } = useDevLinks()
 const text = useDevText()
 const route = useRoute()
 const app = useNuxtApp()
+useHead({ link: [{ rel: 'preload', as: 'font', href: '/assets/fonts/archivo-latin.woff2', type: 'font/woff2', crossorigin: '' }] })
 
 // The router restores a prerendered page's query during suspense resolution.
 // Count the visit only once that hook has run and attribution is available.

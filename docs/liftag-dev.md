@@ -2,6 +2,16 @@
 
 LIFTAG Dev is a separate paid offering for independent gym owners and chains. Build a platform around the gym’s memberships, class and staff rules, deliver an app under its brand, create a private API or integrate compatible hardware with the installer. The LIFTAG workout app and equipment tools demonstrate what the team has already built. A gym can commission its own system without using them.
 
+## Give an owner a walkthrough
+
+For an in-person meeting without a connection, use the [standalone River Club demo](liftag-dev-assets.md#take-the-demo-to-a-meeting). It includes the model, booking flow, pass examples and a sample brief in both languages. The public website also includes the recordings, buyer’s guide and project form.
+
+1. Open `/dev` or `/sk/dev`. Switch from the cutaway to the floor plan and choose the class studio. Take the last place in River Club’s strength class. Reception and the model should both show 12 of 12.
+2. Try a failed update and resend it. The booking keeps the same reference even though the number of delivery attempts changes. Then try an expired pass at the entrance. A class booking alone does not grant entry. All decisions in this walkthrough reset locally.
+3. If the owner already has software, open `/dev/gym-api`. Compare a pass for this club with a pass for another location. A developer can copy a read-only request or download the API definition. Ask which supplier controls the real record.
+4. If the owner is weighing a purchase, use `/dev/gym-software-guide`. Pick supplier checks, enter measured minutes and try a pilot figure. The downloadable worksheet stays on the visitor’s device. A longer pilot can show extra work. No savings are assumed.
+5. Start with one project brief. Selecting a different service updates an untouched sample. Once the owner edits it, keep their wording. Leave member names, credentials and live access codes out of the brief.
+
 ## Start a run
 
 Use the repository root, Node 22.23 or newer and the same private workspace each time. The web build and its public assets contain no sales state.
@@ -23,7 +33,8 @@ For a new machine without a previous private workspace, use an absolute path out
 | Review discovery and sign-off | [Search and release checks](liftag-dev-search.md) | Verify both languages, canonical links and public answers before sharing |
 | Prepare organic distribution | [Campaign workflow](liftag-dev-growth.md) | Local drafts, proof links, preflight status, topic priorities and next edition |
 | Prepare visual assets | [Artwork and recordings](liftag-dev-assets.md) | Language-specific cards and 4:5 post images |
-| Walk through a custom project | [Offline pass-rule demo](../tools/liftag-dev/access-demo.html) | Compare a proposed rule across an app, kiosk and front desk |
+| Demonstrate the booking flow | [Standalone River Club](liftag-dev-assets.md#take-the-demo-to-a-meeting) | Use the site’s model and class example offline |
+| Test a membership rule | [Offline pass-rule demo](../tools/liftag-dev/access-demo.html) | Compare a proposed rule across an app, kiosk and front desk |
 | Process a requested reply | [Private enquiry workflow](liftag-dev-inbox.md) | Duplicate and opt-out checks, an editable reply and an opaque record ID |
 | Learn from outcomes | [Data inputs](liftag-dev-growth.md#connect-real-signals) | Aggregate views, brief starts, submissions, qualifications and wins without message text |
 

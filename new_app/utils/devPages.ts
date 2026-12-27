@@ -3,9 +3,9 @@ import { siteLocalePath, SITE_LANGUAGES } from './siteLocale.ts'
 
 /** Dates are editorial. A rebuild alone does not change the sitemap or article. */
 export const DEV_PAGES = {
-  service: { path: '/dev', lastmod: '2026-12-26' },
-  api: { path: '/dev/gym-api', lastmod: '2026-12-26' },
-  guide: { path: '/dev/gym-software-guide', lastmod: '2026-12-26', published: '2026-12-26' },
+  service: { path: '/dev', lastmod: '2026-12-27' },
+  api: { path: '/dev/gym-api', lastmod: '2026-12-27' },
+  guide: { path: '/dev/gym-software-guide', lastmod: '2026-12-27', published: '2026-12-26' },
 } as const
 
 // Static delivery bypasses the document handler. Set canonical headers on the

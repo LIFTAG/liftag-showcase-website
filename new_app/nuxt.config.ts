@@ -294,6 +294,12 @@ export default defineNuxtConfig({
     '/api/og/guide': { headers: { 'cache-control': LONG_CACHE } },
   }),
   nitro: {
+    // Keep /dev out of the root public directory. The dev server redirects
+    // directory names to a trailing slash before our canonical router runs.
+    publicAssets: [{
+      dir: fileURLToPath(new URL('./content/dev/sandbox', import.meta.url)),
+      baseURL: '/dev/sandbox',
+    }],
     compressPublicAssets: true,
     prerender: {
       // Nuxt prerenders pages without a parameter by itself. The rest are listed:

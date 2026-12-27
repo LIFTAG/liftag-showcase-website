@@ -1,5 +1,5 @@
 // Concept artwork for River Club, a fictional gym. Build the UI in the local
-// font stack so the phone, OG cards, video and campaign images stay in sync.
+// font stack for the member, manager and entry examples in the studio film.
 const copy = {
   en: {
     demo: 'Demo', ops: 'Club overview', visits: 'Visits today', members: 'Active members',

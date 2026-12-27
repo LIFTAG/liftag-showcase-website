@@ -47,6 +47,7 @@ export function devMarkdown(page: keyof typeof DEV_PAGES, locale: SiteLocale): s
     )
   } else if (page === 'guide') {
     blocks.push(`${link('LIFTAG', '/about')} · ${DEV_PAGES.guide.published}`)
+    blocks.push(`## ${guide.comparison}`, guide.situation)
     for (const section of guide.sections) {
       blocks.push(`## ${section.title}`, section.body, section.points.map(point => `- ${point}`).join('\n'))
     }

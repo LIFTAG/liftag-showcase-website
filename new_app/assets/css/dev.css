@@ -1,29 +1,53 @@
-/* Shared framing for the service and buyer's guide. Keep these out of the app shell. */
+/* The studio has its own display face. Keep the two subsets local. */
+@font-face {
+  font-family: Archivo;
+  font-style: normal;
+  font-stretch: 87.5% 112.5%;
+  font-weight: 400 850;
+  font-display: swap;
+  src: url('/assets/fonts/archivo-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: Archivo;
+  font-style: normal;
+  font-stretch: 87.5% 112.5%;
+  font-weight: 400 850;
+  font-display: swap;
+  src: url('/assets/fonts/archivo-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 .dv {
-  --dv-bg: oklch(14.4% .004 124);
-  --dv-panel: oklch(18% .004 124);
-  --dv-fg: oklch(97.8% .004 124);
-  --dv-muted: oklch(76.5% .005 124);
-  --dv-line: rgb(228 236 225 / .16);
+  --dv-bg: oklch(15.6% .005 144);
+  --dv-panel: oklch(20.3% .006 144);
+  --dv-fg: oklch(97.1% .005 116);
+  --dv-muted: oklch(75% .009 132);
+  --dv-sub: oklch(68% .009 132);
+  --dv-line: rgb(222 231 222 / .164);
   --dv-accent: var(--liftag-primary);
-  --dv-display: var(--liftag-font-nav);
-  --dv-gap: clamp(24px, 5.3vw, 100px);
-  --dv-bar: clamp(72px, 5.7vw, 90px);
-  --dv-space: clamp(76px, 8.6vw, 160px);
+  --dv-display: Archivo, var(--liftag-font-body);
+  --dv-gap: clamp(24px, 5.55vw, 106px);
+  --dv-bar: clamp(76px, 5.9vw, 92px);
+  --dv-space: clamp(78px, 8.6vw, 152px);
+  --dv-fine: 500 .71rem/1.45 var(--liftag-font-mono);
+  --dv-ease: cubic-bezier(.2, .8, .2, 1);
   background: var(--dv-bg);
   color: var(--dv-fg);
-  letter-spacing: -.02em;
+  letter-spacing: -.018em;
+  color-scheme: dark;
 }
-.dv :where(a, button, input, textarea, select, summary):focus-visible {
+.dv :where(a, button, input, textarea, select, summary, video):focus-visible {
   outline: 2px solid var(--dv-accent);
   outline-offset: 5px;
 }
 .dv :where(h1, h2, h3, p, ul, ol, figure, dl, dd) { margin: 0; }
-.dv :where(a) { color: inherit; text-underline-offset: .2em; }
+.dv :where(a) { color: inherit; text-underline-offset: .24em; }
 .dv :where(button) { font: inherit; }
-.dv :where(h1, h2, h3) { text-wrap: balance; }
+.dv button:disabled { cursor: default; }
+.dv :where(h1, h2, h3) { font-family: var(--dv-display); text-wrap: balance; }
+.dv :where(p) { text-wrap: pretty; }
 .dv main:focus { outline: none; }
-.dv :where(section, .dv-reading)[id] { scroll-margin-top: 18px; }
+.dv :where(section, .dv-reading)[id] { scroll-margin-top: 16px; }
 .dv .dv-skip {
   position: fixed;
   top: 10px;
@@ -36,7 +60,7 @@
 }
 .dv .dv-skip:focus { transform: none; }
 .dv-container {
-  width: min(1640px, calc(100% - 2 * var(--dv-gap)));
+  width: min(1580px, calc(100% - 2 * var(--dv-gap)));
   margin-inline: auto;
   padding-inline: var(--liftag-safe-left) var(--liftag-safe-right);
 }
@@ -45,43 +69,45 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  font: 600 .715rem/1.5 var(--liftag-font-mono);
-  text-transform: uppercase;
-  letter-spacing: .125em;
+  font-size: .865rem;
+  font-weight: 530;
+  line-height: 1.4;
+  letter-spacing: -.018em;
+  color: var(--dv-fg);
 }
 .dv-eyebrow::before {
   content: '';
-  width: 23px;
-  height: 13px;
-  margin-left: 3px;
-  background: repeating-linear-gradient(90deg, var(--dv-accent) 0 5px, transparent 5px 9px);
-  transform: skew(-25deg);
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--dv-accent);
+  border-radius: 2px;
 }
 .dv-heading {
-  margin-top: 24px;
-  font: 700 clamp(3.2rem, 6.3vw, 7.65rem)/1.01 var(--dv-display);
-  letter-spacing: -.015em;
-  text-transform: uppercase;
+  margin-top: clamp(19px, 1.95vw, 34px);
+  font: 545 clamp(2.85rem, 5.05vw, 5.68rem)/1.04 var(--dv-display);
+  letter-spacing: -.05em;
+  word-spacing: .02em;
 }
 .dv-heading em { color: var(--dv-accent); font-style: normal; }
-.dv-heading:lang(sk) { line-height: 1.12; }
-.dv-body { max-width: 62ch; font-size: clamp(1rem, 1.2vw, 1.25rem); color: var(--dv-muted); line-height: 1.6; }
+.dv-heading:lang(sk) { line-height: 1.08; letter-spacing: -.048em; }
+.dv-body { max-width: 62ch; font-size: clamp(1rem, 1.155vw, 1.25rem); color: var(--dv-muted); line-height: 1.59; }
 .dv-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 56px;
-  gap: 20px;
-  padding: 0 26px;
-  color: var(--dv-bg);
+  min-height: 55px;
+  gap: 28px;
+  padding: 0 22px;
+  color: oklch(14.5% .012 116);
   background: var(--dv-accent);
-  font-size: .99rem;
-  font-weight: 680;
-  letter-spacing: -.025em;
+  font-size: .98rem;
+  font-weight: 620;
+  letter-spacing: -.032em;
   text-decoration: none;
   border: none;
-  border-radius: 100px;
-  transition: color .18s ease-out, background-color .18s ease-out;
+  border-radius: 9px;
+  transition: color .18s ease-out, background-color .18s ease-out, transform .2s var(--dv-ease);
 }
 .dv-button:disabled { opacity: .6; }
 .dv-arrow { flex-shrink: 0; }
@@ -91,9 +117,10 @@
   align-items: center;
   gap: 10px;
   color: var(--dv-accent);
-  font-size: .96rem;
-  font-weight: 600;
+  font-size: .965rem;
+  font-weight: 570;
   text-decoration: none;
+  letter-spacing: -.025em;
   line-height: 1.4;
   min-height: 44px;
 }
@@ -105,24 +132,25 @@
   --dv-accent: var(--dv-fg);
   color: var(--dv-fg);
   background: var(--dv-bg);
+  color-scheme: light;
 }
-.dv-footer { border-top: 1px solid var(--dv-line); padding-block: 42px calc(42px + var(--liftag-safe-bottom)); }
+.dv-footer { border-top: 1px solid var(--dv-line); padding-block: 36px calc(36px + var(--liftag-safe-bottom)); }
 .dv-footer .dv-container { display: flex; align-items: center; gap: clamp(1rem, 2.45vw, 3rem); flex-wrap: wrap; }
-.dv-footer a { display: flex; align-items: center; min-height: 44px; font-size: .85rem; text-decoration: none; }
+.dv-footer a { display: flex; align-items: center; min-height: 44px; font-size: .875rem; text-decoration: none; }
 .dv-footer a:first-child { margin-right: auto; }
-.dv-up { width: 46px; height: 46px; justify-content: center; border: 1px solid var(--dv-line); border-radius: 100%; }
+.dv-up { width: 46px; height: 46px; justify-content: center; border: 1px solid var(--dv-line); border-radius: 50%; }
 .dv-up svg { transform: rotate(-90deg); }
 @media (hover: hover) and (pointer: fine) {
   .dv-button:not(:disabled):hover { background-color: var(--dv-fg); }
-  .dv-bar .dv-button:hover { background-color: var(--dv-accent); }
   .dv-link:hover, .dv-footer a:not(:first-child):hover { text-decoration: underline; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .dv-button:not(:disabled):active { transform: scale(.977); transition-duration: 85ms; }
   .dv-button .dv-arrow, .dv-link .dv-arrow, .dv-up .dv-arrow { transition: transform 230ms var(--ease-out-quart); }
   @media (hover: hover) and (pointer: fine) {
     .dv .dv-button:not(:disabled):hover .dv-arrow { transform: translate(2px, -2px) rotate(-45deg); }
     .dv-link:hover .dv-arrow { transform: translateX(4px); }
-    .dv-up:hover .dv-arrow { transform: translateY(-3px) rotate(-90deg); }
+    .dv-up:hover svg { transform: translateY(-3px) rotate(-90deg); }
   }
   @supports (animation-timeline: view()) {
     .dv-reveal {
@@ -132,14 +160,14 @@
     }
   }
 }
-@keyframes dv-reveal { from { opacity: .8; transform: translateY(28px); } to { opacity: 1; transform: none; } }
+@keyframes dv-reveal { from { opacity: .78; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 @media (max-width: 850px) {
-  .dv { --dv-bar: 66px; --dv-gap: clamp(19px, 5vw, 38px); }
+  .dv { --dv-bar: 66px; --dv-gap: clamp(20px, 5vw, 38px); --dv-space: clamp(60px, 11vw, 94px); }
   .dv-footer .dv-container { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 12px; }
   .dv-footer a:first-child { grid-column: 1; margin-bottom: 12px; }
   .dv-up { grid-column: 2; grid-row: 1; justify-self: end; margin-bottom: 12px; }
-  .dv-eyebrow { font-size: .66rem; }
-  .dv-heading { margin-top: 19px; font-size: clamp(2.85rem, 10.4vw, 4.5rem); }
+  .dv-eyebrow { font-size: .8rem; }
+  .dv-heading { font-size: clamp(2.45rem, 9.84vw, 4.5rem); }
 }
 @media print {
   .dv-bar, .dv-footer, .dv-skip { display: none; }

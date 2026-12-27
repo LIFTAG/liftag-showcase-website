@@ -16,9 +16,13 @@ At partner gyms, LIFTAG goes a step further. Each machine carries an NFC tag and
 
 [LIFTAG Dev](https://liftag.fit/dev) is the team's separate custom development business for gym owners and operators. It builds SaaS platforms around a gym's membership rules and staff workflows, branded member apps, custom APIs and IoT integrations such as QR access through a turnstile. Each project is scoped and quoted individually. Connecting a gym's existing tools or hardware depends on supplier support and permissions.
 
-The [gym API sandbox](https://liftag.fit/dev/gym-api) lets developers check whether a fictional pass covers a club and read how many spots remain in a class. A pass can be valid, expired or for another location. The [OpenAPI definition](https://liftag.fit/dev/sandbox/openapi.json) lists the read-only GET requests and example JSON responses. These public files use fixed data, require no credentials and cannot open a gate or make a booking. A private integration for a real gym requires separate development.
+In the [River Club demo](https://liftag.fit/dev#services), a member takes the last place in a class. The front desk sees the updated register. If a delivery fails, staff can retry it without booking the member twice. Entry eligibility is a separate check. River Club is a fictional example, not a customer or a deployed access system.
+
+The [gym API sandbox](https://liftag.fit/dev/gym-api) lets developers check whether a fictional pass covers a club and read how many spots remain in a class. A pass can be valid, expired or for another location. Each example includes cURL and JavaScript. The [OpenAPI definition](https://liftag.fit/dev/sandbox/openapi.json) lists the read-only GET requests and example JSON responses. These public files use fixed data, require no credentials and cannot open a gate or make a booking. A private integration for a real gym requires separate development.
 
 The [LIFTAG workout app](https://liftag.fit/demo) and [gym dashboard](https://liftag.fit/for-gyms) are examples of the team's previous work. Scanning a QR sticker on a machine opens an exercise. QR entry at a gate is a separate access-control project. A gym can commission software from LIFTAG Dev without adopting the workout app. The [gym software guide](https://liftag.fit/dev/gym-software-guide) helps owners compare buying, connecting and building, with sample project briefs.
+
+Owners can use the guide to compare time spent on a task before and during a pilot, then print or download a worksheet for supplier meetings. The calculation uses the owner's inputs and assumes no savings.
 
 To discuss a custom project, [describe the workflow](https://liftag.fit/dev#brief), the people involved and the systems in use. Leave out member details and credentials.
 

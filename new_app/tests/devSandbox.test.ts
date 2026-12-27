@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { devSandboxOpenApiPath, devSandboxScenarios, fetchDevSandbox } from '../utils/devSandbox.ts'
 
 function publicJson(path: string) {
-  return JSON.parse(readFileSync(new URL(`../public${path}`, import.meta.url), 'utf8'))
+  return JSON.parse(readFileSync(new URL(`../content${path}`, import.meta.url), 'utf8'))
 }
+
+test('the public folder cannot shadow the canonical studio route in development', () => {
+  assert.equal(existsSync(new URL('../public/dev', import.meta.url)), false)
+})
 
 const spec = publicJson(devSandboxOpenApiPath)
 const passPath = '/clubs/{clubId}/passes/{passId}.json'

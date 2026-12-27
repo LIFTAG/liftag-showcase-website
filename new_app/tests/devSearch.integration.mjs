@@ -81,6 +81,11 @@ for (const locale of ['en', 'sk']) {
       assert.ok(html.includes(`href="${service}#brief"`), path)
     } else {
       assert.ok(html.includes('id="brief"'), path)
+      assert.match(html, /<a\b[^>]*class="dv-run"[^>]*href="\/images\/dev\/dashboard\.mp4"/)
+      for (const control of ['dv-toggle', 'dv-device', 'demo-act']) {
+        const tag = html.match(/<button\b[^>]*>/g)?.find(item => item.includes(control))
+        assert.ok(tag && /\bdisabled\b/.test(tag), path + ' · ' + control)
+      }
       assert.equal(entity('Service')?.availableChannel?.serviceUrl, `${url}#brief`)
       assert.ok(html.includes(`href="${service}/gym-software-guide"`), path)
       assert.ok(html.includes(`href="${service}/gym-api"`), path)

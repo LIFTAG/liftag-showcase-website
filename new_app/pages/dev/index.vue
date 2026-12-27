@@ -8,14 +8,16 @@ definePageMeta({ layout: 'dev', key: 'liftag-dev' })
 const { locale } = useSiteLocale()
 const copy = computed(() => devService[locale.value])
 const project = shallowRef<DevProject>('other')
+const section = shallowRef(0)
+const club = useDevClub()
 useLiftagDevSeo(() => copy.value)
-useHead({ link: [{ rel: 'preload', as: 'image', href: '/images/dev/gym-floor.webp', fetchpriority: 'high' }] })
+useHead({ link: [{ rel: 'preload', as: 'image', href: '/images/dev/river-club.webp', fetchpriority: 'high' }] })
 </script>
 
 <template>
   <div>
-    <DevHero :intro="copy.intro" />
-    <DevServices :items="copy.services" @choose="project = $event" />
+    <DevHero :intro="copy.intro" :club="club" @tour="section = $event" />
+    <DevServices v-model:active="section" :items="copy.services" :club="club" @choose="project = $event" />
     <DevWork :items="copy.proof" />
     <DevProcess :steps="copy.steps" />
     <DevFaq :items="copy.faq" />

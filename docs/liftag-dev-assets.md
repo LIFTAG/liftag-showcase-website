@@ -2,20 +2,51 @@
 
 ## What the visitor sees
 
-The gym settings are original illustrations made with native ChatGPT ImageGen. They depict no named customer. River Club is a fictional example that shows how a branded platform could work. The phone displays are [rendered from code](../new_app/scripts/dev-screens.mjs). The waiting list, booking updates and gate interactions use sample data. The separate LIFTAG app, dashboard and coaching recordings show real work by the team. Keep those distinctions in captions and sales materials.
+River Club is a fictional gym. The [Blender scene](../tools/liftag-dev/render-club.py) combines LIFTAG’s own [gym equipment models](../new_app/public/assets/gym3d) with a new building, stations, class studio, reception desk and entry lanes. The member, staff, API and entry examples use sample data. The separate LIFTAG app, dashboard and coaching recordings show real work by the team on demo accounts. Keep these distinctions in captions and sales materials.
 
 | File under `new_app/public/` | Role |
 | --- | --- |
-| [images/dev/gym-floor.webp](../new_app/public/images/dev/gym-floor.webp) | Handset and gym setting, 1672 × 941. Keep the aspect ratio fixed for the display transform. |
-| [images/dev/strength-class.webp](../new_app/public/images/dev/strength-class.webp) | Strength class illustration in the sample pass |
-| [images/dev/overhead.webp](../new_app/public/images/dev/overhead.webp) | Buyer’s guide cover |
-| [images/dev/club-entry.webp](../new_app/public/images/dev/club-entry.webp) | Turnstile concept for the API page and entry demonstration |
-| `images/dev/{ops,member,access}-{en,sk}.webp` | Three bilingual concept screens. The [hero component](../new_app/components/dev/DevHero.vue) aligns them with the glass. |
-| [assets/videos/gym-scan-flow.mp4](../new_app/public/assets/videos/gym-scan-flow.mp4) | Existing app scan recording |
-| [images/dev/dashboard.mp4](../new_app/public/images/dev/dashboard.mp4), [images/dev/coach.mp4](../new_app/public/images/dev/coach.mp4) | Cropped product recordings. The matching WebP files are video posters. |
+| [river-club.webp](../new_app/public/images/dev/river-club.webp) and [river-plan.webp](../new_app/public/images/dev/river-plan.webp) | Cutaway and floor plan with the same desk, studio and entrance |
+| [river-orbit.webp](../new_app/public/images/dev/river-orbit.webp) | Sixteen camera poses packed into one 4 × 4 image. The studio loads this on intent and skips it for reduced motion, data saver or slow connections. |
+| `images/dev/club-{desk,entry,floor,studio}-detail.webp` | Four close-ups from the same scene for the site, link cards and campaigns |
+| [strength-class.webp](../new_app/public/images/dev/strength-class.webp) and [club-entry.webp](../new_app/public/images/dev/club-entry.webp) | Class and gate illustrations for the sample phone screens |
+| [overhead.webp](../new_app/public/images/dev/overhead.webp) | Illustrated gym floor used in the project process, buyer campaign and film |
+| `images/dev/{ops,member,access}-{en,sk}.webp` | Bilingual [concept screens](../new_app/scripts/dev-screens.mjs) used in the film |
+| [gym-scan-flow.mp4](../new_app/public/assets/videos/gym-scan-flow.mp4) | Existing app scan recording |
+| [dashboard.mp4](../new_app/public/images/dev/dashboard.mp4), [coach.mp4](../new_app/public/images/dev/coach.mp4) | Cropped product recordings. The matching WebP files are video posters. |
 | [social-en.jpg](../new_app/public/images/dev/social-en.jpg), [social-sk.jpg](../new_app/public/images/dev/social-sk.jpg) | Studio link cards |
 | [guide-en.jpg](../new_app/public/images/dev/guide-en.jpg), [guide-sk.jpg](../new_app/public/images/dev/guide-sk.jpg) | Buyer’s guide link cards |
 | [api-en.jpg](../new_app/public/images/dev/api-en.jpg), [api-sk.jpg](../new_app/public/images/dev/api-sk.jpg) | API link cards |
+
+## Reproduce the model
+
+The optimized WebPs are checked in. Building the website needs neither Blender nor a GPU. To edit the model, run Blender 5 with Cycles from the repository root. Respect the workstation render queue. Put intermediate PNGs outside the checkout. The commands below use the workstation’s CUDA device. Omit the final `CUDA` on both Blender invocations to render on CPU.
+
+```powershell
+$frames = 'D:\T3\Temp\river-club'
+blender -b --factory-startup -t 2 --python-exit-code 1 --python tools/liftag-dev/render-club.py -- $frames 1984 38 club plan entry floor desk studio CUDA
+node new_app/scripts/dev-model.mjs $frames
+blender -b --factory-startup -t 2 --python-exit-code 1 --python tools/liftag-dev/render-club.py -- $frames 768 8 orbit CUDA
+node new_app/scripts/dev-model.mjs $frames --orbit
+```
+
+When a room or camera moves, use the `PIN` coordinates in the Blender log to update both projections and check the room outlines in [DevClubModel.vue](../new_app/components/dev/DevClubModel.vue). The [camera controller](../new_app/composables/useClubCamera.ts) uses the same 16 intermediate views in both directions. Check the transition, switch back mid-turn, and try the floor plan with motion disabled. The initial render must work without the intermediate views. The local Archivo subsets use the [SIL Open Font License](../new_app/public/assets/fonts/archivo-OFL.txt).
+
+## Take the demo to a meeting
+
+Run this from the repository root with the usual site dependencies and Playwright engines installed.
+
+```powershell
+$workspace = 'D:\T3\LIFTAG-Dev'
+pnpm.cmd dev:demo --workspace $workspace
+node new_app/tests/devDemo.integration.mjs "$workspace\river-club.html"
+```
+
+Open `river-club.html` in a browser. This one file contains the model, camera movement, booking and retry controls, and three pass examples. The language switch preserves the current demonstration. A saved link can end in `#en` or `#sk`. Pick a service, then select the project link to see an example brief for that service. The address opens the visitor’s email app only if selected. No submission takes place inside the demo.
+
+The [exporter](../new_app/scripts/dev-demo.mjs) compiles the actual Vue components into the [meeting view](../tools/liftag-dev/RiverClub.vue), including the local fonts and artwork. It does not read any lead files. The app has no tracker, remote imports, form or backend. The API panel displays embedded sample responses. Use the public API sandbox to demonstrate HTTP requests after launch.
+
+Regenerate after changing the shared components, messages, assets or examples. The integration check blocks external requests and exercises the booking, retry, entry and language controls. Run `dev:reach` again to show current local materials in the review desk. Keep the desk and the rest of the private workspace out of any materials sent to a potential customer.
 
 ## Reproduce the campaign kit
 
@@ -45,7 +76,7 @@ ffmpeg -ss 4.86 -i assets/videos/macbook-coach.mp4 -vf crop=1440:772:0:84 -frame
 
 ## ImageGen prompts
 
-The original PNGs are kept outside the site build in the workspace’s `source-images` directory. Generated photos can vary. When changing the handset, update the screen coordinates in the hero and the renderer together.
+The original illustrations were produced with ChatGPT ImageGen. Their PNGs are kept outside the website in the workspace’s `source-images` directory. The old gym-floor handset is retained there only as a source reference. The current studio uses the rendered River Club model above.
 
 ### gym-floor.png
 

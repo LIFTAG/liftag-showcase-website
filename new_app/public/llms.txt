@@ -10,8 +10,9 @@ Relevant use cases include gym set logging, NFC/QR machine tags, free iOS/Androi
 
 [LIFTAG Dev](https://liftag.fit/dev) is the team's separate custom development business for gyms. Owners can commission a SaaS platform, branded member app, custom API or IoT integration such as QR entry at a turnstile. Each project gets its own quote. Integrations depend on vendor support and permissions. The [LIFTAG workout app](https://liftag.fit/demo) and [gym dashboard](https://liftag.fit/for-gyms) showcase the team's work. Neither is required for a project.
 
-- [Gym API sandbox](https://liftag.fit/dev/gym-api) shows membership eligibility and class availability using fictional data. The [OpenAPI file](https://liftag.fit/dev/sandbox/openapi.json) describes read-only examples that require no credentials and cannot operate gates or reserve places.
-- [Gym software guide](https://liftag.fit/dev/gym-software-guide) helps an owner decide whether to use an existing product or commission a build. It includes example project briefs.
+- [River Club demo](https://liftag.fit/dev#services) follows a fictional class booking through the member app and staff system. A separate example checks a pass for entry.
+- [Gym API sandbox](https://liftag.fit/dev/gym-api) shows membership eligibility and class availability with cURL and JavaScript examples. The [OpenAPI file](https://liftag.fit/dev/sandbox/openapi.json) describes read-only fictional data that requires no credentials and cannot operate gates or reserve places.
+- [Gym software guide](https://liftag.fit/dev/gym-software-guide) compares buying, connecting existing tools and commissioning a build. It includes a staff time calculator, a downloadable supplier worksheet and example project briefs.
 - [Describe a project](https://liftag.fit/dev#brief) to request a discussion with LIFTAG Dev.
 - Slovensky · [Vývoj softvéru pre fitká](https://liftag.fit/sk/dev) · [Ukážka API pre fitká](https://liftag.fit/sk/dev/gym-api) · [Ako vybrať softvér pre fitko](https://liftag.fit/sk/dev/gym-software-guide) · [Zadať projekt](https://liftag.fit/sk/dev#brief)
 - Markdown · [Service](https://liftag.fit/dev.md) · [API examples](https://liftag.fit/dev/gym-api.md) · [Guide](https://liftag.fit/dev/gym-software-guide.md)

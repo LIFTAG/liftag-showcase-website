@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const text = useDevText()
+const ready = useDevReady()
 const { service, guide, api } = useDevLinks()
 const menu = shallowRef(false)
 const toggle = useTemplateRef<HTMLButtonElement>('toggle')
@@ -41,7 +42,7 @@ function onFocusOut(event: FocusEvent) {
         <a class="dv-button dv-talk" :href="service('#brief')" @click="menu = false">
           {{ text('talk') }} <DevArrow />
         </a>
-        <button ref="toggle" type="button" class="dv-toggle" :aria-expanded="menu" :aria-controls="menuId"
+        <button ref="toggle" type="button" class="dv-toggle" :disabled="!ready" :aria-expanded="menu" :aria-controls="menuId"
           :aria-label="text(menu ? 'closeMenu' : 'menu')" @click="toggleMenu">
           <span /><span />
         </button>
@@ -73,8 +74,8 @@ function onFocusOut(event: FocusEvent) {
 .dv-bar__end { gap: clamp(.5rem, 1.4vw, 1.7rem); }
 .dv-links { gap: clamp(20px, 2.4vw, 48px); }
 .dv-links a, .dv-drawer a {
-  color: var(--dv-fg);
-  font-size: .9rem;
+  color: oklch(86% .005 136);
+  font-size: .91rem;
   font-weight: 510;
   letter-spacing: -.02em;
   text-decoration: none;
@@ -87,13 +88,21 @@ function onFocusOut(event: FocusEvent) {
   min-height: 44px;
   padding: 0 20px;
   gap: 14px;
-  background: var(--dv-fg);
+  border: 1px solid oklch(95% .005 144 / .37);
+  color: var(--dv-fg);
+  background: transparent;
+  border-radius: 8px;
   font-size: .875rem;
 }
-.dv-talk .dv-arrow { width: 18px; transform: rotate(-45deg); }
+.dv-talk .dv-arrow { width: 17px; color: var(--dv-accent); transform: rotate(-45deg); }
+@media (hover: hover) and (pointer: fine) {
+  .dv-bar .dv-talk:hover { background: var(--dv-fg); color: var(--dv-bg); }
+  .dv-talk:hover .dv-arrow { color: currentColor; }
+}
 .dv-toggle, .dv-drawer, .dv-cover { display: none; }
 @media (max-width: 1080px) {
   .dv-links { display: none; }
+  .dv-bar__end { margin-right: -10px; }
   .dv-toggle {
     display: grid;
     place-content: center;
@@ -103,7 +112,6 @@ function onFocusOut(event: FocusEvent) {
     border: 0;
     background: transparent;
     color: var(--dv-fg);
-    margin-right: -10px;
   }
   .dv-toggle span { display: block; width: 24px; height: 2px; background: currentColor; }
   .dv-toggle[aria-expanded=true] span:first-child { transform: translateY(4px) rotate(45deg); }
@@ -122,8 +130,8 @@ function onFocusOut(event: FocusEvent) {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font: 700 2rem/1.1 var(--dv-display);
-    text-transform: uppercase;
+    font: 530 1.65rem/1.1 var(--dv-display);
+    letter-spacing: -.05em;
     border-top: 1px solid var(--dv-line);
   }
   .dv-drawer a:last-child { color: var(--dv-accent); }

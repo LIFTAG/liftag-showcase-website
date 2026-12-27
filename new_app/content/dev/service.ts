@@ -1,7 +1,7 @@
 const en = {
   title: 'Custom Gym Software, SaaS & API Development | LIFTAG Dev',
   description: 'LIFTAG Dev builds custom SaaS for gyms and fitness chains, from membership platforms and branded apps to gym APIs and automated gate integrations.',
-  intro: 'We build a SaaS platform around how you run your clubs, from memberships and bookings to your own app, APIs and automated entry gates.',
+  intro: 'We build gym management software, branded member apps and the APIs that connect bookings, memberships and entry gates.',
   services: [
     {
       title: 'Member apps',
@@ -46,16 +46,16 @@ const en = {
   ],
   steps: [
     {
-      title: 'Walk us through one shift.',
-      body: 'Show us where staff lose time, who is involved and which software needs to stay. We check what your existing tools can already do.',
+      title: 'Walk us through a shift',
+      body: 'Pick a task your team does twice, like entering attendance in two systems. We check what your current software can handle and where staff still get stuck.',
     },
     {
-      title: 'Try the hardest part first.',
-      body: 'We map the screens, check technical access and agree on a first release, price and timeline. Your staff can try the key task in a prototype.',
+      title: 'Test the difficult case',
+      body: 'Your staff try a prototype with sample records. What happens when a pass expires after a booking? We check vendor access and agree on scope, cost and timing.',
     },
     {
-      title: 'Pilot it in one club.',
-      body: 'Test with a small team, compare the result with how you work today and fix the rough edges. Agree on support and rollout before expanding.',
+      title: 'Measure the pilot',
+      body: 'Run the workflow in one club. Compare the time spent and the corrections staff make before and after the change. Use that result to decide where to roll it out.',
     },
   ],
   faq: [
@@ -89,7 +89,7 @@ const en = {
 const sk = {
   title: 'Softvér, SaaS a API na mieru pre fitnescentrá | LIFTAG Dev',
   description: 'LIFTAG Dev vyvíja softvér na mieru pre fitká a siete fitnescentier. Členstvá, rezervácie, vlastná aplikácia, API aj prepojenie s turniketmi.',
-  intro: 'Vyvíjame platformy na mieru pre fitká a celé siete. Členstvá, rezervácie, vlastná aplikácia, API aj automatický vstup cez turnikety.',
+  intro: 'Vyvíjame systémy na správu fitiek, aplikácie pod vašou značkou a API, ktoré prepoja rezervácie, členstvá aj vstupné turnikety.',
   services: [
     {
       title: 'Aplikácie pre členov',
@@ -134,16 +134,16 @@ const sk = {
   ],
   steps: [
     {
-      title: 'Ukážte nám bežný deň.',
-      body: 'Kde personál stráca čas, koho sa to týka a ktoré systémy si potrebujete nechať? Zistíme, čo už dokážu vaše súčasné nástroje.',
+      title: 'Prejdeme si bežnú zmenu',
+      body: 'Vyberte činnosť, ktorú robíte dvakrát, napríklad zápis dochádzky do dvoch systémov. Zistíme, čo zvládne súčasný softvér a kde personál potrebuje pomoc.',
     },
     {
-      title: 'Overíme najťažšiu časť.',
-      body: 'Navrhneme obrazovky, preveríme prístupy a dohodneme rozsah prvej verzie, cenu aj termín. Kľúčovú úlohu si váš tím vyskúša v prototype.',
+      title: 'Otestujeme výnimku',
+      body: 'Čo ak členovi po rezervácii vyprší permanentka? Personál si to vyskúša v prototype so vzorovými údajmi. S dodávateľmi preveríme prístupy a s vami rozsah, cenu a termín.',
     },
     {
-      title: 'Začneme v jednej pobočke.',
-      body: 'S malým tímom porovnáme výsledok s dnešným postupom a doladíme detaily. Pred nasadením v ďalších pobočkách dohodneme podporu aj ďalšie kroky.',
+      title: 'Porovnáme výsledky',
+      body: 'Nový postup vyskúšame v jednej pobočke. Porovnáme čas aj počet opráv pred zmenou a po nej. Podľa výsledkov sa rozhodnete, kde má zmysel pokračovať.',
     },
   ],
   faq: [

@@ -237,7 +237,7 @@ function stub(url, options) {
   assert.equal(new URL(url).origin, origin)
   const { pathname } = new URL(url)
   if (pathname.startsWith('/dev/sandbox/')) {
-    return Response.json(JSON.parse(readFileSync(new URL('../../new_app/public' + pathname, import.meta.url), 'utf8')), {
+    return Response.json(JSON.parse(readFileSync(new URL('../../new_app/content' + pathname, import.meta.url), 'utf8')), {
       headers: { 'access-control-allow-origin': '*' },
     })
   }
@@ -327,6 +327,18 @@ test('the next edition follows evidence even after every current topic was used'
   assert.equal(exhausted.work[0].nextEdition.variant, 'staff')
   assert.match(review(exhausted), /substitute coach/)
   assert.equal(exhausted.work[1].status, 'review')
+})
+
+test('the campaign desk links an existing offline demo by language without lifting the distribution hold', t => {
+  const workspace = temporary(t)
+  const checks = releaseTargets.map(path => ({ path, status: 'http-404' }))
+  const report = { ...plan({ window, checks }), generatedAt: '2026-12-27T14:00:00Z' }
+  assert.doesNotMatch(desk(report, workspace), /river-club\.html|\.pdf|\.mp4/)
+  writeFileSync(join(workspace, 'river-club.html'), 'PRIVATE-DEMO-CONTENT')
+  const html = desk(report, workspace)
+  for (const locale of locales) assert.ok(html.includes(`href="../river-club.html#${locale}"`))
+  assert.ok(html.includes('Distribution on hold'))
+  assert.doesNotMatch(html, /PRIVATE-DEMO-CONTENT/)
 })
 
 test('operator research ages, stays separate from sales, and never accepts contact fields or duplicate sites', t => {
