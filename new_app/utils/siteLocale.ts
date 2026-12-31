@@ -49,8 +49,16 @@ export function sitePathLocale(path: string): SiteLocale | undefined {
   return path === '/sk' || path.startsWith('/sk/') ? 'sk' : 'en'
 }
 /** Explicit query wins; otherwise a localized public path is itself a locale preference. */
-export function siteLocalePreference(url: unknown, path: string, saved: unknown): SiteLocale | undefined {
-  return siteLocale(url) ?? sitePathLocale(path) ?? siteLocale(saved)
+export function siteLocalePreference(
+  url: unknown,
+  path: string,
+  saved: unknown,
+  query: Record<string, unknown> = {},
+): SiteLocale | undefined {
+  // A legacy exercise link with a gym but no language lets that gym choose
+  // when the visitor has no saved preference. Public catalog URLs stay stable.
+  const contextual = query.gym && path.startsWith('/exercises/')
+  return siteLocale(url) ?? (contextual ? undefined : sitePathLocale(path)) ?? siteLocale(saved)
 }
 export function siteLocalePath(path: string, locale: SiteLocale): string {
   const boundary = path.search(/[?#]/)

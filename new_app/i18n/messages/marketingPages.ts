@@ -124,8 +124,8 @@ export const en = {
     ],
     compare: {
       eyebrow: 'THE DECIDER',
-      title: 'The only free core in the category.',
-      lead: 'Liftd, ScanLiftLog, and RepTag all charge the gym a monthly platform fee. LIFTAG keeps listing, machine setup, and the dashboard to create NFC and QR codes free. Gyms buy the physical tags themselves.',
+      title: 'Free software for your gym.',
+      lead: 'With LIFTAG, listing your gym, setting up machines and creating NFC and QR codes are free. You buy the physical tags. Liftd and ScanLiftLog publish their prices. RepTag provides a quote.',
       label: 'Gym cost and tag comparison',
       link: 'Full QR + NFC comparison',
     },
@@ -257,8 +257,8 @@ export const sk = {
     ],
     compare: {
       eyebrow: 'ROZHODUJE',
-      title: 'Jediné základné funkcie zadarmo v tejto kategórii.',
-      lead: 'Liftd, ScanLiftLog a RepTag účtujú fitku mesačný poplatok. LIFTAG necháva profil, nastavenie strojov a nástroj na tvorbu NFC a QR kódov zadarmo. Fyzické štítky si fitká kupujú samy.',
+      title: 'Softvér pre tvoje fitko zadarmo.',
+      lead: 'V LIFTAG si zadarmo vytvoríš profil fitka, nastavíš stroje a vygeneruješ NFC a QR kódy. Fyzické štítky si kupuješ sám. Liftd a ScanLiftLog zverejňujú cenník. RepTag pripraví ponuku na vyžiadanie.',
       label: 'Porovnanie nákladov fitka a štítkov',
       link: 'Úplné porovnanie QR + NFC',
     },

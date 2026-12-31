@@ -50,9 +50,8 @@ if (context && !preference.value && gymMachine.value?.locale && gymMachine.value
     redirectCode: 302,
     replace: true,
   })
-}
-// Keep resolved gym context when canonicalizing UUID links to catalog slugs.
-if (exercise.value.slug && exercise.value.slug !== param) {
+} else if (exercise.value.slug && exercise.value.slug !== param) {
+  // The language redirect above already canonicalizes the slug.
   await navigateTo(detailPath(exercise.value.slug), { redirectCode: 301, replace: true })
 }
 

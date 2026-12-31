@@ -569,6 +569,18 @@ onBeforeUnmount(() => {
         @click="open = false"
       >{{ link.label }}</a>
     </nav>
+    <a
+      href="https://app.liftag.fit/login"
+      rel="nofollow"
+      class="nav-dashboard-mobile"
+      @click="open = false"
+    >
+      {{ t('shell.nav.dashboard') }}
+    </a>
+    <div class="nav-store-buttons">
+      <GetAppBtn :label="t('shell.nav.getApp')" />
+    </div>
+    <!-- Keep the download action in the first phone view and the section links reachable below it. -->
     <nav class="nav-drawer-audience" :aria-labelledby="`${audiencePanelId}-drawer`">
       <p :id="`${audiencePanelId}-drawer`" class="nav-drawer-audience__label">{{ t('shell.nav.audience') }}</p>
       <a
@@ -585,17 +597,6 @@ onBeforeUnmount(() => {
         </svg>
       </a>
     </nav>
-    <a
-      href="https://app.liftag.fit/login"
-      rel="nofollow"
-      class="nav-dashboard-mobile"
-      @click="open = false"
-    >
-      {{ t('shell.nav.dashboard') }}
-    </a>
-    <div class="nav-store-buttons">
-      <GetAppBtn :label="t('shell.nav.getApp')" />
-    </div>
   </div>
 </template>
 
@@ -1553,11 +1554,6 @@ onBeforeUnmount(() => {
 }
 
 @media (max-width: 768px) {
-  /* Keep the app download action in the first phone view when the drawer opens. */
-  .nav-drawer-audience {
-    display: none;
-  }
-
   /* At the top of a phone viewport the hero should meet a completely clear
      nav. Bring the lime lower edge in with the same state that enables the
      blurred surface on the first real scroll pixel. */

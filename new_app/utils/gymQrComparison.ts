@@ -1,5 +1,6 @@
 export const GYM_QR_COMPARISON_PATH = '/best-gym-qr-nfc-app'
-export const GYM_QR_COMPARISON_UPDATED = '2026-08-19'
+export const GYM_QR_COMPARISON_PUBLISHED = '2026-08-19'
+export const GYM_QR_COMPARISON_UPDATED = '2026-12-30'
 
 export const gymQrPlatforms = ['LIFTAG', 'Liftd', 'ScanLiftLog', 'RepTag'] as const
 export type GymQrPlatform = typeof gymQrPlatforms[number]
@@ -50,13 +51,13 @@ export const gymQrGlanceRows: GymQrGlanceRow[] = [
     bestFor: 'Gyms that want tags and tracking without a monthly platform bill',
     gymCost: 'Free core forever. Dashboard to create NFC + QR. You buy the stickers. Advanced tools optional.',
     weakSpot: 'Owner-side churn analytics are still basic next to Liftd',
-    unique: 'The only platform here that keeps core gym tools free, including the dashboard to create and manage NFC + QR',
+    unique: 'Free dashboard for creating and managing NFC tags and QR codes',
   },
   {
     name: 'Liftd',
     bestFor: 'Gyms buying equipment-level retention and utilization intelligence',
-    gymCost: '$39 to $239/mo by machine count. Enterprise above 200 machines.',
-    weakSpot: 'Gyms print or supply tags. Paid from the first month after trial.',
+    gymCost: '$49–$299 monthly or about $39–$239 per month billed annually. Custom pricing above 200 machines.',
+    weakSpot: 'Gyms print or supply tags. Liftd offers a guided setup and has no trial period.',
     unique: 'Deepest utilization, silent-churn, and re-engagement analytics',
   },
   {
@@ -69,8 +70,8 @@ export const gymQrGlanceRows: GymQrGlanceRow[] = [
   {
     name: 'RepTag',
     bestFor: 'DACH studios that want trainer tools, community, and a digital floor plan',
-    gymCost: '150 €/mo excl. VAT. Early-adopter discounts during the pilot.',
-    weakSpot: 'QR-first paid platform. Still in pilot with selected studios.',
+    gymCost: 'By quote. Flexible or annual contract with a 30-day money-back guarantee.',
+    weakSpot: 'Request a quote to compare your total cost.',
     unique: 'Hybrid web + app with trainer chat, booking, challenges, and studio map',
   },
 ]
@@ -83,16 +84,15 @@ export const gymQrMatrixRows: GymQrMatrixRow[] = [
     cells: {
       LIFTAG: {
         text: 'Free core forever. Listing, machine setup, and the dashboard to create NFC and QR codes stay free. Gyms buy the physical tags. Advanced business tools are optional.',
-        mark: 'only',
       },
       Liftd: {
-        text: '$39 / $79 / $143 / $239 per month for 20 / 50 / 100 / 200 machines. Enterprise above that.',
+        text: 'Up to 20 / 50 / 100 / 200 machines cost $49 / $99 / $179 / $299 per month. Annual plans work out to about $39 / $79 / $143 / $239 per month. Check member limits too.',
       },
       ScanLiftLog: {
         text: '$30 / $60 / $99 / $150 per month by machine count. One-time $99 setup, waived on a 3-month or longer term.',
       },
       RepTag: {
-        text: '150 € per month excl. VAT for the full platform. Monthly cancelable, 30-day money-back. Pilot discounts available.',
+        text: 'Request a quote. Flexible or annual contract with a 30-day money-back guarantee.',
       },
     },
   },
@@ -108,7 +108,7 @@ export const gymQrMatrixRows: GymQrMatrixRow[] = [
         text: 'Gym prints QR codes from the dashboard. NFC is supported; the gym supplies those tags.',
       },
       ScanLiftLog: {
-        text: 'Branded QR labels generated and shipped after the gym sends an equipment list.',
+        text: 'Setup includes custom, print-ready QR label files.',
       },
       RepTag: {
         text: 'QR stickers or magnets are printable or orderable. No NFC kit.',
@@ -308,7 +308,7 @@ export const gymQrMatrixRows: GymQrMatrixRow[] = [
         text: 'Add machines from a commercial catalog or by hand, then print QR codes. Claimed under an hour.',
       },
       ScanLiftLog: {
-        text: 'Send an equipment list. Labels are generated and shipped.',
+        text: 'Send an equipment list for custom QR label files.',
       },
       RepTag: {
         text: 'Afternoon setup. QR codes printable or orderable as magnets and stickers.',
@@ -321,7 +321,7 @@ export const gymQrCards: GymQrCard[] = [
   {
     name: 'LIFTAG',
     href: 'https://liftag.fit/',
-    oneLine: 'The only free-core NFC + QR gym platform that also works as a serious standalone tracker.',
+    oneLine: 'Free NFC and QR management for gyms, plus a standalone workout log for lifters.',
     goodAt: [
       'Free core for gyms: listing, machine setup, and a dashboard to create and manage NFC and QR codes',
       'Dual NFC + QR on every machine, not QR with NFC as an afterthought',
@@ -332,7 +332,7 @@ export const gymQrCards: GymQrCard[] = [
     ],
     notGoodAt: [
       'Liftd currently goes deeper on silent-churn and utilization analytics',
-      'ScanLiftLog and RepTag are easier if members must never install an app',
+      'ScanLiftLog is easier if members must log without installing an app',
       'The partner-gym network is still expanding',
     ],
     pickWhen: 'You run a gym and do not want a monthly platform bill to create NFC and QR codes (you buy the stickers yourself), or you train and want a real tracker that gets faster the moment your gym installs LIFTAG.',
@@ -345,13 +345,13 @@ export const gymQrCards: GymQrCard[] = [
       'QR plus optional NFC, with a claimed ~3 second log',
       'AI weight suggestions, programs, offline mode, and multi-gym member history',
       'Equipment utilization, peak hours, and silent-churn flags based on real machine use',
-      'Public gym pricing starting at $39/mo for 20 machines',
+      'Up to 20 machines for $49 monthly or $470 per year',
       'Member app is free',
     ],
     notGoodAt: [
-      'Every plan after the trial is a monthly gym subscription',
+      'Gyms can see their setup before committing. There is no trial period',
       'Gyms print QR codes and supply their own NFC tags',
-      'Scale claims (500+ gyms, 2M+ workouts) are self-reported; the App Store listing launched around May 2026',
+      'Member limits vary by plan, even if your machine count stays the same',
     ],
     pickWhen: 'You will pay for owner-side retention analytics and you want utilization and churn data more than a free dashboard.',
   },
@@ -364,7 +364,7 @@ export const gymQrCards: GymQrCard[] = [
       'On-device history by default, with export and import',
       'Machine-anchored strength and cardio logging',
       'Transparent per-location pricing from $30/mo',
-      'Branded QR labels shipped after you send an equipment list',
+      'Print-ready QR label files with gym branding',
     ],
     notGoodAt: [
       'QR only. No NFC tap',
@@ -386,8 +386,8 @@ export const gymQrCards: GymQrCard[] = [
     ],
     notGoodAt: [
       'QR-first. No NFC kit',
-      '150 €/mo excl. VAT for the gym, even though members stay free',
-      'Currently in pilot with selected studios, strongest in DE / AT / CH',
+      'Gyms need a quote to compare prices',
+      'Full workout tracking requires the member app',
     ],
     pickWhen: 'You run a German-speaking studio and want community, trainer tools, and a floor plan in one paid platform.',
   },

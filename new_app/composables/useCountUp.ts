@@ -8,7 +8,7 @@ export function useCountUp(
   target: number,
   duration = 1400,
   format: (val: number) => string = String,
-): { el: Ref<HTMLElement | null> } {
+): { el: Ref<HTMLElement | null>, finalText: string } {
   const el = ref<HTMLElement | null>(null)
   let io: IntersectionObserver | null = null
   let raf = 0
@@ -16,6 +16,8 @@ export function useCountUp(
   onMounted(() => {
     const node = el.value
     if (!node || !import.meta.client) return
+    // Keep the server-rendered value when motion is disabled or unsupported.
+    if (!window.IntersectionObserver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let started = false
     io = new IntersectionObserver(
       (entries) => {
@@ -46,5 +48,5 @@ export function useCountUp(
     if (raf) cancelAnimationFrame(raf)
   })
 
-  return { el }
+  return { el, finalText: format(target) }
 }

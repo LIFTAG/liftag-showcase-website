@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import {
   discoveryIds as ids,
@@ -18,6 +19,32 @@ import {
 // Local-only acceptance fixture. Run separately, never as a Nuxt server route.
 const port = Number(process.env.DISCOVERY_FIXTURE_PORT ?? 4015)
 const mediaOrigin = process.env.DISCOVERY_FIXTURE_SITE ?? 'http://127.0.0.1:3002'
+// The local Nitro static server ignores Range. Serve the same clip with
+// byte ranges here so a native seek works as it does behind production nginx.
+const clip = readFileSync(new URL('../../public/assets/videos/scan-flow.mp4', import.meta.url))
+const clipUrl = `http://127.0.0.1:${port}/fixture/scan-flow.mp4`
+function sendClip(request, response) {
+  const size = clip.length
+  const headers = { 'Content-Type': 'video/mp4', 'Accept-Ranges': 'bytes' }
+  const range = request.headers.range?.match(/^bytes=(\d*)-(\d*)$/)
+  if (!range || (!range[1] && !range[2])) {
+    response.writeHead(200, { ...headers, 'Content-Length': size })
+    return response.end(clip)
+  }
+  const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
+  const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
+  if (start > end) {
+    response.writeHead(416, { 'Content-Range': `bytes */${size}` })
+    return response.end()
+  }
+  response.writeHead(206, {
+    ...headers,
+    'Content-Range': `bytes ${start}-${end}/${size}`,
+    'Content-Length': end - start + 1,
+  })
+  return response.end(clip.subarray(start, end + 1))
+}
+
 const entityId = (base, index) => `${base.slice(0, -4)}${index.toString(16).padStart(4, '0')}`
 /** Poster scans the website has reported, per gym, for the tests to read back. */
 const posterScans = new Map()
@@ -42,6 +69,7 @@ const server = createServer(async (request, response) => {
     return response.end()
   }
   if (request.method !== 'GET') return send({ error: 'Read only' }, 405)
+  if (path === '/fixture/scan-flow.mp4') return sendClip(request, response)
   if (path === '/fixture/poster-scans') return send(Object.fromEntries(posterScans))
   if (path === '/fixture/record-reads') return send(Object.fromEntries(recordReads))
   if (path.includes(ids.private)) return send({ error: 'Not public' }, 404)
@@ -67,7 +95,7 @@ const server = createServer(async (request, response) => {
       { type: 'image', url: `${mediaOrigin}/logo-apple-touch.png` },
       {
         type: 'video',
-        url: `${mediaOrigin}/assets/videos/scan-flow.mp4`,
+        url: clipUrl,
         posterUrl: `${mediaOrigin}/logo-apple-touch.png`,
       },
     ],
@@ -166,7 +194,7 @@ const server = createServer(async (request, response) => {
     if (index >= 0) machine.machine.name = `${machine.machine.name} ${index + 2}`
     machine.machine.photoUrls = [`${mediaOrigin}/logo-apple-touch.png`]
     // Distinct URLs exercise switching an active player between adjacent video thumbnails.
-    machine.machine.videoUrls = ['a', 'b'].map((clip) => `${mediaOrigin}/assets/videos/scan-flow.mp4?clip=${clip}`)
+    machine.machine.videoUrls = ['a', 'b'].map((clip) => `${clipUrl}?clip=${clip}`)
     return send({ data: machine })
   }
   if (path.endsWith('/reviews')) {

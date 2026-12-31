@@ -296,7 +296,7 @@ const nfcTagTransform = `translate3d(${parallaxX(22)}, ${parallaxY(15, -0.12)}, 
                 letterSpacing: '-0.02em',
                 lineHeight: 1,
               }"
-            >0+</div>
+            >{{ stat1.finalText }}</div>
             <div class="protocol" :style="{ color: '#555', marginTop: '8px', fontSize: '9px' }">{{ t('marketing.hero.exercises') }}</div>
           </div>
 
@@ -311,7 +311,7 @@ const nfcTagTransform = `translate3d(${parallaxX(22)}, ${parallaxY(15, -0.12)}, 
                 letterSpacing: '-0.02em',
                 lineHeight: 1,
               }"
-            >0</div>
+            >{{ stat2.finalText }}</div>
             <div class="protocol" :style="{ color: '#555', marginTop: '8px', fontSize: '9px' }">{{ t('marketing.hero.muscles') }}</div>
           </div>
 
@@ -326,7 +326,7 @@ const nfcTagTransform = `translate3d(${parallaxX(22)}, ${parallaxY(15, -0.12)}, 
                 letterSpacing: '-0.02em',
                 lineHeight: 1,
               }"
-            >0%</div>
+            >{{ stat4.finalText }}</div>
             <div class="protocol" :style="{ color: '#555', marginTop: '8px', fontSize: '9px' }">{{ t('marketing.hero.freeForever') }}</div>
           </div>
         </div>

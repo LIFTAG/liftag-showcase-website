@@ -31,6 +31,16 @@ test('public URL locale outranks saved and inferred discovery preferences', () =
   assert.equal(siteLocalePreference('en', '/sk/gyms/id', 'sk'), 'en')
   assert.equal(siteLocalePreference(undefined, '/routines/id', 'sk'), 'sk')
 })
+test('only an unprefixed contextual exercise can defer to the gym language', () => {
+  const context = { gym: 'gym', machine: 'machine', exercise: 'exercise' }
+  assert.equal(siteLocalePreference(undefined, '/exercises/id', undefined, context), undefined)
+  assert.equal(siteLocalePreference(undefined, '/exercises/id', 'en', context), 'en')
+  assert.equal(siteLocalePreference(undefined, '/exercises/id', 'sk', context), 'sk')
+  assert.equal(siteLocalePreference('en', '/exercises/id', 'sk', context), 'en')
+  assert.equal(siteLocalePreference(undefined, '/sk/exercises/id', 'en', context), 'sk')
+  assert.equal(siteLocalePreference(undefined, '/exercises/id', 'sk'), 'en')
+  assert.equal(siteLocalePreference(undefined, '/explore', 'sk'), 'en')
+})
 test('switching retains browsing state, contextual identities and anchors', () => {
   const query = { lang: 'en', search: 'Fitness', manufacturers: ['one', 'two'], selected: 'gym', lat: '49', gym: 'gym-id', machine: 'machine-id', exercise: 'exercise-id' }
   assert.deepEqual(siteLocaleLocation({path:'/explore',query,hash:'#results'}, 'sk'), {path:'/sk/explore',query:{...query,lang:'sk'},hash:'#results'})

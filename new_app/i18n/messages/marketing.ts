@@ -12,7 +12,7 @@ export const en = {
       {
         question: 'Is LIFTAG free?',
         answer:
-          'Yes. Core workout tracking is free forever, including logging workouts and tracking progress. Premium intelligence is optional.',
+          'Yes. Core workout tracking is free forever, including logging workouts and tracking progress. Premium intelligence features are planned.',
       },
       {
         question: 'How is LIFTAG different from Strong, Hevy, FitNotes, or JEFIT?',
@@ -88,11 +88,11 @@ export const en = {
       heading: 'For lifters. By lifters.',
       vsLastWeek: 'vs last week',
       lead: 'Tap or scan any machine. Track every set. Watch your numbers compound.',
-      free: 'Core workout tracking is free forever. Premium intelligence is optional.',
+      free: 'Core workout tracking is free forever. Premium intelligence features are planned.',
       freeCore: 'Core workout tracking is free forever.',
       pr: 'NEW PR',
       benchRecord: '{load}kg Bench',
-      optional: 'Premium intelligence is optional.',
+      optional: 'Premium intelligence features are planned.',
       exercises: 'Exercises in library',
       muscles: 'Muscle groups',
       freeForever: 'Core tracking · free forever',
@@ -458,7 +458,7 @@ export const sk = {
       {
         question: 'Je LIFTAG zadarmo?',
         answer:
-          'Áno. Základné sledovanie tréningu vrátane zaznamenávania a pokroku je navždy zadarmo. Inteligentné funkcie sú voliteľné.',
+          'Áno. Základné sledovanie tréningu vrátane zaznamenávania a pokroku je navždy zadarmo. Prémiové inteligentné funkcie sú v pláne.',
       },
       {
         question: 'Čím sa LIFTAG líši od Strong, Hevy, FitNotes alebo JEFIT?',
@@ -534,11 +534,11 @@ export const sk = {
       heading: 'Pre cvičencov. Od cvičencov.',
       vsLastWeek: 'vs minulý týždeň',
       lead: 'Prilož telefón alebo naskenuj ktorýkoľvek stroj. Zaznamenaj každú sériu. Sleduj, ako sa tvoje čísla zlepšujú.',
-      free: 'Základné sledovanie tréningu je navždy zadarmo. Inteligentné funkcie sú voliteľné.',
+      free: 'Základné sledovanie tréningu je navždy zadarmo. Prémiové inteligentné funkcie sú v pláne.',
       freeCore: 'Základné sledovanie tréningu je navždy zadarmo.',
       pr: 'NOVÝ REKORD',
       benchRecord: 'Bench press {load} kg',
-      optional: 'Inteligentné funkcie sú voliteľné.',
+      optional: 'Prémiové inteligentné funkcie sú v pláne.',
       exercises: 'Cviky v knižnici',
       muscles: 'Svalové skupiny',
       freeForever: 'Základné funkcie · navždy zadarmo',

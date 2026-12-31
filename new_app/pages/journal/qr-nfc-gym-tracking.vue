@@ -14,6 +14,7 @@ useLiftagSeo(() => ({
   path: article.value.path,
   type: 'article',
   publishedTime: article.value.datePublished,
+  modifiedTime: article.value.dateModified,
 }))
 
 useLiftagStructuredData(() => {
@@ -32,6 +33,7 @@ useLiftagStructuredData(() => {
       description: current.description,
       path: href(current.path),
       datePublished: current.datePublished,
+      dateModified: current.dateModified,
     }),
     ...(current.howTo ? [liftagHowTo({ ...current.howTo, path: href(current.path) })] : []),
     liftagFAQPage(current.faqs),
