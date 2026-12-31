@@ -49,7 +49,8 @@ export default defineNuxtRouteMiddleware(async (to) => {
   const automatic = discovery && !gymContext ? defaultSiteLocale(undefined, browser) : 'en'
   const desired =
     explicit ??
-    (gymPage || pathLocale === 'sk' ? pathLocale : undefined) ??
+    // Both directory roots are public sitemap destinations, even with a saved language.
+    (gymPage || base === '/explore' || pathLocale === 'sk' ? pathLocale : undefined) ??
     (discovery || !pathLocale ? (saved ?? automatic) : 'en')
   // Only redirect language changes. /sk and /sk/ are the same router location;
   // slash normalization here can loop against a static server's directory redirect.

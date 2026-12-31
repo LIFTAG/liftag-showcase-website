@@ -11,11 +11,11 @@ export const sk: Record<string, GymQrTableCopy> = {
     cells: {
       LIFTAG:
         'Základ navždy zadarmo. Zápis, nastavenie strojov aj prehľad na tvorbu NFC a QR kódov sú bezplatné; fyzické štítky si kupuje posilňovňa.',
-      Liftd: '39 / 79 / 143 / 239 dolárov mesačne pre 20 / 50 / 100 / 200 strojov. Nad to individuálna cena.',
+      Liftd: 'Do 20 / 50 / 100 / 200 strojov za 49 / 99 / 179 / 299 dolárov mesačne. Pri ročnej platbe približne 39 / 79 / 143 / 239 dolárov mesačne. Over si aj limity počtu členov.',
       ScanLiftLog:
         '30 / 60 / 99 / 150 dolárov mesačne podľa počtu strojov. Jednorazové zriadenie 99 dolárov, pri záväzku aspoň 3 mesiacov odpustené.',
       RepTag:
-        '150 eur mesačne bez DPH za celú platformu. Mesačné zrušenie, 30-dňová garancia vrátenia peňazí.',
+        'Cena na vyžiadanie. Flexibilná alebo ročná zmluva s 30-dňovou zárukou vrátenia peňazí.',
     },
   },
   tags: {
@@ -23,7 +23,7 @@ export const sk: Record<string, GymQrTableCopy> = {
     cells: {
       LIFTAG: 'Posilňovňa si kúpi NFC štítky a QR nálepky a spravuje ich v bezplatnom prehľade.',
       Liftd: 'Posilňovňa vytlačí QR kódy z prehľadu. NFC je podporované, štítky dodáva posilňovňa.',
-      ScanLiftLog: 'Značkové QR štítky sa vytvoria a odošlú po zaslaní zoznamu vybavenia.',
+      ScanLiftLog: 'Súčasťou nastavenia sú súbory na tlač vlastných QR štítkov.',
       RepTag: 'QR nálepky alebo magnety možno vytlačiť či objednať. NFC súprava nie je k dispozícii.',
     },
   },
@@ -116,7 +116,7 @@ export const sk: Record<string, GymQrTableCopy> = {
     cells: {
       LIFTAG: 'Katalóg strojov a prehľad na tvorbu NFC a QR kódov. Fyzické štítky kúpi a nalepí posilňovňa.',
       Liftd: 'Pridanie strojov z katalógu alebo ručne, potom tlač QR kódov.',
-      ScanLiftLog: 'Posilňovňa pošle zoznam vybavenia a štítky sa vytvoria a odošlú.',
+      ScanLiftLog: 'Posilňovňa pošle zoznam vybavenia a dostane súbory na tlač QR štítkov.',
       RepTag: 'Nastavenie za popoludnie. QR kódy možno vytlačiť alebo objednať ako magnety a nálepky.',
     },
   },
@@ -126,25 +126,25 @@ export const skGlance = {
   LIFTAG: {
     bestFor: 'Posilňovne, ktoré chcú štítky a zapisovanie bez mesačného poplatku',
     gymCost: 'Základ navždy zadarmo. Prehľad na tvorbu NFC + QR; nálepky si kúpiš sám.',
-    weakSpot: 'Analytika odchodov majiteľov je zatiaľ jednoduchšia než v Liftd',
-    unique: 'Jediná platforma s bezplatným jadrom pre posilňovňu vrátane tvorby NFC + QR',
+    weakSpot: 'Analýza odchodov členov je zatiaľ jednoduchšia než v Liftd',
+    unique: 'Bezplatný prehľad na tvorbu a správu NFC štítkov a QR kódov',
   },
   Liftd: {
     bestFor: 'Posilňovne, ktoré kupujú analytiku využitia a udržania členov',
-    gymCost: '39 až 239 dolárov mesačne podľa počtu strojov. Nad 200 individuálna cena.',
-    weakSpot: 'Štítky dodáva alebo tlačí posilňovňa. Po skúšobnej dobe sa platí.',
+    gymCost: '49 až 299 dolárov mesačne. Pri ročnej platbe približne 39 až 239 dolárov mesačne. Nad 200 strojov individuálna cena.',
+    weakSpot: 'Štítky dodáva alebo tlačí posilňovňa. Liftd neponúka skúšobnú dobu.',
     unique: 'Najhlbšia analytika využitia, tichých odchodov a opätovného zapojenia',
   },
   ScanLiftLog: {
     bestFor: 'Posilňovne, kde členovia skenujú bez aplikácie a účtu',
-    gymCost: '30 až 150 dolárov mesačne podľa strojov plus zriadenie 99 dolárov.',
+    gymCost: '30 až 150 dolárov mesačne. Poplatok 99 dolárov za zriadenie odpadá pri záväzku aspoň na tri mesiace.',
     weakSpot: 'Iba QR. Zapisovanie ostáva viazané na stroj, nie plnohodnotný denník.',
     unique: 'Najmenšie trenie: prehliadač alebo PWA, údaje predvolene v zariadení',
   },
   RepTag: {
     bestFor: 'Štúdiá DACH, ktoré chcú nástroje trénera, komunitu a plán podlažia',
-    gymCost: '150 eur mesačne bez DPH. Počas pilotu zľavy pre prvých používateľov.',
-    weakSpot: 'Platená platforma s prioritou QR, stále v pilotnej prevádzke.',
+    gymCost: 'Cena na vyžiadanie. Flexibilná alebo ročná zmluva s 30-dňovou zárukou vrátenia peňazí.',
+    weakSpot: 'Na porovnanie celkových nákladov si vyžiadaj ponuku.',
     unique: 'Kombinácia webu a aplikácie s chatom trénerov, rezerváciami a mapou štúdia',
   },
 } as const

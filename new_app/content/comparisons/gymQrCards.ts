@@ -7,7 +7,7 @@ export interface LocalCard {
 export const en: Record<string, LocalCard> = {}
 export const sk: Record<string, LocalCard> = {
   LIFTAG: {
-    oneLine: 'Jediná platforma s bezplatným jadrom NFC + QR, ktorá funguje aj ako plnohodnotný denník.',
+    oneLine: 'Bezplatná správa NFC a QR pre fitká a plnohodnotný tréningový denník pre členov.',
     goodAt: [
       'Bezplatný základ pre posilňovne: zápis, stroje a prehľad na tvorbu NFC a QR kódov',
       'NFC + QR na každom stroji',
@@ -18,7 +18,7 @@ export const sk: Record<string, LocalCard> = {
     ],
     notGoodAt: [
       'Liftd má zatiaľ hlbšiu analytiku odchodov a využitia',
-      'ScanLiftLog a RepTag sú jednoduchšie, ak členovia nesmú inštalovať aplikáciu',
+      'ScanLiftLog je jednoduchší, ak členovia chcú zapisovať tréning bez inštalácie aplikácie',
       'Sieť partnerských posilňovní sa ešte rozrastá',
     ],
     pickWhen:
@@ -30,13 +30,13 @@ export const sk: Record<string, LocalCard> = {
       'QR a voliteľné NFC, rýchle zapisovanie',
       'Návrhy váhy cez AI, programy a režim bez pripojenia',
       'Analytika využitia, špičky a tichých odchodov',
-      'Verejné ceny od 39 dolárov mesačne',
+      'Do 20 strojov za 49 dolárov mesačne alebo 470 dolárov ročne',
       'Aplikácia pre členov je bezplatná',
     ],
     notGoodAt: [
-      'Po skúšobnej dobe platí posilňovňa mesačné predplatné',
+      'Liftd ukáže nastavenie pred zaplatením. Skúšobnú dobu neponúka',
       'Posilňovňa tlačí QR kódy a dodáva NFC štítky',
-      'Údaje o rozsahu sú tvrdenia samotnej služby',
+      'Počet členov je obmedzený podľa programu aj pri rovnakom počte strojov',
     ],
     pickWhen:
       'Zaplatíš za analytiku udržania členov a dôležitejšie sú pre teba dáta o využití než bezplatný prehľad.',
@@ -48,7 +48,7 @@ export const sk: Record<string, LocalCard> = {
       'História predvolene v zariadení s exportom a importom',
       'Zapisovanie sily a kardia viazané na stroj',
       'Transparentná cena od 30 dolárov mesačne',
-      'Značkové QR štítky po zaslaní zoznamu vybavenia',
+      'Súbory na tlač QR štítkov s logom fitka po zaslaní zoznamu vybavenia',
     ],
     notGoodAt: [
       'Iba QR, bez NFC dotyku',
@@ -68,8 +68,8 @@ export const sk: Record<string, LocalCard> = {
     ],
     notGoodAt: [
       'Prioritou je QR, NFC súprava chýba',
-      'Posilňovňa platí 150 eur mesačne bez DPH',
-      'Pilot pre vybrané štúdiá, najsilnejší v Nemecku, Rakúsku a Švajčiarsku',
+      'Fitko si musí vyžiadať cenovú ponuku',
+      'Na plnohodnotné zapisovanie tréningov potrebuje člen aplikáciu',
     ],
     pickWhen:
       'Prevádzkuješ nemecky hovoriace štúdio a chceš komunitu, nástroje trénera aj pôdorys v jednej platenej platforme.',

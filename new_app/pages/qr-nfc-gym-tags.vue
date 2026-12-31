@@ -29,6 +29,7 @@ useLiftagStructuredData(() => [
     description: description.value,
     path: href('/qr-nfc-gym-tags'),
     datePublished: '2026-08-20',
+    dateModified: '2026-12-30',
   }),
   liftagFAQPage(copy.value.faqs),
 ])

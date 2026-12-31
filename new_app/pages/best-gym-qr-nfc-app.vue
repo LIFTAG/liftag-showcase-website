@@ -6,6 +6,7 @@ import { en as uiEn, sk as uiSk } from '~/content/comparisons/gymQrPage'
 import { sk as skCards } from '~/content/comparisons/gymQrCards'
 import {
   GYM_QR_COMPARISON_PATH,
+  GYM_QR_COMPARISON_PUBLISHED,
   GYM_QR_COMPARISON_UPDATED,
   gymQrCards,
   gymQrSources,
@@ -42,7 +43,8 @@ useLiftagStructuredData(() => [
     headline: t('gymHeadline'),
     description: description.value,
     path: href(path),
-    datePublished: lastUpdated,
+    datePublished: GYM_QR_COMPARISON_PUBLISHED,
+    dateModified: lastUpdated,
   }),
   liftagFAQPage(localizedFaqs.value),
 ])

@@ -3,19 +3,19 @@ export const en = {
   seoTitle: 'Best QR and NFC Gym Tracking App 2026 | LIFTAG',
   description:
     'An honest head-to-head of gym QR and NFC tracking platforms in 2026, covering LIFTAG, Liftd, ScanLiftLog, and RepTag, written by the team that ships one of them.',
-  eyebrow: 'COMPARISON · UPDATED AUG 2026',
+  eyebrow: 'COMPARISON · PRICES CHECKED DEC 2026',
   owner: 'For gym owners',
   jump: 'Jump to comparison',
   tldr: 'TL;DR',
   tldrBody:
-    'For gyms, <strong class="lime">LIFTAG</strong> is the only platform here with a free core, including the dashboard to create NFC and QR codes. Gyms buy the physical tags. <strong>Liftd</strong> is the choice for deep retention and utilization analytics. <strong>ScanLiftLog</strong> wins when members must never install an app. <strong>RepTag</strong> suits DACH studios wanting trainer chat, challenges, and a digital floor plan.',
+    'For gyms, <strong class="lime">LIFTAG</strong> offers a free dashboard to create NFC tags and QR codes. Gyms buy the physical tags. <strong>Liftd</strong> is the choice for deep retention and utilization analytics. <strong>ScanLiftLog</strong> wins when members must never install an app. <strong>RepTag</strong> suits DACH studios wanting trainer chat, challenges, and a digital floor plan.',
   glance: 'At-a-glance comparison',
-  exclusive: 'What only LIFTAG has',
+  exclusive: 'What LIFTAG includes for free',
   exclusiveLead:
-    'The free core is the row nobody else in the category can match. What “free NFC and QR” means is the row gyms most often misread.',
-  best: 'Where LIFTAG is best, not only',
+    'The gym dashboard and the physical tags are separate costs. Here is what a gym needs to buy.',
+  best: 'How LIFTAG works on the gym floor',
   bestLead:
-    'The next three still matter. Competitors touch pieces of them. None of them ship the whole stack as the default.',
+    'Consider how members open an exercise, learn the movement and track their progress.',
   feature: 'Feature by feature',
   breakdown: 'Honest breakdown, platform by platform',
   good: 'Good at',
@@ -30,7 +30,7 @@ export const en = {
     {
       question: 'What is the cheapest QR or NFC gym tracking platform for gym owners?',
       answer:
-        'LIFTAG. Core gym tools and the dashboard to create NFC and QR codes are free forever. Physical NFC tags and QR stickers are not included; gyms buy those themselves. Liftd is $39 to $239 per month by machine count. ScanLiftLog is $30 to $150 per month plus a $99 setup fee, which is waived on a longer term. RepTag is 150 € per month excl. VAT. Member apps are free on all four.',
+        'LIFTAG includes the gym dashboard for free. Gyms buy their own tags. Liftd costs $49 to $299 per month, or about $39 to $239 per month when billed annually. ScanLiftLog costs $30 to $150 per month and waives its $99 setup fee on terms of at least three months. RepTag quotes individually.',
     },
     {
       question: 'Are NFC tags and QR codes free?',
@@ -60,19 +60,19 @@ export const en = {
     {
       question: 'Why should I trust this comparison if LIFTAG wrote it?',
       answer:
-        'The page is written by the team behind LIFTAG, which is a conflict of interest by definition. Where Liftd, ScanLiftLog, or RepTag genuinely win, we say so on the same page. Pricing and features are taken from each product’s public site as of August 2026. Follow the source links and verify before you buy.',
+        'The page is written by the team behind LIFTAG, which is a conflict of interest by definition. Where Liftd, ScanLiftLog, or RepTag genuinely win, we say so on the same page. We checked gym prices against the public product pages in December 2026. Follow the source links and verify before you buy.',
     },
   ],
   exclusiveItems: [
     {
-      tag: 'ONLY LIFTAG',
+      tag: 'GYM DASHBOARD',
       title: 'Free core for gym owners',
-      body: 'Listing, machine setup, and the dashboard to create NFC and QR codes stay free forever. Physical tags are not included: gyms buy those themselves. Liftd starts at $39/mo, ScanLiftLog at $30/mo, RepTag at 150 €/mo. Nobody else in this category gives the gym a free operating layer.',
+      body: 'Gym listings, machine setup and code management are free. The gym buys the NFC tags or QR stickers. When comparing quotes, check the machine and member limits, billing period, setup fee and printing costs.',
     },
     {
       tag: 'WHAT FREE MEANS',
       title: 'NFC + QR from the dashboard',
-      body: 'Gym owners create and manage NFC tags and QR codes themselves in the LIFTAG dashboard. Members get the full app: tap, scan, video, log. LIFTAG does not buy or ship the physical stickers or chips. Liftd has gyms print QR codes. ScanLiftLog ships QR labels on a paid plan. RepTag sells or prints QR stickers.',
+      body: 'Gym owners create and manage NFC tags and QR codes themselves in the LIFTAG dashboard. Members get the full app: tap, scan, video, log. LIFTAG does not buy or ship the physical stickers or chips. Liftd has gyms print QR codes. ScanLiftLog includes print-ready QR label files. RepTag sells or prints QR stickers.',
     },
   ],
   bestItems: [
@@ -112,19 +112,19 @@ export const sk = {
   seoTitle: 'Najlepšia QR a NFC platforma pre posilňovne 2026 | LIFTAG',
   description:
     'Úprimné porovnanie platforiem na sledovanie tréningu cez QR a NFC v posilňovniach v roku 2026: LIFTAG, Liftd, ScanLiftLog a RepTag. Pripravuje ho tím, ktorý jednu z nich vytvára.',
-  eyebrow: 'POROVNANIE · AKTUALIZOVANÉ AUGUST 2026',
+  eyebrow: 'POROVNANIE · CENY OVERENÉ V DECEMBRI 2026',
   owner: 'Pre majiteľov posilňovní',
   jump: 'Prejsť na porovnanie',
   tldr: 'V SKRATKE',
   tldrBody:
-    'Pre fitká je <strong class="lime">LIFTAG</strong> jediná z porovnávaných platforiem s bezplatným základom vrátane dashboardu na vytváranie NFC a QR kódov. Fyzické štítky si fitko kupuje samo. <strong>Liftd</strong> sa hodí na podrobnú analýzu udržania členov a využitia vybavenia. <strong>ScanLiftLog</strong> je najlepšou voľbou, ak členovia nechcú inštalovať aplikáciu. <strong>RepTag</strong> vyhovuje štúdiám v regióne DACH, ktoré chcú chat s trénermi, výzvy a digitálny pôdorys.',
+    'Pre fitká ponúka <strong class="lime">LIFTAG</strong> bezplatný dashboard na vytváranie NFC štítkov a QR kódov. Fyzické štítky si fitko kupuje samo. <strong>Liftd</strong> sa hodí na podrobnú analýzu udržania členov a využitia vybavenia. <strong>ScanLiftLog</strong> je najlepšou voľbou, ak členovia nechcú inštalovať aplikáciu. <strong>RepTag</strong> vyhovuje štúdiám v regióne DACH, ktoré chcú chat s trénermi, výzvy a digitálny pôdorys.',
   glance: 'Porovnanie na prvý pohľad',
-  exclusive: 'Čo má iba LIFTAG',
+  exclusive: 'Čo ponúka LIFTAG zadarmo',
   exclusiveLead:
-    'Bezplatné jadro je výhoda, ktorú nikto iný v tejto kategórii neponúka. Práve význam „bezplatného NFC a QR“ si posilňovne najčastejšie vysvetlia nesprávne.',
-  best: 'V čom je LIFTAG najlepší',
+    'Správa kódov a fyzické štítky sú dve rôzne položky. Pozri sa, čo si fitko musí kúpiť.',
+  best: 'Ako funguje LIFTAG vo fitku',
   bestLead:
-    'Dôležité sú aj ďalšie tri oblasti. Konkurencia pokrýva ich časti, no nikto nemá celý balík ako predvolené riešenie.',
+    'Pozri sa, ako členovia otvoria cvik, naučia sa pohyb a sledujú pokrok.',
   feature: 'Porovnanie funkcií',
   breakdown: 'Úprimný rozbor platformu po platforme',
   good: 'Silná stránka',
@@ -137,14 +137,14 @@ export const sk = {
   tableLabel: 'Porovnanie QR a NFC platforiem pre posilňovne',
   exclusiveItems: [
     {
-      tag: 'IBA LIFTAG',
+      tag: 'PREHĽAD PRE FITKÁ',
       title: 'Bezplatný základ pre majiteľov fitiek',
-      body: 'Profil fitka, nastavenie strojov aj dashboard na tvorbu NFC a QR kódov zostávajú navždy zadarmo. Fyzické štítky nie sú zahrnuté: fitko si ich kupuje samo. Liftd začína na 39 dolároch mesačne, ScanLiftLog na 30 dolároch mesačne a RepTag na 150 eurách mesačne. Nikto ďalší v tejto kategórii neposkytuje fitku bezplatný základ na prevádzku.',
+      body: 'Profil fitka, nastavenie strojov a správa kódov sú zadarmo. NFC štítky alebo QR nálepky si kupuje fitko. Pri porovnávaní ponúk si over limit strojov aj členov, dĺžku záväzku a cenu zriadenia a tlače.',
     },
     {
       tag: 'ČO ZNAMENÁ ZADARMO',
       title: 'NFC a QR priamo z dashboardu',
-      body: 'Majitelia si NFC štítky a QR kódy vytvárajú a spravujú sami v dashboarde LIFTAG. Členovia dostanú plnú aplikáciu: priloženie telefónu, sken, video aj zápis tréningu. LIFTAG fyzické nálepky ani čipy nekupuje a neposiela. Pri Liftd si fitko QR kódy tlačí samo. ScanLiftLog posiela QR štítky v rámci plateného programu. RepTag QR nálepky predáva alebo tlačí.',
+      body: 'Majitelia si NFC štítky a QR kódy vytvárajú a spravujú sami v dashboarde LIFTAG. Členovia dostanú plnú aplikáciu: priloženie telefónu, sken, video aj zápis tréningu. LIFTAG fyzické nálepky ani čipy nekupuje a neposiela. Pri Liftd si fitko QR kódy tlačí samo. ScanLiftLog poskytuje súbory na tlač QR štítkov. RepTag QR nálepky predáva alebo tlačí.',
     },
   ],
   bestItems: [
@@ -181,7 +181,7 @@ export const sk = {
     {
       question: 'Ktorá QR alebo NFC platforma je pre majiteľov fitiek najlacnejšia?',
       answer:
-        'LIFTAG. Základné nástroje pre fitko a dashboard na tvorbu NFC a QR kódov sú navždy zadarmo. Fyzické NFC štítky a QR nálepky nie sú zahrnuté; fitko si ich kupuje samo. Liftd stojí 39 až 239 dolárov mesačne podľa počtu strojov. ScanLiftLog stojí 30 až 150 dolárov mesačne plus zriaďovací poplatok 99 dolárov, ktorý pri dlhšej viazanosti odpúšťa. RepTag stojí 150 eur mesačne bez DPH. Aplikácie pre členov sú pri všetkých štyroch zadarmo.',
+        'LIFTAG poskytuje dashboard pre fitká zadarmo. Štítky si fitko kúpi samo. Liftd stojí 49 až 299 dolárov mesačne, pri ročnej platbe približne 39 až 239 dolárov mesačne. ScanLiftLog stojí 30 až 150 dolárov mesačne a pri záväzku aspoň na tri mesiace odpustí poplatok 99 dolárov za zriadenie. RepTag pripraví individuálnu ponuku.',
     },
     {
       question: 'Sú NFC štítky a QR kódy zadarmo?',
@@ -211,7 +211,7 @@ export const sk = {
     {
       question: 'Prečo veriť porovnaniu, ktoré napísal LIFTAG?',
       answer:
-        'Stránku píše tím LIFTAG, čo samo osebe predstavuje konflikt záujmov. Tam, kde Liftd, ScanLiftLog alebo RepTag vedú, to uvádzame na tej istej stránke. Ceny a funkcie pochádzajú z verejných stránok produktov k augustu 2026. Pred nákupom si ich over cez uvedené zdroje.',
+        'Stránku píše tím LIFTAG, čo samo osebe predstavuje konflikt záujmov. Tam, kde Liftd, ScanLiftLog alebo RepTag vedú, to uvádzame na tej istej stránke. Ceny pre fitká sme overili na verejných stránkach produktov v decembri 2026. Pred nákupom si ich over cez uvedené zdroje.',
     },
   ],
 } satisfies typeof en

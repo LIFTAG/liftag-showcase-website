@@ -13,7 +13,7 @@ export function useSiteLocale() {
   })
   const browserLanguage = useState('site-browser-language', () => import.meta.server
     ? (useRequestHeaders(['accept-language'])['accept-language'] ?? '') : navigator.language)
-  const preference = computed(() => siteLocalePreference(route.query.lang, route.path, saved.value))
+  const preference = computed(() => siteLocalePreference(route.query.lang, route.path, saved.value, route.query))
   const locale = computed<SiteLocale>(() => siteLocale(i18n.locale.value) ?? 'en')
   async function setLocale(value: SiteLocale) {
     saved.value = value

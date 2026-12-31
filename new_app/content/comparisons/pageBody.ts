@@ -21,7 +21,7 @@ export const en = {
   gymCards:
     'What each one is genuinely good at, where each one loses, and who we would actually send there. Including the cases where LIFTAG is the wrong answer.',
   gymMethod:
-    'This comparison is written and maintained by the team behind LIFTAG. Feature and pricing notes are taken from public product pages as of {date}:',
+    'This comparison is written and maintained by the team behind LIFTAG. We checked gym pricing on {date} using these public sources',
   gymMethodTail:
     'Pricing and feature gating change. Verify on each site before deciding. Where LIFTAG is not the best pick, we point at the competitor that actually is.',
   gymConflict:
@@ -56,7 +56,7 @@ export const sk = {
   gymCards:
     'Skutočné prednosti, obmedzenia a odporúčané použitie každej platformy. Vrátane situácií, v ktorých by sme LIFTAG neodporučili.',
   gymMethod:
-    'Porovnanie píše a aktualizuje tím LIFTAG. Údaje o funkciách a cenách pochádzajú z verejných stránok produktov k dátumu {date}:',
+    'Porovnanie píše a aktualizuje tím LIFTAG. Ceny pre fitká sme overili {date} podľa týchto verejných zdrojov',
   gymMethodTail:
     'Ceny aj dostupnosť funkcií sa menia. Pred rozhodnutím si ich over na príslušnom webe. Keď je vhodnejšia konkurencia, uvádzame ju.',
   gymConflict:
