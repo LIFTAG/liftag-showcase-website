@@ -41,9 +41,11 @@ function classify(ua: string): View {
   return needsStoreEscape(ua) ? 'escape' : detectPlatform(ua)
 }
 
+// Label this handoff only. Never copy a visitor's query or an incoming campaign into Play.
+const playReferrer = encodeURIComponent('utm_source=liftag.fit&utm_medium=referral&utm_campaign=web_get_v1')
 const storeUrl: Record<'ios' | 'android', string> = {
   ios: APP_STORE_URL,
-  android: PLAY_STORE_URL,
+  android: `${PLAY_STORE_URL}&referrer=${playReferrer}`,
 }
 
 const view = ref<View>(classify(useRequestHeaders(['user-agent'])['user-agent'] ?? ''))
@@ -96,7 +98,7 @@ onMounted(() => {
         </p>
         <div class="get__stores">
           <AppStoreBtn store="apple" :href="APP_STORE_URL" />
-          <AppStoreBtn store="google" :href="PLAY_STORE_URL" />
+          <AppStoreBtn store="google" :href="storeUrl.android" />
         </div>
       </div>
 
