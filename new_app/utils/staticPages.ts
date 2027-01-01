@@ -78,7 +78,7 @@ export const STATIC_PAGES: StaticPageEntry[] = [
   { path: '/about', lastmod: '2026-12-24', changefreq: 'monthly', priority: '0.6' },
   { path: '/press', lastmod: '2026-08-20', changefreq: 'monthly', priority: '0.5' },
   { path: '/credits', lastmod: '2026-12-22', changefreq: 'yearly', priority: '0.3' },
-  { path: '/privacy-policy', lastmod: '2026-08-14', changefreq: 'yearly', priority: '0.3' },
+  { path: '/privacy-policy', lastmod: '2027-01-01', changefreq: 'yearly', priority: '0.3' },
   { path: '/terms-and-conditions', lastmod: '2026-08-14', changefreq: 'yearly', priority: '0.3' },
 ]
 
