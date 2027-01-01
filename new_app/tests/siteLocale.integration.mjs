@@ -110,6 +110,23 @@ for (const [path, expected] of [
   )
   assert.match(response.headers.get('cache-control') ?? '', /no-store/, path)
 }
+// /get is shared by the website, social links and printed QR codes. Only
+// identify this handoff. Never pass incoming parameters through to a store.
+const play = new URL('https://play.google.com/store/apps/details?id=com.liftag.app')
+play.searchParams.set('referrer', 'utm_source=liftag.fit&utm_medium=referral&utm_campaign=web_get_v1')
+const apple = 'https://apps.apple.com/app/id6761140080'
+for (const language of ['en', 'sk']) {
+  const path = `/get?lang=${language}&referrer=other&utm_campaign=unknown&gymId=fixture`
+  for (const [ua, destination] of [['Android 15', play.href], ['iPhone', apple]]) {
+    const { response } = await read(path, { headers: { 'user-agent': ua }, redirect: 'manual' })
+    assert.equal(response.status, 302, path)
+    assert.equal(response.headers.get('location'), destination, ua)
+  }
+  const { html, response } = await read(path, { redirect: 'manual' })
+  assert.equal(response.status, 200, path)
+  assert.ok(html.includes(`href="${play.href.replaceAll('&', '&amp;')}"`), 'desktop Play button matches Android')
+  assert.ok(html.includes(`href="${apple}"`), 'desktop App Store link stays unchanged')
+}
 for (const path of ['/get?lang=sk', '/auth/callback?lang=sk', '/plans/fixture?lang=sk']) {
   const { response, html } = await read(path)
   assert.equal(response.status, 200, path)
